@@ -415,12 +415,72 @@ void main() {
     };
     expect(await after(skipped, appVersion), 0);
     expect(await after(skipped, '99.0.0'), 1);
-    expect(await after(past, '99.0.0'), 0, reason: 'nothing was skipped');
+    expect(await after(past, appVersion), 0);
+    expect(
+      await after(past, '99.0.0'),
+      1,
+      reason: 'extras are skipped without a note',
+    );
     expect(
       await after({...past}..remove('app'), appVersion),
       1,
-      reason: 'versions before 0.5.0 did not say if they skipped any',
+      reason: 'versions before 0.5.0 did not write down their own',
     );
+  });
+
+  test('reactions belong to one member, and older versions pass by', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    final entry = spend('e1', 100);
+    await a.family.change(put: [entry]);
+    await a.family.sync();
+    await b.family.sync();
+    Future<void> react(Phone who, String by, String emoji) async {
+      await who.family.change(
+        put: [Reaction(entry: 'e1', by: by, emoji: emoji)],
+      );
+      await who.family.sync();
+    }
+
+    await react(b, b.family.me!, '😂');
+    await react(b, b.family.me!, '❤️');
+    await a.family.sync();
+    expect(a.family.book.reactionsTo(entry).single.emoji, '❤️');
+    expect(a.family.book.reactionsTo(entry).single.by, b.family.me);
+    expect(left(a), 89900, reason: 'the spend is as it was');
+    await b.family.saved;
+    final again = await phone(b.store);
+    expect(again.family.book.reactions.single.emoji, '❤️');
+
+    // What 0.5.0 does: open every record under the usual label. One that does
+    // not open is passed by, one that opens but is unknown gives a warning.
+    final link = await a.store.loadLink();
+    final fid = link['fid']! as String;
+    final key = base64Decode(link['key']! as String);
+    var passed = 0;
+    for (final doc in await a.service.changes('families/$fid', 'items')) {
+      final by = doc.fields['by'];
+      try {
+        final value = await Vault.open(
+          key,
+          doc.fields['c']! as String,
+          about: '$fid ${doc.id} $by',
+        );
+        expect((value! as Map)['table'], isNot('reaction'));
+      } on TestFailure {
+        rethrow;
+      } catch (_) {
+        passed++;
+      }
+    }
+    expect(passed, 1);
+
+    await b.family.change(
+      remove: [Reaction(entry: 'e1', by: b.family.me!, emoji: '❤️')],
+    );
+    await b.family.sync();
+    await a.family.sync();
+    expect(a.family.book.reactions, isEmpty);
+    expect(a.family.behind, isFalse);
   });
 
   test('codes', () async {

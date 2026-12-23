@@ -114,15 +114,12 @@ class Family extends ChangeNotifier {
     }
     _link = await _store.loadLink();
     if (inside && _link['app'] != version) {
-      // This version may know the records that the last one skipped, so read
-      // everything again. Versions before 0.5.0 did not write down if they
-      // skipped any.
-      if (behind || _link['app'] == null) {
-        _link
-          ..remove('cursor')
-          ..remove('skipped');
-      }
-      _link['app'] = version;
+      // This version may know records that the last one went past, so read
+      // everything again.
+      _link
+        ..remove('cursor')
+        ..remove('skipped')
+        ..['app'] = version;
     }
     _service
       ..uid = _link['uid'] as String?
@@ -215,9 +212,18 @@ class Family extends ChangeNotifier {
   Future<String> _docId(String table, String id) async =>
       Vault.hex(await Vault.derive(_key, 'item $table $id', length: 16));
 
-  /// Everyone may change budgets, bills and jars. Expenses and names belong to
-  /// one member. The access rules hold phones to this.
-  static bool _shared(Item item) => item is! Entry && item is! Member;
+  /// Everyone may change budgets, bills and jars. Expenses, names and
+  /// reactions belong to one member. The access rules hold phones to this.
+  static bool _shared(Item item) =>
+      item is! Entry && item is! Member && item is! Reaction;
+
+  /// An extra changes no amount, so a version that doesn't know it can go
+  /// without it and has nothing to warn about. It is locked under a label of
+  /// its own, which 0.5.0 and older can't open and quietly pass by.
+  static bool _extra(Item item) => item is Reaction;
+
+  String _about(String doc, String by, {required bool extra}) =>
+      '$_fid $doc $by${extra ? ' extra' : ''}';
 
   /// Sends what is waiting and fetches what is new. [people] also refreshes
   /// who is in the family, and who is asking to join.
@@ -304,7 +310,7 @@ class Family extends ChangeNotifier {
               'id': row.item.id,
               if (row.gone) 'gone': true,
               'data': row.item.toJson(),
-            }, about: '$_fid $id $me'),
+            }, about: _about(id, me!, extra: _extra(row.item))),
           }, stamp: 't'),
         );
       }
@@ -353,19 +359,25 @@ class Family extends ChangeNotifier {
   }
 
   /// Null for a record that can't be used. One that opens but has unknown
-  /// contents comes from a newer version of the app, and is remembered.
+  /// contents comes from a newer version of the app, and is remembered, unless
+  /// it is an extra.
   Future<FamilyRow?> _open(Doc doc) async {
     final String by;
     final Map<String, Object?> value;
+    var extra = false;
     try {
       by = doc.fields['by']! as String;
-      value =
-          await Vault.open(
-                _key,
-                doc.fields['c']! as String,
-                about: '$_fid ${doc.id} $by',
-              )
-              as Map<String, Object?>;
+      final locked = doc.fields['c']! as String;
+      Future<Object?> open() =>
+          Vault.open(_key, locked, about: _about(doc.id, by, extra: extra));
+      Object? opened;
+      try {
+        opened = await open();
+      } catch (_) {
+        extra = true;
+        opened = await open();
+      }
+      value = opened! as Map<String, Object?>;
     } catch (_) {
       return null; // Damaged.
     }
@@ -379,13 +391,14 @@ class Family extends ChangeNotifier {
       );
       if (doc.id != await _docId(item.table, item.id) ||
           doc.fields['s'] != _shared(item) ||
+          extra != _extra(item) ||
           (item is Member && item.id != by)) {
         return null;
       }
       _skip(doc.id, false);
       return FamilyRow(item, by: by, gone: gone);
     } catch (_) {
-      _skip(doc.id, !gone);
+      _skip(doc.id, !gone && !extra);
       return null;
     }
   }

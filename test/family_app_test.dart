@@ -45,6 +45,7 @@ void main() {
       onest.addFont(read('assets/fonts/Onest-$w.ttf'));
     }
     await onest.load();
+    await (FontLoader('Emoji')..addFont(read('assets/fonts/Emoji.ttf'))).load();
     final icons = File(
       '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
       'material_fonts/MaterialIcons-Regular.otf',
@@ -204,6 +205,33 @@ void main() {
     expect(reply('Groceries', '820'), findsOneWidget);
     expect(reply('Eating out', '482'), findsOneWidget);
     await shot(tester, '47-family-chat');
+
+    // A reaction to theirs, with one for mine coming back.
+    expect(find.byTooltip('React'), findsOneWidget);
+    await tap(tester, find.byTooltip('React'));
+    await shot(tester, '47b-react');
+    await tap(tester, find.bySemanticsLabel('Funny'));
+    expect(find.text('😂 You'), findsOneWidget);
+    await tester.runAsync(() async {
+      await partner.family.sync();
+      final book = partner.family.book;
+      final market = book.entries.firstWhere((e) => e.label == 'Market');
+      final lunch = book.entries.firstWhere((e) => e.label == 'Lunch');
+      expect(book.reactionsTo(market).single.emoji, '😂');
+      partner.react(market, '❤️');
+      expect(partner.family.book.reactionsTo(market), hasLength(1));
+      partner.react(lunch, '❤️');
+      await partner.family.saved;
+      await partner.family.sync();
+    });
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(find.text('❤️ Aina'), findsOneWidget);
+    await shot(tester, '47c-reactions');
+    // The same emoji again takes it back.
+    await tap(tester, '😂 You');
+    await tap(tester, find.bySemanticsLabel('Funny'));
+    expect(find.text('😂 You'), findsNothing);
 
     // Mine can be changed, theirs can't.
     await tap(tester, 'Market');

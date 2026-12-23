@@ -5,6 +5,16 @@ import 'money.dart';
 /// How a budget is doing right after a spend.
 enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
 
+/// What the usual budgets were spent on.
+const _faces = {
+  'groceries': ['🛒', '🥦'],
+  'eating': ['😋', '🍜'],
+  'transport': ['🚗', '⛽'],
+  billsBudget: ['👌', '😌'],
+  'fun': ['🎈', '😎'],
+  'health': ['💪', '🍀'],
+};
+
 /// Answers [entry], which was taken from [budget]. Worked out from the records
 /// each time, so the words and the numbers stay true when one is changed.
 ({Mood mood, String text}) replyTo(Book book, Budget budget, Entry entry) {
@@ -76,6 +86,19 @@ enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
       'Noted. That’s $money over for $name this month.',
     ],
   };
+  final faces = switch (mood) {
+    Mood.billsPaid => ['🎉'],
+    Mood.noPlan || Mood.fine => _faces[budget.id] ?? ['👍', '😊'],
+    Mood.half => ['👀', '🌗'],
+    Mood.low => ['😬', '🐢', '🤏'],
+    Mood.empty => ['😅', '😴'],
+    Mood.over when before >= 0 => ['🙈', '😱'],
+    Mood.over => ['💸', '🥲'],
+  };
   // In turn, so that two replies in a row are not the same words.
-  return (mood: mood, text: said[book.spendsUntil(entry) % said.length]);
+  final turn = book.spendsUntil(entry);
+  return (
+    mood: mood,
+    text: '${said[turn % said.length]} ${faces[turn % faces.length]}',
+  );
 }

@@ -187,6 +187,18 @@ class Member extends Item {
   Map<String, Object?> toJson() => {'name': name};
 }
 
+/// What a family member feels about someone's spend. One for each member and
+/// spend, so choosing another emoji replaces it.
+class Reaction extends Item {
+  Reaction({required this.entry, required this.by, required this.emoji})
+    : super('$entry $by');
+  final String entry, by, emoji;
+  @override
+  String get table => 'reaction';
+  @override
+  Map<String, Object?> toJson() => {'entry': entry, 'emoji': emoji};
+}
+
 Item itemFromJson(
   String table,
   String id,
@@ -238,6 +250,14 @@ Item itemFromJson(
       debt: get('debt'),
       jar: get('jar'),
       by: by,
+    ),
+    'reaction' => Reaction(
+      entry: get('entry'),
+      by: by ?? (throw const FormatException('Reaction by nobody')),
+      emoji: switch (get<String>('emoji')) {
+        final e when e.isNotEmpty && e.length <= 16 => e,
+        _ => throw const FormatException('Bad reaction emoji'),
+      },
     ),
     _ => throw FormatException('Unknown $table'),
   };

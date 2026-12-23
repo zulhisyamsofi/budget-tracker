@@ -4,6 +4,7 @@ import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'home.dart';
+import 'reactions.dart';
 import 'scope.dart';
 import 'wallet_plan.dart';
 import 'widgets.dart';
@@ -353,6 +354,7 @@ class EntrySheet extends StatelessWidget {
         ),
         if (wholeDebt)
           const Quiet('Removing it also removes any payments on this debt.'),
+        if (data.canReact(entry)) ReactionPicker(entry),
         if (data.canChange(entry))
           BigButton(
             'Remove it',

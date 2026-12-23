@@ -21,6 +21,8 @@ class Book {
           entries.add(item);
         case Member():
           members.add(item);
+        case Reaction():
+          reactions.add(item);
         case Setting():
           settings[item.id] = item.value;
       }
@@ -37,6 +39,7 @@ class Book {
   final debts = <Debt>[];
   final jars = <Jar>[];
   final members = <Member>[];
+  final reactions = <Reaction>[];
   final settings = <String, String>{};
 
   /// Oldest first.
@@ -50,6 +53,7 @@ class Book {
     ...jars,
     ...entries,
     ...members,
+    ...reactions,
     for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
   ];
 
@@ -57,6 +61,11 @@ class Book {
   Wallet? wallet(String? id) => wallets.where((w) => w.id == id).firstOrNull;
 
   Member? member(String? id) => members.where((m) => m.id == id).firstOrNull;
+
+  /// In the same order on every phone.
+  List<Reaction> reactionsTo(Entry entry) =>
+      reactions.where((r) => r.entry == entry.id).toList()
+        ..sort((a, b) => a.by.compareTo(b.by));
 
   int balance(String wallet) => entries
       .where((e) => e.wallet == wallet)

@@ -20,7 +20,7 @@ budgets answer.
   Add your own categories. The six used most stay in front.
 - **Wallets** for your bank accounts and cash.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
-  wallets or personal records.
+  wallets or personal records. React to each other's spends with an emoji.
 - **Who owes who**, until the debt is paid.
 - **Savings jars** that fill up as you pour money in.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
@@ -74,12 +74,14 @@ flutter test
   Each phone signs in anonymously. There are no accounts.
 - `web/sqlite3.wasm` belongs to the `sqlite3` package version in `pubspec.lock`. Update both together.
 - `tool/icons.py` draws the app icons.
+- `tool/emoji.py` makes the font with the emojis the app uses. Run it after using a new one.
 
 ### Family sharing
 
 Members can have different versions of the app. A record that a version can't read is skipped with a
 message, and fetched after the update (`Family.behind`). So give a new kind of record a new table or
-`Kind` name, and never change what an existing field means.
+`Kind` name, and never change what an existing field means. A record that changes no amount, such as a
+reaction, is an "extra" (`Family._extra`): older versions pass it by without a message.
 
 `firebase/firestore.rules` decides who may read and write. After a change, paste it into the Firebase
 console (Firestore Database, Rules, Publish). The project's web `apiKey` and `projectId` go in
@@ -100,7 +102,7 @@ Raise `version` in `pubspec.yaml` and `appVersion` in `lib/data/version.dart` fi
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
-Then add the `.apk` to a new release, tagged with the version, such as `v0.5.0`. Phones in a family look
+Then add the `.apk` to a new release, tagged with the version, such as `v0.6.0`. Phones in a family look
 there once an hour while the app is open, and offer a newer version. They need exactly that kind of tag.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it

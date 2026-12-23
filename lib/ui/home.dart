@@ -10,6 +10,7 @@ import '../data/replies.dart';
 import 'budget_sheets.dart';
 import 'iphone_field.dart';
 import 'palette.dart';
+import 'reactions.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
 import 'widgets.dart';
@@ -541,6 +542,7 @@ class _Bubble extends StatelessWidget {
     this.text,
     this.value,
     this.onTap,
+    this.beside,
   });
   final bool mine;
 
@@ -548,76 +550,97 @@ class _Bubble extends StatelessWidget {
   final bool other;
   final String? title, text, value;
   final VoidCallback? onTap;
+
+  /// A small button next to it.
+  final Widget? beside;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     const round = Radius.circular(24), sharp = Radius.circular(6);
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 310),
-        child: Tap(
-          onTap: onTap,
-          colour: mine
-              ? p.mine
-              : other
-              ? p.card
-              : p.theirs,
-          ink: mine
-              ? p.onMine
-              : other
-              ? p.ink
-              : p.onTheirs,
-          corners: BorderRadius.only(
-            topLeft: round,
-            topRight: round,
-            bottomLeft: mine ? round : sharp,
-            bottomRight: mine ? sharp : round,
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (title != null)
-                      Text(
-                        title!,
-                        style: TextStyle(
-                          fontSize: mine || other ? 18 : 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+    final bubble = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 310),
+      child: Tap(
+        onTap: onTap,
+        colour: mine
+            ? p.mine
+            : other
+            ? p.card
+            : p.theirs,
+        ink: mine
+            ? p.onMine
+            : other
+            ? p.ink
+            : p.onTheirs,
+        corners: BorderRadius.only(
+          topLeft: round,
+          topRight: round,
+          bottomLeft: mine ? round : sharp,
+          bottomRight: mine ? sharp : round,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (title != null)
+                    Text(
+                      title!,
+                      style: TextStyle(
+                        fontSize: mine || other ? 18 : 14,
+                        fontWeight: FontWeight.w600,
                       ),
-                    if (text != null)
-                      Text(
-                        text!,
-                        style: TextStyle(fontSize: mine || other ? 14 : 17),
-                      ),
-                  ],
-                ),
+                    ),
+                  if (text != null)
+                    Text(
+                      text!,
+                      style: TextStyle(fontSize: mine || other ? 14 : 17),
+                    ),
+                ],
               ),
-              if (value != null) ...[
-                const SizedBox(width: 20),
-                Text(value!, style: big(24)),
-              ],
+            ),
+            if (value != null) ...[
+              const SizedBox(width: 20),
+              Text(value!, style: big(24)),
             ],
-          ),
+          ],
         ),
       ),
+    );
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: beside == null
+          ? bubble
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: bubble),
+                beside!,
+              ],
+            ),
     );
   }
 }
 
-class _EntryView extends StatelessWidget {
-  const _EntryView(this.entry);
+class _EntryView extends StatefulWidget {
+  _EntryView(this.entry) : super(key: ValueKey(entry.id));
   final Entry entry;
+  @override
+  State<_EntryView> createState() => _EntryViewState();
+}
+
+class _EntryViewState extends State<_EntryView> {
+  /// The emojis to react with are on show.
+  var _picking = false;
 
   @override
   Widget build(BuildContext context) {
+    final entry = widget.entry;
     final scope = Scope.of(context);
     final book = scope.data.book;
+    void pick() => setState(() => _picking = !_picking);
     void open() => openSheet(
       context,
       entry.kind == Kind.spend && scope.data.canChange(entry)
@@ -669,7 +692,24 @@ class _EntryView extends StatelessWidget {
             value:
                 '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
             onTap: open,
+            beside: scope.data.canReact(entry)
+                ? IconButton(
+                    tooltip: _picking ? 'Close reactions' : 'React',
+                    onPressed: pick,
+                    icon: Icon(
+                      _picking
+                          ? Icons.close_rounded
+                          : Icons.add_reaction_outlined,
+                      size: 22,
+                      color: scope.palette.quiet,
+                    ),
+                  )
+                : null,
           ),
+          if (_picking)
+            ReactionPicker(entry, onPicked: pick)
+          else if (book.reactionsTo(entry).isNotEmpty)
+            Reactions(entry, end: other == null, onTap: pick),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
             const _Bubble(mine: false, text: _whichBudget),
             _Bubble(mine: true, title: budget.name),

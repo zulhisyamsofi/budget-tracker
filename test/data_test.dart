@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'dart:convert';
 
 import 'package:budget_tracker/data/backup.dart';
@@ -409,5 +411,25 @@ void main() {
     );
     await updated.saved;
     expect(updated.problem, isNull);
+  });
+
+  // One that is not in the font shows as a box in the web app when offline.
+  test('every emoji in the app is in its font', () {
+    final emoji = RegExp(
+      '[\u2600-\u27bf\u2b00-\u2bff\u{1f000}-\u{1faff}]',
+      unicode: true,
+    );
+    final used = {
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File)
+          for (final m in emoji.allMatches(file.readAsStringSync())) m[0],
+    }..remove('✓');
+    final inFont = {
+      for (final m in emoji.allMatches(
+        File('tool/emoji.txt').readAsStringSync(),
+      ))
+        m[0],
+    };
+    expect(inFont, used, reason: 'Run tool/emoji.py');
   });
 }

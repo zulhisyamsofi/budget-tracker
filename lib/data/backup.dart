@@ -64,7 +64,7 @@ List<Item> decodeBackup(String text) {
   final ok =
       known.length == items.length &&
       items.whereType<Wallet>().isNotEmpty &&
-      items.whereType<Member>().isEmpty &&
+      items.every((i) => i is! Member && i is! Reaction) &&
       items.whereType<Entry>().every(
         (e) =>
             has('wallet', e.wallet) &&

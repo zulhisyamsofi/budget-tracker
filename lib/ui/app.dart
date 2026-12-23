@@ -125,6 +125,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
           theme: ThemeData(
             brightness: brightness,
             fontFamily: 'Onest',
+            fontFamilyFallback: const ['Emoji'],
             scaffoldBackgroundColor: p.back,
             colorScheme: ColorScheme.fromSeed(
               seedColor: p.mine,

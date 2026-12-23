@@ -139,6 +139,19 @@ class Controller extends ChangeNotifier {
   bool canChange(Entry entry) =>
       shared ? entry.by == family.me : !entry.kind.ofFamily;
 
+  /// Reactions are for what others in the family spent.
+  bool canReact(Entry entry) =>
+      shared && entry.kind == Kind.spend && !canChange(entry);
+
+  /// Reacts to [entry]. The same emoji again takes it back.
+  void react(Entry entry, String emoji) {
+    if (!canReact(entry)) return;
+    final reaction = Reaction(entry: entry.id, by: family.me!, emoji: emoji);
+    final last = family.find(reaction);
+    final again = last is Reaction && last.emoji == emoji;
+    _changeFamily([if (!again) reaction], [if (again) reaction]);
+  }
+
   Undo _commit({List<Item> put = const [], List<Item> remove = const []}) {
     String key(Item i) => '${i.table} ${i.id}';
     final all = {for (final i in personal.items) key(i): i};
