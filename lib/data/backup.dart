@@ -1,0 +1,75 @@
+import 'dart:convert';
+
+import 'models.dart';
+
+const _app = 'budget-tracker';
+const _version = 1;
+
+String encodeBackup(Iterable<Item> items, DateTime now) =>
+    const JsonEncoder.withIndent(' ').convert({
+      'app': _app,
+      'version': _version,
+      'savedAt': now.toIso8601String(),
+      'items': [
+        for (final item in items)
+          {'table': item.table, 'id': item.id, 'data': item.toJson()},
+      ],
+    });
+
+/// Checks the whole file before anything is replaced. Throws a
+/// [FormatException] whose message can be shown to the person.
+List<Item> decodeBackup(String text) {
+  const notOurs = FormatException('This file is not a budget backup.');
+  const damaged = FormatException(
+    'This backup is damaged, so nothing was changed.',
+  );
+  Object? root;
+  try {
+    root = jsonDecode(text);
+  } on FormatException {
+    throw notOurs;
+  }
+  if (root is! Map<String, Object?> || root['app'] != _app) throw notOurs;
+  final version = root['version'];
+  if (version is! int) throw damaged;
+  if (version > _version) {
+    throw const FormatException(
+      'This backup is from a newer version. Update the app first.',
+    );
+  }
+  final rows = root['items'];
+  if (rows is! List) throw damaged;
+  final items = <Item>[];
+  try {
+    for (final row in rows) {
+      if (row case {
+        'table': final String table,
+        'id': final String id,
+        'data': final Map<String, Object?> data,
+      }) {
+        items.add(itemFromJson(table, id, data));
+      } else {
+        throw damaged;
+      }
+    }
+  } on FormatException {
+    throw damaged;
+  }
+  // Every entry must point at things that are in the same file.
+  final known = {for (final i in items) '${i.table} ${i.id}'};
+  bool has(String table, String? id) =>
+      id == null || known.contains('$table $id');
+  final ok =
+      known.length == items.length &&
+      items.whereType<Wallet>().isNotEmpty &&
+      items.whereType<Entry>().every(
+        (e) =>
+            has('wallet', e.wallet) &&
+            has('budget', e.budget) &&
+            has('bill', e.bill) &&
+            has('debt', e.debt) &&
+            has('jar', e.jar),
+      );
+  if (!ok) throw damaged;
+  return items;
+}

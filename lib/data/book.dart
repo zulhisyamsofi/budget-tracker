@@ -1,0 +1,174 @@
+import 'dart:math';
+
+import 'models.dart';
+
+/// A read-only picture of everything saved, with the sums worked out.
+class Book {
+  Book(Iterable<Item> items) {
+    for (final item in items) {
+      switch (item) {
+        case Wallet():
+          wallets.add(item);
+        case Budget():
+          budgets.add(item);
+        case Bill():
+          bills.add(item);
+        case Debt():
+          debts.add(item);
+        case Jar():
+          jars.add(item);
+        case Entry():
+          entries.add(item);
+        case Setting():
+          settings[item.id] = item.value;
+      }
+    }
+    entries.sort((a, b) {
+      final day = a.day.compareTo(b.day);
+      return day != 0 ? day : a.at.compareTo(b.at);
+    });
+  }
+
+  final wallets = <Wallet>[];
+  final budgets = <Budget>[];
+  final bills = <Bill>[];
+  final debts = <Debt>[];
+  final jars = <Jar>[];
+  final settings = <String, String>{};
+
+  /// Oldest first.
+  final entries = <Entry>[];
+
+  Iterable<Item> get items => [
+    ...wallets,
+    ...budgets,
+    ...bills,
+    ...debts,
+    ...jars,
+    ...entries,
+    for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
+  ];
+
+  Budget? budget(String? id) => budgets.where((b) => b.id == id).firstOrNull;
+  Wallet? wallet(String? id) => wallets.where((w) => w.id == id).firstOrNull;
+
+  int balance(String wallet) => entries
+      .where((e) => e.wallet == wallet)
+      .fold(
+        this.wallet(wallet)?.opening ?? 0,
+        (sum, e) => sum + e.kind.sign * e.sen,
+      );
+  int get allWallets => wallets.fold(0, (sum, w) => sum + balance(w.id));
+
+  static String monthOf(DateTime day) => dayKey(day).substring(0, 7);
+
+  Iterable<Entry> spends(String month) =>
+      entries.where((e) => e.kind == Kind.spend && e.day.startsWith(month));
+
+  int spent(String budget, String month) => spends(
+    month,
+  ).where((e) => e.budget == budget).fold(0, (sum, e) => sum + e.sen);
+
+  int left(Budget b, String month) => b.monthly - spent(b.id, month);
+
+  /// Budgets without an amount don't count, or every spend would look over.
+  Iterable<Budget> get planned => budgets.where((b) => b.monthly > 0);
+  int planTotal() => planned.fold(0, (sum, b) => sum + b.monthly);
+  int leftTotal(String month) =>
+      planned.fold(0, (sum, b) => sum + left(b, month));
+
+  bool billPaid(Bill bill, String month) =>
+      spends(month).any((e) => e.bill == bill.id);
+
+  /// True once every bill paid in an earlier month is paid this month too.
+  bool allBillsPaid(String month) {
+    final usual = bills.where(
+      (b) => entries.any(
+        (e) => e.bill == b.id && e.day.substring(0, 7).compareTo(month) < 0,
+      ),
+    );
+    return usual.isNotEmpty && usual.every((b) => billPaid(b, month));
+  }
+
+  /// What this bill cost last time.
+  int? usual(Bill bill) =>
+      entries.where((e) => e.bill == bill.id).lastOrNull?.sen;
+
+  int owed(Debt debt) => entries
+      .where((e) => e.debt == debt.id)
+      .fold(
+        0,
+        (sum, e) => switch (e.kind) {
+          Kind.lend || Kind.borrow => sum + e.sen,
+          _ => sum - e.sen,
+        },
+      );
+  Iterable<Debt> get openDebts => debts.where((d) => owed(d) > 0);
+  int owedTotal({required bool toMe}) => openDebts
+      .where((d) => d.owedToMe == toMe)
+      .fold(0, (sum, d) => sum + owed(d));
+
+  Jar? get jar => jars.where((j) => !j.done).lastOrNull;
+  int saved(Jar jar) => entries
+      .where((e) => e.jar == jar.id)
+      .fold(0, (sum, e) => sum - e.kind.sign * e.sen);
+
+  /// How the last finished Monday-to-Sunday week went, or null when there is
+  /// nothing to celebrate: no plan, nothing written down, or over plan.
+  WeekWin? weekWin(DateTime today) {
+    var end = DateTime(today.year, today.month, today.day - today.weekday);
+    WeekWin? win;
+    for (var weeks = 1; ; weeks++) {
+      final under = _weekUnder(end);
+      if (under == null || under < 0) return win;
+      win = WeekWin(
+        lastDay: win?.lastDay ?? end,
+        under: win?.under ?? under,
+        streak: weeks,
+      );
+      end = DateTime(end.year, end.month, end.day - 7);
+    }
+  }
+
+  int? _weekUnder(DateTime end) {
+    // Bills arrive in lumps, so a week is judged on everyday budgets only.
+    final everyday = planned.where((b) => b.id != 'bills').toList();
+    if (everyday.isEmpty) return null;
+    final days = {
+      for (var i = 0; i < 7; i++)
+        dayKey(DateTime(end.year, end.month, end.day - i)),
+    };
+    final week = entries
+        .where((e) => e.kind == Kind.spend && days.contains(e.day))
+        .toList();
+    if (week.isEmpty) return null;
+    final ids = {for (final b in everyday) b.id};
+    final spent = week
+        .where((e) => ids.contains(e.budget))
+        .fold(0, (sum, e) => sum + e.sen);
+    final inMonth = DateTime(end.year, end.month + 1, 0).day;
+    final plan = everyday.fold(0, (sum, b) => sum + b.monthly) * 7 ~/ inMonth;
+    return plan - spent;
+  }
+}
+
+class WeekWin {
+  const WeekWin({
+    required this.lastDay,
+    required this.under,
+    required this.streak,
+  });
+  final DateTime lastDay;
+  final int under;
+  final int streak;
+}
+
+/// Days after today in this month.
+int daysLeft(DateTime today) =>
+    DateTime(today.year, today.month + 1, 0).day - today.day;
+
+final _random = Random.secure();
+String newId() => List.generate(
+  16,
+  (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+).join();

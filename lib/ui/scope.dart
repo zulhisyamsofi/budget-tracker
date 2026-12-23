@@ -1,0 +1,59 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../data/controller.dart';
+import 'backup_files.dart';
+import 'palette.dart';
+
+/// A short message at the bottom, with Undo when there is something to undo.
+class Notice extends ChangeNotifier {
+  String? text;
+  Undo? undo;
+  Timer? _timer;
+
+  void show(String text, [Undo? undo]) {
+    this.text = text;
+    this.undo = undo;
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 6), clear);
+    notifyListeners();
+  }
+
+  void clear() {
+    _timer?.cancel();
+    if (text == null) return;
+    text = undo = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+}
+
+/// What every screen needs. `Scope.of(context)` rebuilds on each change.
+class Scope extends InheritedWidget {
+  const Scope({
+    super.key,
+    required this.data,
+    required this.palette,
+    required this.dark,
+    required this.notice,
+    required this.files,
+    required super.child,
+  });
+  final Controller data;
+  final Palette palette;
+  final bool dark;
+  final Notice notice;
+  final BackupFiles files;
+
+  static Scope of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Scope>()!;
+
+  @override
+  bool updateShouldNotify(Scope old) => true;
+}

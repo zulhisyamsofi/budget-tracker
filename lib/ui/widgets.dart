@@ -1,0 +1,433 @@
+import 'package:flutter/material.dart';
+
+import '../data/models.dart';
+import 'scope.dart';
+
+const months = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+String dayName(String day, DateTime today) {
+  final date = parseDay(day);
+  if (day == dayKey(today)) return 'Today';
+  if (day == dayKey(DateTime(today.year, today.month, today.day - 1))) {
+    return 'Yesterday';
+  }
+  return '${date.day} ${months[date.month - 1]}'
+      '${date.year == today.year ? '' : ' ${date.year}'}';
+}
+
+TextStyle big(double size) => TextStyle(
+  fontSize: size,
+  height: 1.08,
+  fontWeight: FontWeight.w700,
+  letterSpacing: -0.045 * size,
+);
+
+/// A coloured, rounded surface that can be tapped.
+class Tap extends StatelessWidget {
+  const Tap({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.colour,
+    this.ink,
+    this.radius = 24,
+    this.corners,
+    this.padding = EdgeInsets.zero,
+    this.label,
+    this.selected,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? colour, ink;
+  final double radius;
+  final BorderRadius? corners;
+  final EdgeInsets padding;
+  final String? label;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = corners ?? BorderRadius.circular(radius);
+    final colourInk = ink ?? Scope.of(context).palette.ink;
+    return Semantics(
+      button: onTap != null,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: colour ?? Colors.transparent,
+        borderRadius: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: IconTheme.merge(
+            data: IconThemeData(color: colourInk),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: colourInk),
+              child: Padding(padding: padding, child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class BigButton extends StatelessWidget {
+  const BigButton(this.text, {super.key, this.onTap, this.colour, this.ink});
+  final String text;
+  final VoidCallback? onTap;
+  final Color? colour, ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Tap(
+        onTap: onTap,
+        colour: colour ?? p.ink,
+        ink: ink ?? p.back,
+        radius: 30,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class LinkButton extends StatelessWidget {
+  const LinkButton(this.text, {super.key, required this.onTap});
+  final String text;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Tap(
+      onTap: onTap,
+      radius: 14,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: p.link,
+          fontWeight: FontWeight.w700,
+          decoration: TextDecoration.underline,
+          decorationColor: p.link,
+        ),
+      ),
+    );
+  }
+}
+
+class Quiet extends StatelessWidget {
+  const Quiet(this.text, {super.key, this.size = 15, this.align});
+  final String text;
+  final double size;
+  final TextAlign? align;
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    textAlign: align,
+    style: TextStyle(fontSize: size, color: Scope.of(context).palette.quiet),
+  );
+}
+
+/// A name on the left and an amount on the right.
+class RowCard extends StatelessWidget {
+  const RowCard(
+    this.title, {
+    super.key,
+    this.sub,
+    this.value,
+    this.icon,
+    this.onTap,
+  });
+  final String title;
+  final String? sub, value;
+  final IconData? icon;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => Tap(
+    onTap: onTap,
+    colour: Scope.of(context).palette.card,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (sub != null) Quiet(sub!),
+              ],
+            ),
+          ),
+          if (value != null) ...[
+            const SizedBox(width: 12),
+            Text(value!, style: big(23)),
+          ],
+          if (icon != null) Icon(icon),
+        ],
+      ),
+    ),
+  );
+}
+
+class Chips<T> extends StatelessWidget {
+  const Chips(this.options, this.selected, this.onPick, {super.key});
+  final Map<T, String> options;
+  final T? selected;
+  final ValueChanged<T> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final MapEntry(:key, :value) in options.entries)
+          Tap(
+            onTap: () => onPick(key),
+            selected: key == selected,
+            colour: key == selected ? p.mine : p.card,
+            ink: key == selected ? p.onMine : p.ink,
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Two or three choices side by side, one of them picked.
+class Choice<T> extends StatelessWidget {
+  const Choice(this.options, this.selected, this.onPick, {super.key});
+  final Map<T, String> options;
+  final T selected;
+  final ValueChanged<T> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Row(
+      spacing: 8,
+      children: [
+        for (final MapEntry(:key, :value) in options.entries)
+          Expanded(
+            child: Tap(
+              onTap: () => onPick(key),
+              selected: key == selected,
+              colour: key == selected ? p.ink : p.card,
+              ink: key == selected ? p.back : p.ink,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 52),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  value,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class Labelled extends StatelessWidget {
+  const Labelled(this.label, this.child, {super.key});
+  final String label;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+        child: Quiet(label),
+      ),
+      child,
+    ],
+  );
+}
+
+class Field extends StatelessWidget {
+  const Field(
+    this.label,
+    this.controller, {
+    super.key,
+    this.hint,
+    this.money = false,
+    this.autofocus = false,
+    this.onDone,
+  });
+  final String label;
+  final String? hint;
+  final TextEditingController controller;
+  final bool money, autofocus;
+  final VoidCallback? onDone;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
+    return Labelled(
+      label,
+      Semantics(
+        label: label,
+        child: TextField(
+          controller: controller,
+          autofocus: autofocus,
+          maxLength: 60,
+          keyboardType: money
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : TextInputType.text,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => onDone?.call(),
+          style: style.copyWith(color: p.ink),
+          cursorColor: p.link,
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: hint,
+            hintStyle: style.copyWith(color: p.quiet),
+            filled: true,
+            fillColor: p.card,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 17,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(20),
+              borderSide: BorderSide(color: p.ink, width: 2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens a panel from the bottom of the screen.
+Future<void> openSheet(BuildContext context, Widget child) {
+  Scope.of(context).notice.clear();
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    constraints: const BoxConstraints(maxWidth: 520),
+    builder: (_) => child,
+  );
+}
+
+class SheetFrame extends StatelessWidget {
+  const SheetFrame({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Material(
+        color: p.back,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            16,
+            18,
+            20 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(title, style: big(28).copyWith(color: p.ink)),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.close_rounded, color: p.ink),
+                  ),
+                ],
+              ),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A scrolling page whose last widget sits at the bottom when there's room.
+class Page extends StatelessWidget {
+  const Page({super.key, required this.children, this.bottom});
+  final List<Widget> children;
+  final Widget? bottom;
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          children: children,
+        ),
+      ),
+      if (bottom != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          child: SizedBox(width: double.infinity, child: bottom),
+        ),
+    ],
+  );
+}

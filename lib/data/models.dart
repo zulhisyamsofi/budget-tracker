@@ -1,0 +1,208 @@
+/// A calendar day with no time zone, stored as yyyy-mm-dd.
+String dayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+DateTime parseDay(String key) {
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(key);
+  if (match == null) throw const FormatException('Bad date');
+  final day = DateTime(
+    int.parse(match[1]!),
+    int.parse(match[2]!),
+    int.parse(match[3]!),
+  );
+  if (dayKey(day) != key) throw const FormatException('Bad date');
+  return day;
+}
+
+/// Everything saved is an [Item]: one row in the database.
+sealed class Item {
+  const Item(this.id);
+  final String id;
+  String get table;
+  Map<String, Object?> toJson();
+}
+
+class Wallet extends Item {
+  const Wallet(super.id, {required this.name, this.opening = 0});
+  final String name;
+
+  /// What was in it when it was added.
+  final int opening;
+  @override
+  String get table => 'wallet';
+  @override
+  Map<String, Object?> toJson() => {'name': name, 'opening': opening};
+}
+
+class Budget extends Item {
+  const Budget(super.id, {required this.name, this.monthly = 0});
+  final String name;
+
+  /// 0 means not set yet.
+  final int monthly;
+  @override
+  String get table => 'budget';
+  @override
+  Map<String, Object?> toJson() => {'name': name, 'monthly': monthly};
+}
+
+/// A remembered bill name.
+class Bill extends Item {
+  const Bill(super.id, {required this.name});
+  final String name;
+  @override
+  String get table => 'bill';
+  @override
+  Map<String, Object?> toJson() => {'name': name};
+}
+
+class Debt extends Item {
+  const Debt(super.id, {required this.person, required this.owedToMe});
+  final String person;
+  final bool owedToMe;
+  @override
+  String get table => 'debt';
+  @override
+  Map<String, Object?> toJson() => {'person': person, 'owedToMe': owedToMe};
+}
+
+class Jar extends Item {
+  const Jar(
+    super.id, {
+    required this.name,
+    required this.target,
+    this.done = false,
+  });
+  final String name;
+  final int target;
+
+  /// A finished goal that made way for a new one.
+  final bool done;
+  @override
+  String get table => 'jar';
+  @override
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'target': target,
+    'done': done,
+  };
+}
+
+enum Kind {
+  spend(-1),
+  income(1),
+
+  /// Opens a debt: I lent money out, or I borrowed it.
+  lend(-1),
+  borrow(1),
+
+  /// Pays a debt back: they paid me, or I paid them.
+  paidBack(1),
+  payBack(-1),
+
+  /// Into and out of the savings jar.
+  save(-1),
+  unsave(1);
+
+  const Kind(this.sign);
+
+  /// Effect on the wallet.
+  final int sign;
+}
+
+/// One movement of money. Balances are always worked out from these.
+class Entry extends Item {
+  const Entry(
+    super.id, {
+    required this.kind,
+    required this.sen,
+    required this.day,
+    required this.at,
+    required this.wallet,
+    this.label = '',
+    this.budget,
+    this.bill,
+    this.debt,
+    this.jar,
+  });
+  final Kind kind;
+  final int sen;
+  final String day;
+
+  /// When it was written, in milliseconds. Orders entries within a day.
+  final int at;
+  final String wallet;
+  final String label;
+  final String? budget, bill, debt, jar;
+
+  @override
+  String get table => 'entry';
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    'sen': sen,
+    'day': day,
+    'at': at,
+    'wallet': wallet,
+    if (label.isNotEmpty) 'label': label,
+    if (budget != null) 'budget': budget,
+    if (bill != null) 'bill': bill,
+    if (debt != null) 'debt': debt,
+    if (jar != null) 'jar': jar,
+  };
+}
+
+/// Preferences for this device: look, and whether the app has been set up.
+class Setting extends Item {
+  const Setting(super.id, this.value);
+  final String value;
+  @override
+  String get table => 'setting';
+  @override
+  Map<String, Object?> toJson() => {'value': value};
+}
+
+Item itemFromJson(String table, String id, Map<String, Object?> j) {
+  T get<T>(String key) => switch (j[key]) {
+    final T value => value,
+    _ => throw FormatException('Bad $table $key'),
+  };
+  if (id.isEmpty) throw const FormatException('Missing id');
+  int money(String key) {
+    final value = get<int>(key);
+    if (value < 0 || value > 99999999999) {
+      throw FormatException('Bad $table $key');
+    }
+    return value;
+  }
+
+  return switch (table) {
+    'wallet' => Wallet(id, name: get('name'), opening: money('opening')),
+    'budget' => Budget(id, name: get('name'), monthly: money('monthly')),
+    'bill' => Bill(id, name: get('name')),
+    'debt' => Debt(id, person: get('person'), owedToMe: get('owedToMe')),
+    'jar' => Jar(
+      id,
+      name: get('name'),
+      target: money('target'),
+      done: get('done'),
+    ),
+    'setting' => Setting(id, get('value')),
+    'entry' => Entry(
+      id,
+      kind:
+          Kind.values.asNameMap()[get<String>('kind')] ??
+          (throw const FormatException('Bad entry kind')),
+      sen: money('sen'),
+      day: dayKey(parseDay(get('day'))),
+      at: get('at'),
+      wallet: get('wallet'),
+      label: get<String?>('label') ?? '',
+      budget: get('budget'),
+      bill: get('bill'),
+      debt: get('debt'),
+      jar: get('jar'),
+    ),
+    _ => throw FormatException('Unknown $table'),
+  };
+}
