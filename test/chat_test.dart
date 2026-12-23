@@ -2,6 +2,7 @@ import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/models.dart';
+import 'package:budget_tracker/data/replies.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -150,5 +151,36 @@ void main() {
     expect(c.waiting.single.tried, 'presents');
     expect(c.answer(0, 'fun'), isNotNull);
     expect(c.book.entries.single.day, '2026-12-22');
+  });
+
+  test('replies fit how the budget is doing', () {
+    c.saveBudgets({'eating': 50000, 'bills': 30000});
+    ({Mood mood, String text}) last() {
+      final e = c.book.entries.last;
+      return replyTo(c.book, c.book.budget(e.budget)!, e);
+    }
+
+    void check(String text, Mood mood, String money) {
+      c.say(text);
+      final got = last();
+      expect(got.mood, mood, reason: text);
+      expect(got.text, contains('RM $money'));
+    }
+
+    check('lunch 18', Mood.fine, '482');
+    final first = last().text;
+    check('lunch 18', Mood.fine, '464');
+    expect(last().text.split('RM').first, isNot(first.split('RM').first));
+    check('dinner 230', Mood.half, '234');
+    check('dinner 34', Mood.fine, '200');
+    check('dinner 100', Mood.low, '100');
+    expect(last().text, contains('8 days to go'));
+    c.say('dinner 100');
+    expect(last().mood, Mood.empty);
+    check('cake 20', Mood.over, '20');
+    check('cake 5', Mood.over, '25');
+    check('taxi 12', Mood.noPlan, '12');
+    // Bills are meant to be used up.
+    check('rent bill 290', Mood.fine, '10');
   });
 }

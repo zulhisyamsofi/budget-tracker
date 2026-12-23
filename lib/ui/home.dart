@@ -6,6 +6,7 @@ import '../data/book.dart';
 import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/replies.dart';
 import 'budget_sheets.dart';
 import 'iphone_field.dart';
 import 'palette.dart';
@@ -676,33 +677,12 @@ class _EntryView extends StatelessWidget {
           if (entry.kind == Kind.spend && budget != null)
             _Bubble(
               mine: false,
-              title: 'Taken from ${budget.name}',
-              text: _answer(book, budget, entry),
+              text: replyTo(book, budget, entry).text,
               onTap: () => openSheet(context, BudgetSheet(budget)),
             ),
         ],
       ),
     );
-  }
-
-  /// How the budget stood right after this spend.
-  static String _answer(Book book, Budget b, Entry entry) {
-    final spent = book.spentAfter(entry);
-    final left = b.monthly - spent;
-    final bills = b.id == billsBudget;
-    if (bills && book.paidLastBill(entry) && (b.monthly == 0 || left >= 0)) {
-      return 'That was the last one. All paid!';
-    }
-    if (b.monthly == 0) return '${rm(spent)} so far this month.';
-    if (left < 0) return '${rm(-left)} over budget.';
-    if (left == 0) return 'Nothing left in this budget.';
-    if (bills) return '${rm(left)} left for bills.';
-    final days = daysLeft(parseDay(entry.day));
-    if (days == 0) return '${rm(left)} left on the last day.';
-    final perDay = left ~/ days ~/ 100;
-    return perDay == 0
-        ? '${rm(left)} left.'
-        : '${rm(left)} left. That is RM ${amount(perDay * 100)} a day.';
   }
 }
 

@@ -16,6 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'family_test.dart' show Line, config;
 
 /// The family screens on one phone, with a partner on another.
+/// The chat's reply about [budget] that says [money].
+Finder reply(String budget, String money) => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      (w.data ?? '').contains(budget) &&
+      w.data!.contains('RM $money') &&
+      w.data!.length > budget.length + money.length + 8,
+);
+
 void main() {
   if (Platform.environment['FIRESTORE_EMULATOR_HOST'] == null) {
     test('family screens', () {}, skip: 'Needs the Firebase emulators');
@@ -191,8 +200,8 @@ void main() {
     await tap(tester, 'Send');
     expect(data.personal.balance(data.wallets.single.id), 98200);
     // Both spends keep their answer, whoever added them.
-    expect(find.textContaining('RM 820 left.'), findsOneWidget);
-    expect(find.textContaining('RM 482 left.'), findsOneWidget);
+    expect(reply('Groceries', '820'), findsOneWidget);
+    expect(reply('Eating out', '482'), findsOneWidget);
     await shot(tester, '47-family-chat');
 
     // Mine can be changed, theirs can't.

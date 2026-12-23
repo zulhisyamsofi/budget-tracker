@@ -16,7 +16,7 @@ budgets answer.
 
 ## What it does
 
-- **Budgets** for each month, with what is left and how much that is a day.
+- **Budgets** for each month, with what is left and a reminder when one runs low.
   Add your own categories. The six used most stay in front.
 - **Wallets** for your bank accounts and cash.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
@@ -95,7 +95,7 @@ Raise `version` in `pubspec.yaml` first. The number after `+` must go up each ti
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
-Then add the `.apk` to a new release, tagged with the version, such as `v0.4.0`.
+Then add the `.apk` to a new release, tagged with the version, such as `v0.4.1`.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).

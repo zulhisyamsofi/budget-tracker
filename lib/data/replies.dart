@@ -1,0 +1,81 @@
+import 'book.dart';
+import 'models.dart';
+import 'money.dart';
+
+/// How a budget is doing right after a spend.
+enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
+
+/// Answers [entry], which was taken from [budget]. Worked out from the records
+/// each time, so the words and the numbers stay true when one is changed.
+({Mood mood, String text}) replyTo(Book book, Budget budget, Entry entry) {
+  final name = budget.name;
+  final spent = book.spentAfter(entry);
+  final left = budget.monthly - spent;
+  final before = left + entry.sen;
+  final bills = budget.id == billsBudget;
+  final planned = budget.monthly > 0;
+  final money = rm(planned ? left.abs() : spent);
+  final days = switch (daysLeft(parseDay(entry.day))) {
+    0 => 'and today is the last day',
+    1 => 'with 1 day to go',
+    final n => 'with $n days to go',
+  };
+
+  final mood = bills && book.paidLastBill(entry) && (!planned || left >= 0)
+      ? Mood.billsPaid
+      : !planned
+      ? Mood.noPlan
+      : left < 0
+      ? Mood.over
+      : left == 0
+      ? Mood.empty
+      // Bills are meant to use up their budget, so they get no reminder.
+      : bills
+      ? Mood.fine
+      : left * 5 <= budget.monthly
+      ? Mood.low
+      : left * 2 <= budget.monthly && before * 2 > budget.monthly
+      ? Mood.half
+      : Mood.fine;
+  final said = switch (mood) {
+    Mood.billsPaid => ['That was the last bill. All paid for this month!'],
+    Mood.noPlan => [
+      'Got it! That makes $money on $name this month.',
+      'Noted. You’ve spent $money on $name this month.',
+    ],
+    Mood.fine when bills => [
+      'Got it, that one is paid. $money left for $name.',
+      'Paid and noted! $name still has $money left.',
+    ],
+    Mood.fine => [
+      'Got it! You have $money left for $name.',
+      'Done. $name still has $money left.',
+      'Noted! That leaves $money for $name.',
+      'Okay, taken from $name. $money left.',
+    ],
+    Mood.half => [
+      'Got it! You’re past halfway on $name, $money left.',
+      'Noted. More than half of $name is used, $money left.',
+    ],
+    Mood.low => [
+      'Heads up, $name is running low. Only $money left, $days.',
+      'Careful with $name! Just $money left, $days.',
+      'Noted, but go easy on $name. $money left, $days.',
+    ],
+    Mood.empty => [
+      'That’s all of $name used up. Try to hold off until the 1st.',
+      'Nothing left for $name now. It starts fresh on the 1st.',
+    ],
+    // Only the spend that crossed the line is news.
+    Mood.over when before >= 0 => [
+      'Oops, that puts $name over by $money. Try to hold off until the 1st.',
+      'Uh-oh, $name just went over by $money. Maybe slow down a little?',
+    ],
+    Mood.over => [
+      '$name is now $money over. Can the next one wait until the 1st?',
+      'Noted. That’s $money over for $name this month.',
+    ],
+  };
+  // In turn, so that two replies in a row are not the same words.
+  return (mood: mood, text: said[book.spendsUntil(entry) % said.length]);
+}

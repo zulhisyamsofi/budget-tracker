@@ -32,6 +32,15 @@ class FakeFiles extends BackupFiles {
 /// Set SHOTS to a folder to save a picture of each screen.
 final shots = Platform.environment['SHOTS'];
 
+/// The chat's reply about [budget] that says [money].
+Finder reply(String budget, String money) => find.byWidgetPredicate(
+  (w) =>
+      w is Text &&
+      (w.data ?? '').contains(budget) &&
+      w.data!.contains('RM $money') &&
+      w.data!.length > budget.length + money.length + 8,
+);
+
 void main() {
   late Controller data;
   late FakeFiles files;
@@ -169,7 +178,7 @@ void main() {
     expect(find.text('RM 18 for Lunch, in Eating out'), findsOneWidget);
     await shot(tester, '05-spend');
     await tap(tester, 'Send');
-    expect(find.text('RM 482 left. That is RM 60 a day.'), findsOneWidget);
+    expect(reply('Eating out', '482'), findsOneWidget);
     await tap(tester, 'Undo');
     expect(data.book.entries, isEmpty);
     await rest(tester);
@@ -193,8 +202,8 @@ void main() {
     expect(find.bySemanticsLabel('Add with details'), findsNothing);
     await shot(tester, '80-typing');
     await tap(tester, find.bySemanticsLabel('Send'));
-    expect(find.text('Taken from Eating out'), findsOneWidget);
-    expect(find.text('RM 482 left. That is RM 60 a day.'), findsOneWidget);
+    expect(find.textContaining('a day'), findsNothing);
+    expect(reply('Eating out', '482'), findsOneWidget);
     expect(find.text('From Bank'), findsOneWidget);
     expect(find.bySemanticsLabel('Add with details'), findsOneWidget);
     // The keyboard stays, by the button and by the keyboard's own Send.
@@ -208,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(focused(), isTrue);
     expect(find.text('From Cash'), findsOneWidget);
-    expect(find.text('Taken from Transport'), findsOneWidget);
+    expect(reply('Transport', '350'), findsOneWidget);
 
     // Not sure: it asks, and the answer can be typed.
     await say('Flowers 40');
@@ -223,7 +232,7 @@ void main() {
     expect(data.book.entries.last.budget, 'fun');
     expect(data.waiting, isEmpty);
     expect(find.text(which), findsOneWidget, reason: 'the talk stays');
-    expect(find.text('Taken from Fun'), findsOneWidget);
+    expect(reply('Fun', '310'), findsOneWidget);
     await shot(tester, '83-answered');
 
     // It learned that one. Tapping an answer and adding a category work too.
@@ -233,13 +242,13 @@ void main() {
     await tap(tester, '+ New');
     await type(tester, 0, 'Home');
     await tap(tester, 'Add category');
-    expect(find.text('Taken from Home'), findsOneWidget);
+    expect(reply('Home', '90'), findsOneWidget);
     expect(data.book.entries.last.label, 'Rug');
 
     // Sending goes back to the newest message.
     await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 300));
     await tester.pumpAndSettle();
-    expect(find.text('Taken from Home'), findsNothing);
+    expect(reply('Home', '90'), findsNothing);
     await say('Sofa 900');
     expect(find.text('Don’t add this'), findsOneWidget);
     await tap(tester, 'Don’t add this');
@@ -266,6 +275,25 @@ void main() {
       await shot(tester, '84-${size.width.toInt()}-keyboard');
     }
     await rest(tester);
+  });
+
+  testWidgets('the chat reminds when a budget runs low', (tester) async {
+    await open(tester);
+    budgets();
+    final bar = find.byType(TextField);
+    for (final text in [
+      'Lunch 18',
+      'Dinner 250',
+      'Coffee 150',
+      'Cake 82',
+      'Pizza 30',
+    ]) {
+      await tester.enterText(bar, text);
+      await tester.pumpAndSettle();
+      await tap(tester, find.bySemanticsLabel('Send'));
+    }
+    expect(reply('Eating out', '30'), findsOneWidget);
+    await shot(tester, '85-reminders');
   });
 
   testWidgets('Claude100 200 is RM 200 for Claude100', (tester) async {
@@ -418,10 +446,10 @@ void main() {
     await shot(tester, '62-spend');
     await tap(tester, 'Send');
     await rest(tester);
-    expect(find.text('RM 40 so far this month.'), findsOneWidget);
+    expect(reply('Gifts', '40'), findsOneWidget);
     await shot(tester, '63-chat');
 
-    await tap(tester, 'RM 40 so far this month.');
+    await tap(tester, reply('Gifts', '40'));
     expect(find.text('Remove this category'), findsNothing);
     await shot(tester, '64-used');
     await tap(tester, find.byTooltip('Close'));
@@ -439,14 +467,14 @@ void main() {
     data.spend(sen: 1800, name: 'Lunch', budget: 'eating', wallet: bank);
     data.spend(sen: 3200, name: 'Dinner', budget: 'eating', wallet: bank);
     await tester.pumpAndSettle();
-    expect(find.textContaining('RM 482 left.'), findsOneWidget);
-    expect(find.textContaining('RM 450 left.'), findsOneWidget);
+    expect(reply('Eating out', '482'), findsOneWidget);
+    expect(reply('', '450'), findsOneWidget);
     await shot(tester, '66-replies');
     await tap(tester, 'Lunch');
     await type(tester, 0, 'Lunch 28');
     await tap(tester, 'Save');
-    expect(find.textContaining('RM 472 left.'), findsOneWidget);
-    expect(find.textContaining('RM 440 left.'), findsOneWidget);
+    expect(reply('', '472'), findsOneWidget);
+    expect(reply('', '440'), findsOneWidget);
     await rest(tester);
 
     for (final name in [

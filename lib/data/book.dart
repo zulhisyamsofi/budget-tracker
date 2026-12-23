@@ -113,6 +113,9 @@ class Book {
     entry,
   ).where((e) => e.budget == entry.budget).fold(0, (sum, e) => sum + e.sen);
 
+  /// How many spends the month had by then, with this one.
+  int spendsUntil(Entry entry) => _until(entry).length;
+
   /// True when [entry] paid the month's last usual bill.
   bool paidLastBill(Entry entry) {
     if (entry.bill == null) return false;
