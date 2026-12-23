@@ -1,11 +1,57 @@
 # Budget Tracker
 
-A simple budget app. Write what you spend, such as `Lunch 18`, and your budgets answer.
+A simple budget app for one person or a family. Write what you spend, such as `Lunch 18`, and your
+budgets answer.
 
-- Android: install the `.apk` by hand.
-- iPhone: open the web version in Safari, then Share, Add to Home Screen.
+**[Download for Android](https://github.com/zulhisyamsofi/budget-tracker/releases)** ·
+**[Open the web app](https://zulhisyamsofi.github.io/budget-tracker/)**
 
-Your own records stay on the device. Family records are shared, encrypted. Settings has a backup file to save and restore.
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/chat.png" width="250" alt="Home screen as a chat: spends are sent like messages and the Eating out budget replies with what is left"><br><b>Chat</b><br>Your budgets reply with what is left.</td>
+    <td align="center" width="33%"><img src="docs/screens/grid.png" width="250" alt="Home screen as a grid: one coloured row for each budget, with a bar and an add button"><br><b>Grid</b><br>The same budgets, one row each.</td>
+    <td align="center" width="33%"><img src="docs/screens/family.png" width="250" alt="Family chat with spends from two people"><br><b>Family</b><br>One budget, shared by all of you.</td>
+  </tr>
+</table>
+
+## What it does
+
+- **Budgets** for each month, with what is left and how much that is a day.
+- **Wallets** for your bank accounts and cash.
+- **Family sharing** without accounts. Members see each other's family spends, never each other's
+  wallets or personal records.
+- **Who owes who**, until the debt is paid.
+- **Savings jars** that fill up as you pour money in.
+- **Your look**: chat or grid, light or dark, and seven colour pairs.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/spend.png" width="250" alt="Adding a spend by typing Dinner 32, then choosing the budget, wallet and day"><br><b>Add a spend</b><br>Type it like a message.</td>
+    <td align="center" width="33%"><img src="docs/screens/owed.png" width="250" alt="Debts: Farid and Mei owe you, and you owe Dan"><br><b>Owed</b><br>Tap when a debt is paid.</td>
+    <td align="center" width="33%"><img src="docs/screens/jar.png" width="250" alt="A savings jar for a Langkawi trip, filled to RM 1,800 of 3,000"><br><b>Savings</b><br>Watch the jar fill up.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/chat-dark.png" width="250" alt="The chat home screen in dark mode"><br><b>Chat, dark</b><br>Or let it follow your phone.</td>
+    <td align="center" width="33%"><img src="docs/screens/grid-dark.png" width="250" alt="The grid home screen in dark mode"><br><b>Grid, dark</b><br>Each budget keeps its colour.</td>
+    <td align="center" width="33%"><img src="docs/screens/appearance.png" width="250" alt="Appearance settings with layout, light or dark, and seven colour pairs"><br><b>Appearance</b><br>Pick the look you like.</td>
+  </tr>
+</table>
+
+The names and amounts in these pictures are made up.
+
+## Get the app
+
+- **Android:** download the newest `.apk` from
+  [Releases](https://github.com/zulhisyamsofi/budget-tracker/releases) and open it. To update, install
+  the new one over the old one. Do not uninstall first, because that removes your records.
+- **iPhone:** open the [web app](https://zulhisyamsofi.github.io/budget-tracker/) in Safari, then
+  Share, Add to Home Screen.
+
+Your own records stay on the device. Family records are encrypted on the device, then shared.
+Settings has a backup file to save and restore.
 
 ## Working on it
 
@@ -48,6 +94,7 @@ Raise `version` in `pubspec.yaml` first. The number after `+` must go up each ti
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
+Then add the `.apk` to a new release, tagged with the version, such as `v0.3.0`.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).
