@@ -163,13 +163,51 @@ void main() {
 
   test('the savings jar sets money aside', () {
     c.saveJar('Trip', 300000);
-    final jar = c.book.jar!;
+    final jar = c.book.openJars.single;
     c.pour(jar, 18000, bank());
     expect((c.book.saved(jar), c.book.balance(bank())), (18000, 82000));
     c.takeOut(jar, 3000, bank());
     expect((c.book.saved(jar), c.book.balance(bank())), (15000, 85000));
+    c.takeOut(jar, 15000, bank());
     c.finishJar(jar);
-    expect(c.book.jar, null);
+    expect(c.book.openJars, isEmpty);
+    // Taking back a record puts money in the finished jar, so it returns.
+    c.removeEntry(c.book.entries.last);
+    expect(c.book.openJars.single.name, 'Trip');
+  });
+
+  test('several jars keep their money apart', () {
+    c.saveJar('Trip', 300000);
+    c.saveJar('Phone', 200000);
+    final [trip, phone] = c.book.openJars.toList();
+    c.pour(trip, 18000, bank());
+    c.pour(phone, 2000, bank());
+    expect((c.book.saved(trip), c.book.saved(phone)), (18000, 2000));
+    expect(c.book.balance(bank()), 80000);
+    c.saveJar('Langkawi', 250000, edit: trip);
+    expect(c.book.openJars.map((j) => j.name), ['Langkawi', 'Phone']);
+    expect(c.book.saved(trip), 18000);
+    c.takeOut(phone, 2000, bank());
+    c.finishJar(phone);
+    expect(c.book.openJars.single.name, 'Langkawi');
+  });
+
+  test('a backup from version 0.1.0 keeps its jar and money', () async {
+    await c.replaceAll(
+      decodeBackup('''{"app":"budget-tracker","version":1,
+      "savedAt":"2026-12-23T14:00:00.000","items":[
+      {"table":"wallet","id":"w","data":{"name":"Bank","opening":100000}},
+      {"table":"jar","id":"old","data":{"name":"Bike","target":5000,"done":true}},
+      {"table":"jar","id":"now","data":{"name":"Trip","target":300000,"done":false}},
+      {"table":"entry","id":"e","data":{"kind":"save","sen":18000,
+      "day":"2026-12-23","at":1,"wallet":"w","jar":"now"}},
+      {"table":"setting","id":"ready","data":{"value":"1"}}]}'''),
+    );
+    final jar = c.book.openJars.single;
+    expect((jar.name, c.book.saved(jar)), ('Trip', 18000));
+    c.saveJar('Phone', 200000);
+    expect(c.book.openJars.length, 2);
+    expect(c.book.balance('w'), 82000);
   });
 
   test('a good week is celebrated, an overspent or empty one is not', () {

@@ -108,7 +108,9 @@ class Book {
       .where((d) => d.owedToMe == toMe)
       .fold(0, (sum, d) => sum + owed(d));
 
-  Jar? get jar => jars.where((j) => !j.done).lastOrNull;
+  /// Jars in use. A finished one comes back if undoing an old record puts
+  /// money in it again, so that money is never hidden.
+  Iterable<Jar> get openJars => jars.where((j) => !j.done || saved(j) != 0);
   int saved(Jar jar) => entries
       .where((e) => e.jar == jar.id)
       .fold(0, (sum, e) => sum - e.kind.sign * e.sen);
