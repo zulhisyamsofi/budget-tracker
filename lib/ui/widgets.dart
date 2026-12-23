@@ -299,6 +299,7 @@ class Field extends StatelessWidget {
     this.money = false,
     this.autofocus = false,
     this.code = false,
+    this.chat = false,
     this.onDone,
   });
   final String label;
@@ -308,16 +309,23 @@ class Field extends StatelessWidget {
   /// An invite or recovery code, or the whole message around it.
   final bool code;
   final bool money, autofocus;
+
+  /// The chat bar: no label above it, and the keyboard stays after sending.
+  final bool chat;
   final VoidCallback? onDone;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
-    final maxLength = code ? 1000 : 60;
+    final maxLength = code
+        ? 1000
+        : chat
+        ? 100
+        : 60;
+    Widget labelled(Widget field) => chat ? field : Labelled(label, field);
     // No autofocus here: iOS shows no keyboard until the person taps.
     if (onIphoneWeb) {
-      return Labelled(
-        label,
+      return labelled(
         IphoneField(
           label: label,
           controller: controller,
@@ -326,12 +334,12 @@ class Field extends StatelessWidget {
           hint: hint,
           money: money,
           code: code,
+          chat: chat,
           onDone: onDone,
         ),
       );
     }
-    return Labelled(
-      label,
+    return labelled(
       Semantics(
         label: label,
         child: TextField(
@@ -348,7 +356,8 @@ class Field extends StatelessWidget {
           textCapitalization: code
               ? TextCapitalization.characters
               : TextCapitalization.sentences,
-          textInputAction: TextInputAction.done,
+          textInputAction: chat ? TextInputAction.send : TextInputAction.done,
+          onEditingComplete: chat ? () {} : null,
           onSubmitted: (_) => onDone?.call(),
           style: style.copyWith(color: p.ink),
           cursorColor: p.link,
@@ -363,12 +372,14 @@ class Field extends StatelessWidget {
               vertical: 17,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(chat ? 31 : 20),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(20),
-              borderSide: BorderSide(color: p.ink, width: 2),
+              borderRadius: BorderRadius.circular(chat ? 31 : 20),
+              borderSide: chat
+                  ? BorderSide.none
+                  : BorderSide(color: p.ink, width: 2),
             ),
           ),
         ),
@@ -380,6 +391,8 @@ class Field extends StatelessWidget {
 /// Opens a panel from the bottom of the screen.
 Future<void> openSheet(BuildContext context, Widget child) {
   Scope.of(context).notice.clear();
+  // Else the keyboard comes back for the chat bar when the panel closes.
+  FocusManager.instance.primaryFocus?.unfocus();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

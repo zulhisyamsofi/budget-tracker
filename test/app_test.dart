@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/backup.dart';
+import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/store.dart';
@@ -9,6 +10,7 @@ import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/family.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
 import 'package:budget_tracker/ui/palette.dart';
+import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -119,7 +121,13 @@ void main() {
   }
 
   Future<void> type(WidgetTester tester, int field, String text) async {
-    await tester.enterText(find.byType(TextField).at(field), text);
+    // An open panel's fields, not those of the screen under it.
+    final all = find.byType(TextField);
+    final panel = find.byType(SheetFrame);
+    final fields = panel.evaluate().isEmpty
+        ? all
+        : find.descendant(of: panel.last, matching: all);
+    await tester.enterText(fields.at(field), text);
     await tester.pumpAndSettle();
   }
 
@@ -156,7 +164,7 @@ void main() {
     await shot(tester, '04-budgets');
     await tap(tester, 'Save budgets');
     expect(find.text('RM 500'), findsWidgets);
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Lunch 18');
     expect(find.text('RM 18 for Lunch, in Eating out'), findsOneWidget);
     await shot(tester, '05-spend');
@@ -167,10 +175,103 @@ void main() {
     await rest(tester);
   });
 
+  testWidgets('type in the chat bar like a chat', (tester) async {
+    await open(tester);
+    budgets();
+    final bar = find.byType(TextField);
+    Future<void> say(String text) async {
+      await tester.enterText(bar, text);
+      await tester.pumpAndSettle();
+      await tap(tester, find.bySemanticsLabel('Send'));
+    }
+
+    expect(find.bySemanticsLabel('Send'), findsNothing);
+    await tap(tester, bar);
+    expect(find.byType(SheetFrame), findsNothing);
+    await tester.enterText(bar, 'Lunch 18');
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Add with details'), findsNothing);
+    await shot(tester, '80-typing');
+    await tap(tester, find.bySemanticsLabel('Send'));
+    expect(find.text('Taken from Eating out'), findsOneWidget);
+    expect(find.text('RM 482 left. That is RM 60 a day.'), findsOneWidget);
+    expect(find.text('From Bank'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add with details'), findsOneWidget);
+    // The keyboard stays, by the button and by the keyboard's own Send.
+    bool focused() => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode
+        .hasFocus;
+    expect(focused(), isTrue);
+    await tester.enterText(bar, 'petrol 50 cash');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(focused(), isTrue);
+    expect(find.text('From Cash'), findsOneWidget);
+    expect(find.text('Taken from Transport'), findsOneWidget);
+
+    // Not sure: it asks, and the answer can be typed.
+    await say('Flowers 40');
+    expect(data.book.entries, hasLength(2));
+    const which = 'Which category should I take it from?';
+    expect(find.text(which), findsOneWidget);
+    await shot(tester, '81-asks');
+    await say('presents');
+    expect(find.textContaining('I don’t have “presents”'), findsOneWidget);
+    await shot(tester, '82-unknown');
+    await say('fun');
+    expect(data.book.entries.last.budget, 'fun');
+    expect(data.waiting, isEmpty);
+    expect(find.text(which), findsOneWidget, reason: 'the talk stays');
+    expect(find.text('Taken from Fun'), findsOneWidget);
+    await shot(tester, '83-answered');
+
+    // It learned that one. Tapping an answer and adding a category work too.
+    await say('Flowers 25');
+    expect(data.book.entries.last.sen, 2500);
+    await say('Rug 90');
+    await tap(tester, '+ New');
+    await type(tester, 0, 'Home');
+    await tap(tester, 'Add category');
+    expect(find.text('Taken from Home'), findsOneWidget);
+    expect(data.book.entries.last.label, 'Rug');
+
+    // Sending goes back to the newest message.
+    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Taken from Home'), findsNothing);
+    await say('Sofa 900');
+    expect(find.text('Don’t add this'), findsOneWidget);
+    await tap(tester, 'Don’t add this');
+    expect(data.waiting, isEmpty);
+    await tap(tester, 'Undo');
+    expect(data.waiting.single.text, 'Sofa 900');
+    await say('cancel');
+    expect(data.waiting, isEmpty);
+    expect(data.book.entries, hasLength(5));
+    await rest(tester);
+
+    // The keyboard is up, on small phones too, and with big text.
+    await say('Lamp 30');
+    for (final (size, text) in [
+      (const Size(390, 844), 1.0),
+      (const Size(320, 568), 1.0),
+      (const Size(360, 640), 1.6),
+      (const Size(844, 390), 1.0),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      tester.view.viewInsets = FakeViewPadding(bottom: size.height * 0.4);
+      await tester.pumpAndSettle();
+      await shot(tester, '84-${size.width.toInt()}-keyboard');
+    }
+    await rest(tester);
+  });
+
   testWidgets('Claude100 200 is RM 200 for Claude100', (tester) async {
     await open(tester);
     budgets();
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Claude100 200');
     await tap(tester, 'Bills');
     expect(find.text('RM 200 for Claude100, in Bills'), findsOneWidget);
@@ -179,7 +280,7 @@ void main() {
     expect(data.book.bills.single.name, 'Claude100');
     // Next time it is one tap, with last time's amount.
     await rest(tester);
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await tap(tester, 'Claude100 ✓');
     expect(find.text('RM 200 for Claude100, in Bills'), findsOneWidget);
     await type(tester, 0, 'Claude100');
@@ -308,14 +409,10 @@ void main() {
     await tap(tester, 'Chat');
 
     // Straight from a spend: it is picked, and the typed text stays.
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Flowers 40');
     await tap(tester, '+ New');
-    await type(
-      tester,
-      tester.widgetList(find.byType(TextField)).length - 2,
-      'Gifts',
-    );
+    await type(tester, 0, 'Gifts');
     await tap(tester, 'Add category');
     expect(find.text('RM 40 for Flowers, in Gifts'), findsOneWidget);
     await shot(tester, '62-spend');
@@ -391,7 +488,7 @@ void main() {
     await tap(tester, 'See all 30 categories');
     await shot(tester, '71-all-30');
     await tap(tester, find.byTooltip('Close'));
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Shirt 60');
     await shot(tester, '72-spend-30');
     await tap(tester, 'See all 30');

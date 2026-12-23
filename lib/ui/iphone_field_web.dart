@@ -25,6 +25,7 @@ class IphoneField extends StatefulWidget {
     this.hint,
     this.money = false,
     this.code = false,
+    this.chat = false,
     this.onDone,
   });
   final String label;
@@ -32,7 +33,7 @@ class IphoneField extends StatefulWidget {
   final TextEditingController controller;
   final Palette palette;
   final int maxLength;
-  final bool money, code;
+  final bool money, code, chat;
   final VoidCallback? onDone;
   @override
   State<IphoneField> createState() => _IphoneFieldState();
@@ -110,14 +111,14 @@ class _IphoneFieldState extends State<IphoneField> {
   void _created(Object element) {
     final e = _element = element as web.HTMLElement;
     e
-      ..className = 'field'
+      ..className = widget.chat ? 'field chat' : 'field'
       ..setAttribute('aria-label', widget.label)
       ..setAttribute('placeholder', widget.hint ?? '')
       ..setAttribute('maxlength', '${widget.maxLength}')
       ..setAttribute('autocomplete', 'off')
       ..setAttribute('autocorrect', widget.code ? 'off' : 'on')
       ..setAttribute('autocapitalize', widget.code ? 'characters' : 'sentences')
-      ..setAttribute('enterkeyhint', 'done')
+      ..setAttribute('enterkeyhint', widget.chat ? 'send' : 'done')
       ..setAttribute('inputmode', widget.money ? 'decimal' : 'text');
     if (widget.code) e.setAttribute('spellcheck', 'false');
     _text = widget.controller.text;
@@ -132,7 +133,7 @@ class _IphoneFieldState extends State<IphoneField> {
       );
     });
     on('fielddone', (_) {
-      e.blur();
+      if (!widget.chat) e.blur();
       widget.onDone?.call();
     });
     // iOS 27 stops reporting a finger that it uses to move the cursor or open

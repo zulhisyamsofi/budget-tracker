@@ -3,9 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../data/book.dart';
+import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
+import 'iphone_field.dart';
 import 'palette.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
@@ -163,19 +165,31 @@ class _SetBudgets extends StatelessWidget {
   );
 }
 
-class _Chat extends StatelessWidget {
+class _Chat extends StatefulWidget {
   const _Chat();
+  @override
+  State<_Chat> createState() => _ChatState();
+}
+
+class _ChatState extends State<_Chat> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
-    final p = scope.palette;
     final book = scope.data.book;
     final today = scope.data.now;
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
     final win = book.weekWin(today);
     final shown = book.mostUsed(shortList, today);
+    final waiting = scope.data.waiting;
     final top = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -186,34 +200,40 @@ class _Chat extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, screen) => Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.bottomLeft,
-                    child: Text(head.number, style: big(46)),
+          // The keyboard takes half the screen. What is left is for the talk.
+          if (screen.maxHeight >= 300)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.bottomLeft,
+                      child: Text(head.number, style: big(46)),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Quiet('${head.over}\n${head.under}', align: TextAlign.end),
-              ],
+                  const SizedBox(width: 12),
+                  Quiet('${head.over}\n${head.under}', align: TextAlign.end),
+                ],
+              ),
             ),
-          ),
           // On a low screen these scroll, so the messages always have room.
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: screen.maxHeight * 0.4),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: top,
+          if (screen.maxHeight >= _roomy)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: screen.maxHeight * 0.4),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: top,
+              ),
             ),
-          ),
           Expanded(
             child: ListView.builder(
+              key: const ValueKey('talk'),
+              controller: _scroll,
               reverse: true,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
               itemCount: entries.length + 1,
               itemBuilder: (context, i) {
@@ -221,7 +241,7 @@ class _Chat extends StatelessWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (entries.isEmpty)
+                      if (entries.isEmpty && waiting.isEmpty)
                         const _Bubble(
                           mine: false,
                           title: 'Tell me what you spend',
@@ -243,6 +263,8 @@ class _Chat extends StatelessWidget {
                             ),
                           ],
                         ),
+                      for (final (i, w) in waiting.indexed)
+                        _WaitingView(i, w, low: screen.maxHeight < _roomy),
                     ],
                   );
                 }
@@ -266,31 +288,222 @@ class _Chat extends StatelessWidget {
               },
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: Tap(
-              onTap: () => openSheet(context, const SpendSheet()),
-              colour: p.card,
-              radius: 31,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 8, 8),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'What did you spend?',
-                        style: TextStyle(fontSize: 18),
-                      ),
-                    ),
-                    CircleAvatar(
-                      radius: 23,
-                      backgroundColor: p.mine,
-                      foregroundColor: p.onMine,
-                      child: const Icon(Icons.add_rounded, size: 28),
-                    ),
-                  ],
+          _ChatBar(
+            key: const ValueKey('bar'),
+            // Back to the newest message, where the reply is.
+            onSent: () => _scroll.jumpTo(0),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Below this height, most likely with the keyboard up, the talk goes first.
+const _roomy = 500.0;
+
+const _whichBudget = 'Which category should I take it from?';
+
+/// Where to write. Empty, its button opens the form with every detail. With
+/// something in it, the button sends.
+class _ChatBar extends StatefulWidget {
+  const _ChatBar({super.key, required this.onSent});
+  final VoidCallback onSent;
+  @override
+  State<_ChatBar> createState() => _ChatBarState();
+}
+
+class _ChatBarState extends State<_ChatBar> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final text = _text.text.trim();
+    if (text.isEmpty) return;
+    _text.clear();
+    widget.onSent();
+    final scope = Scope.of(context);
+    scope.notice.clear();
+    if (scope.data.say(text) case final undo?) {
+      scope.notice.show('Added to another day', undo);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(32),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Field(
+                'Message',
+                _text,
+                hint: 'What did you spend?',
+                chat: true,
+                onDone: _send,
+              ),
+            ),
+            // Tapping it must not put the keyboard away.
+            TextFieldTapRegion(
+              child: TapRegion(
+                groupId: IphoneField,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: ListenableBuilder(
+                    listenable: _text,
+                    builder: (context, _) {
+                      final empty = _text.text.trim().isEmpty;
+                      return Tap(
+                        onTap: empty
+                            ? () => openSheet(context, const SpendSheet())
+                            : _send,
+                        label: empty ? 'Add with details' : 'Send',
+                        colour: p.mine,
+                        ink: p.onMine,
+                        radius: 23,
+                        child: SizedBox.square(
+                          dimension: 46,
+                          child: AnimatedSwitcher(
+                            duration: Durations.short3,
+                            transitionBuilder: (child, turn) =>
+                                ScaleTransition(scale: turn, child: child),
+                            child: Icon(
+                              empty
+                                  ? Icons.add_rounded
+                                  : Icons.arrow_upward_rounded,
+                              key: ValueKey(empty),
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A message the app has a question about.
+class _WaitingView extends StatelessWidget {
+  const _WaitingView(this.index, this.waiting, {required this.low});
+  final int index;
+  final Waiting waiting;
+
+  /// Little room, so the answers take one row that scrolls sideways.
+  final bool low;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final book = data.book;
+    final read = data.readWaiting(waiting);
+    final missing = read.missing ?? Missing.budget;
+    final tried = waiting.tried;
+    void take(String budget, {String? bill}) {
+      final undo = data.answer(index, budget, bill: bill);
+      scope.notice.clear();
+      if (undo != null) scope.notice.show('Added to another day', undo);
+    }
+
+    void add(String name) =>
+        openSheet(context, NewBudgetSheet(name: name, onAdded: take));
+    final shown = book.mostUsed(shortList, data.now);
+    Widget answers(Widget chips) => low
+        ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: chips)
+        : chips;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          _Bubble(
+            mine: true,
+            title: read.name.isNotEmpty
+                ? read.name
+                : missing == Missing.bill
+                ? 'Bill'
+                : waiting.text,
+            text: waiting.day == data.today
+                ? null
+                : dayName(waiting.day, data.now),
+            value:
+                read.sen == null || read.name.isEmpty && missing != Missing.bill
+                ? null
+                : amount(read.sen!),
+          ),
+          if (tried != null) ...[
+            const _Bubble(mine: false, text: _whichBudget),
+            _Bubble(mine: true, title: tried),
+          ],
+          Semantics(
+            liveRegion: true,
+            child: _Bubble(
+              mine: false,
+              text: switch (missing) {
+                Missing.amount => 'How much was it?',
+                Missing.name => 'What was it for?',
+                Missing.bill => 'Which bill was it?',
+                Missing.budget when tried != null =>
+                  'I don’t have “$tried”. Pick one of these, or add it.',
+                Missing.budget => _whichBudget,
+              },
+            ),
+          ),
+          if (missing == Missing.bill && book.bills.isNotEmpty)
+            answers(
+              Chips<String>(
+                {for (final b in book.bills) b.name: b.name},
+                null,
+                (name) => take(billsBudget, bill: name),
+              ),
+            ),
+          if (missing == Missing.name || missing == Missing.budget)
+            answers(
+              Chips<String>(
+                {
+                  for (final b in shown) b.id: b.name,
+                  if (shown.length < book.budgets.length)
+                    '': 'See all ${book.budgets.length}',
+                  '+': tried == null ? '+ New' : '+ Add “$tried”',
+                },
+                null,
+                (id) => switch (id) {
+                  '' => openSheet(context, _PickBudget(take)),
+                  '+' => add(
+                    tried == null
+                        ? ''
+                        : tried[0].toUpperCase() + tried.substring(1),
+                  ),
+                  _ => take(id),
+                },
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: LinkButton(
+              'Don’t add this',
+              onTap: () =>
+                  scope.notice.show('Not added', data.dropWaiting(index)),
             ),
           ),
         ],
@@ -299,11 +512,31 @@ class _Chat extends StatelessWidget {
   }
 }
 
+/// Every category, to answer the chat's question with.
+class _PickBudget extends StatelessWidget {
+  const _PickBudget(this.onPick);
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) => SheetFrame(
+    title: 'Which category?',
+    children: [
+      Chips<String>(
+        {for (final b in Scope.of(context).data.book.budgets) b.id: b.name},
+        null,
+        (id) {
+          Navigator.pop(context);
+          onPick(id);
+        },
+      ),
+    ],
+  );
+}
+
 class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.mine,
     this.other = false,
-    required this.title,
+    this.title,
     this.text,
     this.value,
     this.onTap,
@@ -312,8 +545,7 @@ class _Bubble extends StatelessWidget {
 
   /// Written by another member of the family.
   final bool other;
-  final String title;
-  final String? text, value;
+  final String? title, text, value;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -349,13 +581,14 @@ class _Bubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: mine || other ? 18 : 14,
-                        fontWeight: FontWeight.w600,
+                    if (title != null)
+                      Text(
+                        title!,
+                        style: TextStyle(
+                          fontSize: mine || other ? 18 : 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
                     if (text != null)
                       Text(
                         text!,
@@ -410,6 +643,11 @@ class _EntryView extends StatelessWidget {
       );
     }
     final budget = book.budget(entry.budget);
+    // A family record keeps its wallet on the phone that paid.
+    final wallet = scope.data.shared
+        ? scope.data.walletSide(entry)?.wallet
+        : entry.wallet;
+    final from = scope.data.personal.wallet(wallet)?.name;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -421,16 +659,24 @@ class _EntryView extends StatelessWidget {
             other: other != null,
             title: entry.kind == Kind.income ? 'Money in' : entry.label,
             text: entry.kind == Kind.income
-                ? book.wallet(entry.wallet)?.name
-                : [?other, ?budget?.name].join(', '),
+                ? from
+                : other != null
+                ? [other, ?budget?.name].join(', ')
+                : from == null
+                ? null
+                : 'From $from',
             value:
                 '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
             onTap: open,
           ),
+          if (budget != null && scope.data.asked.contains(entry.id)) ...[
+            const _Bubble(mine: false, text: _whichBudget),
+            _Bubble(mine: true, title: budget.name),
+          ],
           if (entry.kind == Kind.spend && budget != null)
             _Bubble(
               mine: false,
-              title: budget.name,
+              title: 'Taken from ${budget.name}',
               text: _answer(book, budget, entry),
               onTap: () => openSheet(context, BudgetSheet(budget)),
             ),

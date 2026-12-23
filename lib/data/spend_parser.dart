@@ -11,26 +11,131 @@ class ParsedSpend {
   final Bill? bill;
 }
 
+/// Words that point at one of the usual budgets, in English and Malay.
 const _words = {
   'groceries':
-      'grocery groceries market supermarket milk rice vegetables fruit eggs chicken fish',
+      'grocery grocer market supermarket pasar pasaraya milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave',
   'eating':
-      'lunch dinner breakfast brunch supper coffee kopi tea teh food cafe restaurant nasi mee roti drink drinks snack snacks mamak makan',
+      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood',
   'transport':
-      'petrol toll parking grab bus train taxi lrt mrt ktm fuel minyak flight tyre',
+      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl',
+  billsBudget:
+      'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription',
   'fun':
-      'movie movies cinema game games concert book books toy toys gift karaoke hobby',
+      'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday',
   'health':
-      'clinic doctor medicine gym dentist pharmacy vitamin vitamins hospital klinik',
+      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol',
 };
+
+/// Words that mean something else together. Null is for asking.
+const _phrases = {
+  'chicken rice': 'eating',
+  'ice cream': 'eating',
+  'milk tea': 'eating',
+  'grab food': 'eating',
+  'food panda': 'eating',
+  'touch n go': 'transport',
+  'car wash': 'transport',
+  'car service': 'transport',
+  'cat food': null,
+  'dog food': null,
+  'pet food': null,
+  'baby food': null,
+  'gift card': null,
+};
+
+/// Too common to tell one spend or category from another.
+const _common = {'the', 'and', 'for', 'out', 'with', 'from', 'other', 'my'};
+
+/// "groceries", "grocery" and "Grocery" are the same word.
+String _stem(String word) => word.length > 4 && word.endsWith('ies')
+    ? '${word.substring(0, word.length - 3)}y'
+    : word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+    ? word.substring(0, word.length - 1)
+    : word;
+
+Set<String> _stems(String text) => {
+  for (final w in _clean(text).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
+    if (w.length > 1 && !_common.contains(w)) _stem(w),
+};
+
+final _known = {
+  for (final MapEntry(:key, :value) in _words.entries)
+    key: {for (final w in value.split(' ')) _stem(w)},
+};
+
+String? _only(Set<String> found) => found.length == 1 ? found.single : null;
+
+/// The budget whose own name is in [words], if there is just one.
+String? _named(Set<String> words, Iterable<Budget> budgets) => _only({
+  for (final b in budgets)
+    if (_stems(b.name).any(words.contains)) b.id,
+});
+
+/// The usual budget these words belong to. Null when they fit none, or pull
+/// two ways.
+String? _usual(String low, Set<String> words) {
+  for (final MapEntry(:key, :value) in _phrases.entries) {
+    if (' $low '.contains(' $key ')) return value;
+  }
+  final found = {
+    for (final MapEntry(:key, :value) in _known.entries)
+      if (words.any(value.contains)) key,
+  };
+  // "Nasi ayam" and "fish burger" are meals. "Market lunch" could be either.
+  if (found.length == 2 &&
+      found.containsAll(const ['groceries', 'eating']) &&
+      !words.any(const {'grocery', 'market', 'supermarket'}.contains)) {
+    return 'eating';
+  }
+  return _only(found);
+}
+
+/// The budget of earlier spends that share a longer word with this one, when
+/// they all agree.
+String? _before(Set<String> words, Iterable<Entry> history) {
+  final telling = words.where((w) => w.length > 3).toSet();
+  if (telling.isEmpty) return null;
+  return _only({
+    for (final e in history)
+      if (e.kind == Kind.spend && _stems(e.label).any(telling.contains))
+        ?e.budget,
+  });
+}
+
+/// Reads a category from an answer such as "food" or "put it under fun".
+String? parseBudget(
+  String text,
+  Iterable<Budget> budgets, [
+  Iterable<Entry> history = const [],
+]) {
+  final low = _clean(text.replaceAll(RegExp(r'[.!?,;“”"]+'), ' '));
+  for (final b in budgets) {
+    if (_clean(b.name) == low) return b.id;
+  }
+  final words = _stems(low);
+  final found =
+      _named(words, budgets) ??
+      _only({
+        for (final b in budgets)
+          if (_stems(
+            b.name,
+          ).any((n) => words.any((w) => w.length > 2 && n.startsWith(w))))
+            b.id,
+      }) ??
+      _usual(low, words) ??
+      _before(words, history);
+  return budgets.any((b) => b.id == found) ? found : null;
+}
 
 String _clean(String text) =>
     text.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
 
 /// Reads a message such as "Lunch 18" or "Claude100 200".
 ///
-/// The amount is the last number that stands on its own. A number joined to
-/// letters, like the 100 in "Claude100", is part of the name.
+/// The amount is the number that ends the message, or else the first one that
+/// stands on its own: "2 coffees 15" and "15 for 2 coffees" are both 15. A
+/// number joined to letters, like the 100 in "Claude100", is part of the name.
 ParsedSpend parseSpend(
   String text, {
   Iterable<Bill> bills = const [],
@@ -45,7 +150,10 @@ ParsedSpend parseSpend(
   int? sen;
   // An amount written with RM wins over a bare number.
   for (final withRm in [true, false]) {
-    for (var i = parts.length - 1; i >= 0 && sen == null; i--) {
+    final fromStart =
+        !withRm && parts.isNotEmpty && parseSen(parts.last) == null;
+    for (var n = parts.length - 1; n >= 0 && sen == null; n--) {
+      final i = fromStart ? parts.length - 1 - n : n;
       final joined = parts[i].toLowerCase().contains('rm');
       final apart = i > 0 && parts[i - 1].toLowerCase() == 'rm';
       if (withRm && !joined && !apart) continue;
@@ -77,12 +185,13 @@ ParsedSpend parseSpend(
       budget = entry.budget;
     }
   }
-  final words = low.split(' ');
   for (final b in budgets) {
     budget ??= _clean(b.name) == low ? b.id : null;
   }
+  final words = _stems(low);
+  budget ??= _named(words, budgets);
   if (budget == null &&
-      (words.any((w) => w == 'bill' || w == 'bills') ||
+      (words.contains('bill') ||
           bills.any((b) {
             final known = _clean(b.name);
             final letters = low.replaceAll(RegExp(r'\d'), '').trim();
@@ -90,9 +199,7 @@ ParsedSpend parseSpend(
           }))) {
     budget = billsBudget;
   }
-  for (final MapEntry(:key, :value) in _words.entries) {
-    if (budget == null && value.split(' ').any(words.contains)) budget = key;
-  }
+  budget ??= _usual(low, words) ?? _before(words, history);
   if (budget != null && !budgets.any((b) => b.id == budget)) budget = null;
   return ParsedSpend(sen: sen, name: name, budget: budget);
 }

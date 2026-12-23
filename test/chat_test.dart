@@ -1,0 +1,132 @@
+import 'package:budget_tracker/data/backup.dart';
+import 'package:budget_tracker/data/chat.dart';
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/models.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Controller c;
+  setUp(() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    c = Controller(
+      Store(NativeDatabase.memory()),
+      clock: () => DateTime(2026, 12, 23, 14),
+    );
+    await c.load();
+    c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
+  });
+
+  void check(String text, int? sen, String name, String? budget) {
+    final got = readMessage(text, c.book, c.wallets);
+    expect((got.sen, got.name, got.budget), (sen, name, budget), reason: text);
+  }
+
+  test('reads whole sentences', () {
+    check('lunch 18', 1800, 'Lunch', 'eating');
+    check('I spent RM18 on lunch.', 1800, 'Lunch', 'eating');
+    check('i paid 18 ringgit for lunch today', 1800, 'Lunch', 'eating');
+    check('Bought some groceries, 85.50', 8550, 'Groceries', 'groceries');
+    check('15 for 2 coffees', 1500, '2 coffees', 'eating');
+    check('2 coffees 15', 1500, '2 coffees', 'eating');
+    check('minyak 50', 5000, 'Minyak', 'transport');
+    check('Paid electricity 90', 9000, 'Electricity', 'bills');
+    check('Gas bill 40', 4000, 'Gas', 'bills');
+    check('iPhone case 40', 4000, 'iPhone case', null);
+    check('Claude100 RM 200', 20000, 'Claude100', null);
+    check('lunch 0', null, 'Lunch', 'eating');
+    check('18', 1800, '', null);
+    check('hello', null, 'Hello', null);
+  });
+
+  test('guesses only when the words agree', () {
+    check('chicken rice 9', 900, 'Chicken rice', 'eating');
+    check('nasi ayam 9', 900, 'Nasi ayam', 'eating');
+    check('ayam 20', 2000, 'Ayam', 'groceries');
+    check('grab 12', 1200, 'Grab', 'transport');
+    check('grab food 25', 2500, 'Grab food', 'eating');
+    check('petrol and coffee 60', 6000, 'Petrol and coffee', null);
+    check('dog food 60', 6000, 'Dog food', null);
+    final pets = c.addBudget('Pets').id;
+    check('pet food 60', 6000, 'Pet food', pets);
+  });
+
+  test('wallets and days', () {
+    var m = readMessage('lunch 18 cash', c.book, c.wallets);
+    expect((m.name, m.wallet), ('Lunch', c.wallets.last.id));
+    m = readMessage('petrol from Bank 50 yesterday', c.book, c.wallets);
+    expect(
+      (m.name, m.wallet, m.yesterday),
+      ('Petrol', c.wallets.first.id, true),
+    );
+    m = readMessage('bank fee 5', c.book, c.wallets);
+    expect((m.name, m.wallet), ('Bank fee', null));
+    m = readMessage('cash 20', c.book, c.wallets);
+    expect((m.name, m.wallet), ('Cash', null));
+
+    final undo = c.say('dinner 30 yesterday');
+    expect(c.book.entries.single.day, '2026-12-22');
+    undo!();
+    expect(c.book.entries, isEmpty);
+  });
+
+  test('two spends in one message', () {
+    c.say('Lunch 18, petrol 50 and grab 12');
+    expect(c.book.entries.map((e) => e.sen), [1800, 5000, 1200]);
+    c.say('fish and chips 12');
+    expect(c.book.entries.last.label, 'Fish and chips');
+    expect(c.waiting, isEmpty);
+  });
+
+  test('asks one thing at a time', () {
+    c.say('Lunch');
+    expect(c.readWaiting(c.waiting.single).missing, Missing.amount);
+    c.say('it was RM 18');
+    expect(c.book.entries.single.sen, 1800);
+    c.say('hello');
+    c.say('Dinner 20');
+    expect(c.book.entries, hasLength(2));
+    expect(c.waiting, isEmpty);
+
+    c.say('30');
+    expect(c.readWaiting(c.waiting.single).missing, Missing.name);
+    c.say('taxi');
+    expect(c.book.entries.last.budget, 'transport');
+
+    c.say('88');
+    c.answer(0, 'bills');
+    expect(c.readWaiting(c.waiting.single).missing, Missing.bill);
+    c.say('Claude');
+    expect(c.book.entries.last.label, 'Claude');
+    expect(c.book.bills.single.name, 'Claude');
+    c.say('claude 88');
+    expect(c.book.entries.last.budget, 'bills');
+    expect(c.waiting, isEmpty);
+  });
+
+  test('a new spend does not answer the question', () {
+    c.say('Flowers 40');
+    c.say('Lunch 18');
+    c.say('Rug 90');
+    expect(c.book.entries.single.label, 'Lunch');
+    expect(c.waiting.map((w) => w.text), ['Flowers 40', 'Rug 90']);
+    c.say('put it under fun');
+    expect(c.book.entries.last.label, 'Rug');
+    c.say('food');
+    expect(c.book.entries.last.label, 'Flowers');
+    expect(c.book.entries.last.budget, 'eating');
+    expect(c.asked, containsAll(c.book.entries.skip(1).map((e) => e.id)));
+  });
+
+  test('a question survives closing the app, and a backup', () {
+    c.say('Flowers 40 yesterday');
+    c.say('presents');
+    final back = decodeBackup(encodeBackup(c.personal.items, c.now));
+    expect(back.whereType<Setting>().any((s) => s.id == 'waiting'), isTrue);
+    expect(c.waiting.single.tried, 'presents');
+    expect(c.answer(0, 'fun'), isNotNull);
+    expect(c.book.entries.single.day, '2026-12-22');
+  });
+}

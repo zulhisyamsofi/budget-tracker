@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -86,7 +87,13 @@ void main() {
   }
 
   Future<void> type(WidgetTester tester, int field, String text) async {
-    await tester.enterText(find.byType(TextField).at(field), text);
+    // An open panel's fields, not those of the screen under it.
+    final all = find.byType(TextField);
+    final panel = find.byType(SheetFrame);
+    final fields = panel.evaluate().isEmpty
+        ? all
+        : find.descendant(of: panel.last, matching: all);
+    await tester.enterText(fields.at(field), text);
     await tester.pump();
   }
 
@@ -177,7 +184,7 @@ void main() {
     expect(find.text('Market'), findsOneWidget);
     expect(find.text('Aina, Groceries'), findsOneWidget);
     expect(find.textContaining('CIMB'), findsNothing);
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Lunch 18');
     expect(find.text('Maybank'), findsOneWidget);
     await tap(tester, 'Send');
@@ -201,7 +208,7 @@ void main() {
 
     // Offline, then back.
     mine.cut = true;
-    await tap(tester, 'What did you spend?');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Rice 30');
     await tap(tester, 'Groceries');
     await tap(tester, 'Send');

@@ -174,7 +174,8 @@ class Controller extends ChangeNotifier {
 
   void set(String key, String value) => _commit(put: [Setting(key, value)]);
 
-  /// Adds a spend, or replaces [edit]. A new bill name is remembered.
+  /// Adds a spend, or replaces [edit]. A new bill name is remembered. [id] is
+  /// for a caller that needs to know the new record's id.
   Undo spend({
     required int sen,
     required String name,
@@ -182,6 +183,7 @@ class Controller extends ChangeNotifier {
     required String wallet,
     String? day,
     Entry? edit,
+    String? id,
   }) {
     var label = name.trim();
     Bill? bill;
@@ -194,7 +196,7 @@ class Controller extends ChangeNotifier {
       label = bill.name;
     }
     final entry = Entry(
-      edit?.id ?? newId(),
+      edit?.id ?? id ?? newId(),
       kind: Kind.spend,
       sen: sen,
       day: day ?? edit?.day ?? today,

@@ -157,14 +157,15 @@ class _BudgetSheetState extends State<BudgetSheet> {
 
 /// Adds a budget of the person's own. [onAdded] gets its id.
 class NewBudgetSheet extends StatefulWidget {
-  const NewBudgetSheet({super.key, this.onAdded});
+  const NewBudgetSheet({super.key, this.name = '', this.onAdded});
+  final String name;
   final ValueChanged<String>? onAdded;
   @override
   State<NewBudgetSheet> createState() => _NewBudgetSheetState();
 }
 
 class _NewBudgetSheetState extends State<NewBudgetSheet> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.name);
   final _amount = TextEditingController();
   var _saved = false;
 
