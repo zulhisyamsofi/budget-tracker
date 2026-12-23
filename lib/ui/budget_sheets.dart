@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import 'home.dart';
 import 'scope.dart';
+import 'wallet_plan.dart';
 import 'widgets.dart';
 
 /// One budget: what is left, the latest spends and its monthly amount.
@@ -120,6 +121,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
             ),
           ),
         Field('Name', _name),
+        WalletPlan(amounts: {b.id: ?sen}),
         Field('Each month (RM)', _amount, hint: '0', money: true),
         BigButton(
           'Save budget',
@@ -197,6 +199,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
       children: [
         Field('Name', _name, hint: 'Pets', autofocus: true),
         if (taken) Quiet('You already have $name.', size: 17),
+        WalletPlan(extra: sen ?? 0),
         Field('Each month (RM)', _amount, hint: '0', money: true),
         const Quiet('You can leave the amount empty and set it later.'),
         BigButton(
@@ -294,6 +297,11 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
     final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
     return SheetFrame(
       title: 'Your budgets',
+      pinned: WalletPlan(
+        amounts: {
+          for (final MapEntry(:key, :value) in amounts.entries) key: ?value,
+        },
+      ),
       children: [
         const Quiet('How much for each, every month? You can skip any.'),
         for (final b in scope.data.book.budgets)

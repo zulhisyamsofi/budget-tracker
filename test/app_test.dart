@@ -420,6 +420,60 @@ void main() {
     }
   });
 
+  testWidgets('setting budgets shows what is in the wallets', (tester) async {
+    await open(tester);
+    Finder line(String text) => find.textContaining(text, findRichText: true);
+    final bank = data.book.wallets.first.id;
+    // Spent already, so it is out of the wallets: 6,600 - 200 = 6,400.
+    data.spend(sen: 20000, name: 'Market', budget: 'groceries', wallet: bank);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Set your budgets');
+    expect(line('RM 6,400 in your wallets'), findsOneWidget);
+    expect(line('RM 6,400 not planned yet'), findsOneWidget);
+    await type(tester, 0, '900');
+    expect(line('RM 700 still to spend in your budgets'), findsOneWidget);
+    expect(line('RM 5,700 not planned yet'), findsOneWidget);
+    await shot(tester, '80-all');
+
+    // With the keyboard up it stays in view, and typing goes on.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+    await tester.pumpAndSettle();
+    await tap(tester, find.byType(TextField).at(5));
+    tester.testTextInput.enterText('6000');
+    await tester.pumpAndSettle();
+    expect(line('RM 300 more than you have now').hitTestable(), findsOneWidget);
+    await shot(tester, '81-over-keyboard');
+    // On a small phone it scrolls away instead of covering the fields.
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 216);
+    await tester.pumpAndSettle();
+    tester.testTextInput.enterText('6001');
+    await tester.pumpAndSettle();
+    expect(line('RM 301 more than you have now'), findsOneWidget);
+    await shot(tester, '82-small');
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save budgets');
+    expect(data.book.planTotal(), 690100, reason: 'over is still saved');
+
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Groceries');
+    await type(tester, 1, '599');
+    expect(line('All of it is planned'), findsOneWidget);
+    await type(tester, 1, '100');
+    expect(line('RM 399 not planned yet'), findsOneWidget);
+    await shot(tester, '83-one');
+    await tap(tester, find.byTooltip('Close'));
+    data.set('hide', '1');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add a category');
+    expect(line('RM 6,400'), findsNothing);
+    expect(line('More than you have now'), findsOneWidget);
+    await shot(tester, '84-hidden');
+    await tap(tester, find.byTooltip('Close'));
+  });
+
   testWidgets('several savings jars', (tester) async {
     await open(tester);
     await tap(tester, 'Savings');

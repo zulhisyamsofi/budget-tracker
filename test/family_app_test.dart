@@ -249,6 +249,18 @@ void main() {
     await tap(tester, 'RM 18 for the family, Lunch');
     expect(find.text('Open the Family side to change this.'), findsOneWidget);
     await tap(tester, find.byTooltip('Close'));
+
+    // Both sides are paid from the same wallet, so both count against it.
+    Finder plan(String text) => find.textContaining(text, findRichText: true);
+    await tap(tester, 'Set your budgets');
+    await type(tester, 0, '100');
+    expect(plan('RM 952 in your wallets'), findsOneWidget);
+    expect(plan('RM 100 still to spend in Personal'), findsOneWidget);
+    expect(plan('RM 1,272 still to spend in Family'), findsOneWidget);
+    expect(plan('RM 420 more than you have now'), findsOneWidget);
+    expect(plan('Others in your family may pay part'), findsOneWidget);
+    await shot(tester, '52-both-budgets');
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'Wallets');
     expect(find.text('RM 952'), findsOneWidget);
     await tap(tester, find.byTooltip('Hide amounts'));
