@@ -10,7 +10,7 @@ budgets answer.
   <tr>
     <td align="center" width="33%"><img src="docs/screens/chat.png" width="250" alt="Home screen as a chat: spends are sent like messages and the Eating out budget replies with what is left"><br><b>Chat</b><br>Your budgets reply with what is left.</td>
     <td align="center" width="33%"><img src="docs/screens/grid.png" width="250" alt="Home screen as a grid: one coloured row for each budget, with a bar and an add button"><br><b>Grid</b><br>The same budgets, one row each.</td>
-    <td align="center" width="33%"><img src="docs/screens/family.png" width="250" alt="Family chat with spends from two people"><br><b>Family</b><br>One budget, shared by all of you.</td>
+    <td align="center" width="33%"><img src="docs/screens/family.png" width="250" alt="Family chat with spends from two people, each with an emoji reaction from the other"><br><b>Family</b><br>One budget, shared by all of you.</td>
   </tr>
 </table>
 
