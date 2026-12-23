@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import 'emoji_picker.dart';
+import 'emoji_text.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -225,11 +226,7 @@ class ReactionPicker extends StatelessWidget {
           ])
             button(
               reactionChoices[emoji] ?? emoji,
-              EmojiText(
-                emoji,
-                size: 24,
-                all: !reactionChoices.containsKey(emoji),
-              ),
+              EmojiText(emoji, size: 24),
               () => pick(emoji),
               emoji == mine,
             ),
@@ -272,11 +269,7 @@ class Reactions extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: 4,
               children: [
-                EmojiText(
-                  r.emoji,
-                  size: 14,
-                  all: !reactionChoices.containsKey(r.emoji),
-                ),
+                EmojiText(r.emoji, size: 14),
                 Flexible(
                   child: Text(
                     r.by == family.me ? 'You' : family.nameOf(r.by),

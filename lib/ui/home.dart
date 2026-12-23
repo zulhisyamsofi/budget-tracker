@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import '../data/replies.dart';
 import 'budget_sheets.dart';
+import 'emoji_text.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
 import 'palette.dart';
@@ -88,10 +89,9 @@ class BudgetTiles extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    Words(
                       b.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      lines: 1,
                       style: TextStyle(fontSize: 14, color: p.quiet),
                     ),
                     FittedBox(
@@ -659,7 +659,7 @@ class _Bubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (title != null)
-                    Text(
+                    Words(
                       title!,
                       style: TextStyle(
                         fontSize: mine || other ? 18 : 14,
@@ -667,7 +667,7 @@ class _Bubble extends StatelessWidget {
                       ),
                     ),
                   if (text != null)
-                    Text(
+                    Words(
                       text!,
                       style: TextStyle(fontSize: mine || other ? 14 : 17),
                     ),
@@ -1008,12 +1008,7 @@ class _GridRow extends StatelessWidget {
                         spacing: 8,
                         children: [
                           Expanded(
-                            child: Text(
-                              budget.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: big(23),
-                            ),
+                            child: Words(budget.name, lines: 1, style: big(23)),
                           ),
                           Text(
                             text,

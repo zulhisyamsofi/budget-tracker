@@ -1,14 +1,11 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'emoji_text.dart';
 import 'scope.dart';
 import 'widgets.dart';
-
-/// The font with every emoji. It is large, so it loads when first needed.
-const allEmojis = 'AllEmoji';
 
 typedef Emoji = ({String emoji, String label, String words});
 
@@ -21,12 +18,10 @@ Future<List<List<Emoji>>> loadEmojis() =>
 Future<List<List<Emoji>>>? _emojis;
 
 Future<List<List<Emoji>>> _load() async {
-  final (text, _) = await (
-    rootBundle.loadString('assets/emoji/all.txt', cache: false),
-    (FontLoader(
-      allEmojis,
-    )..addFont(rootBundle.load('assets/emoji/all.ttf'))).load(),
-  ).wait;
+  final text = await rootBundle.loadString(
+    'assets/emoji/all.txt',
+    cache: false,
+  );
   final groups = <List<Emoji>>[];
   for (final line in text.trim().split('\n')) {
     if (line == '#') {
@@ -53,27 +48,6 @@ List<Emoji> findEmojis(List<List<Emoji>> groups, String search) {
   bool named(Emoji e) =>
       words.every((w) => ' ${e.label.toLowerCase()}'.contains(' $w'));
   return [...found.where(named), ...found.where((e) => !named(e))];
-}
-
-/// One emoji. Those the app does not use itself need the large font.
-class EmojiText extends StatelessWidget {
-  const EmojiText(this.emoji, {super.key, required this.size, this.all = true});
-  final String emoji;
-  final double size;
-  final bool all;
-  @override
-  Widget build(BuildContext context) {
-    if (all) unawaited(loadEmojis().then((_) {}, onError: (Object _) {}));
-    return Text(
-      emoji,
-      textScaler: TextScaler.noScaling,
-      style: TextStyle(
-        fontSize: size,
-        height: 1.2,
-        fontFamily: all ? allEmojis : null,
-      ),
-    );
-  }
 }
 
 const _groups = [

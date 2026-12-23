@@ -7,6 +7,7 @@ import 'package:budget_tracker/data/family/service.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_picker.dart';
+import 'package:budget_tracker/ui/emoji_text.dart';
 import 'package:budget_tracker/ui/reactions.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -42,6 +43,7 @@ void main() {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     Future<ByteData> read(String path) async =>
         ByteData.sublistView(await File(path).readAsBytes());
+    phoneEmojis = false;
     final onest = FontLoader('Onest');
     for (final w in [400, 500, 600, 700, 800]) {
       onest.addFont(read('assets/fonts/Onest-$w.ttf'));

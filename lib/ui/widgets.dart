@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import 'emoji_text.dart';
 import 'iphone_field.dart';
 import 'scope.dart';
 
@@ -149,9 +150,9 @@ class Quiet extends StatelessWidget {
   final double size;
   final TextAlign? align;
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => Words(
     text,
-    textAlign: align,
+    align: align,
     style: TextStyle(fontSize: size, color: Scope.of(context).palette.quiet),
   );
 }
@@ -184,7 +185,7 @@ class RowCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                Words(
                   title,
                   style: const TextStyle(
                     fontSize: 18,
@@ -226,7 +227,7 @@ class Chips<T> extends StatelessWidget {
             ink: key == selected ? p.onMine : p.ink,
             radius: 22,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text(
+            child: Words(
               value,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
@@ -469,7 +470,7 @@ class SheetFrame extends StatelessWidget {
                 children: [
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text(title, style: big(28).copyWith(color: p.ink)),
+                    child: Words(title, style: big(28).copyWith(color: p.ink)),
                   ),
                   IconButton(
                     tooltip: 'Close',
