@@ -211,6 +211,11 @@ void main() {
     // A reaction to theirs, with one for mine coming back.
     expect(find.byTooltip('React'), findsOneWidget);
     await tap(tester, find.byTooltip('React'));
+    // Above its message, which stays in view.
+    expect(
+      tester.getRect(find.bySemanticsLabel('Funny')).bottom,
+      lessThan(tester.getRect(find.text('Market').last).top),
+    );
     await shot(tester, '47b-react');
     await tap(tester, find.bySemanticsLabel('Funny'));
     expect(find.text('You'), findsOneWidget);
@@ -268,7 +273,9 @@ void main() {
     await tap(tester, 'You');
     expect(data.quickEmojis, ['❤️', '👍', '😂', '😮', '👏', '❤️‍🔥']);
     await shot(tester, '47h-row');
-    await tap(tester, find.byTooltip('Close reactions'));
+    await tester.tapAt(const Offset(200, 700));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('More emojis'), findsNothing);
 
     // Mine can be changed, theirs can't.
     await tap(tester, 'Market');

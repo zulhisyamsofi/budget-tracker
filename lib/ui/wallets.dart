@@ -18,6 +18,7 @@ class WalletsScreen extends StatelessWidget {
     final p = scope.palette;
     final data = scope.data;
     final book = data.personal;
+    const label = Quiet('in all your wallets', size: 18);
     return Screen(
       bottom: BigButton(
         'Add money in',
@@ -39,15 +40,23 @@ class WalletsScreen extends StatelessWidget {
       ),
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: data.hidden
-                  ? Text(
-                      'RM $covered',
-                      semanticsLabel: 'Amounts are hidden',
-                      style: big(46),
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          'RM $covered',
+                          semanticsLabel: 'Amounts are hidden',
+                          style: big(46),
+                        ),
+                        label,
+                      ],
                     )
-                  : MoneyText(book.allWallets, size: 46),
+                  : MoneyText(book.allWallets, size: 46, label: label, gap: 6),
             ),
             IconButton(
               tooltip: data.hidden ? 'Show amounts' : 'Hide amounts',
@@ -61,24 +70,13 @@ class WalletsScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        const Quiet('in all your wallets', size: 18),
         const SizedBox(height: 20),
         for (final w in book.wallets)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: RowCard(
-              key: ValueKey(w.id),
               w.name,
-              value: data.hidden ? covered : null,
-              money: data.hidden
-                  ? null
-                  : MoneyText(
-                      book.balance(w.id),
-                      size: 23,
-                      withRm: false,
-                      end: true,
-                    ),
+              value: data.hidden ? covered : amount(book.balance(w.id)),
               onTap: () => openSheet(context, WalletSheet(edit: w)),
             ),
           ),

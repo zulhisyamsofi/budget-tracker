@@ -154,9 +154,11 @@ String leftText(Book book, Budget budget, String month) {
 }
 
 class _BigNumber extends StatelessWidget {
-  const _BigNumber(this.sen, this.size);
+  const _BigNumber(this.sen, this.size, this.label, {this.beside = false});
   final int sen;
   final double size;
+  final Widget label;
+  final bool beside;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
@@ -167,6 +169,8 @@ class _BigNumber extends StatelessWidget {
       key: ValueKey((data.shared, data.month, plan)),
       sen,
       size: size,
+      label: label,
+      beside: beside,
       colour: sen < 0 ? scope.palette.down : null,
       // Without a plan it adds up what was spent, and nothing goes down.
       still: plan == 0,
@@ -217,13 +221,11 @@ class _ChatState extends State<_Chat> {
           if (screen.maxHeight >= 300)
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(child: _BigNumber(head.sen, 46)),
-                  const SizedBox(width: 12),
-                  Quiet('${head.over}\n${head.under}', align: TextAlign.end),
-                ],
+              child: _BigNumber(
+                head.sen,
+                46,
+                Quiet('${head.over}\n${head.under}', align: TextAlign.end),
+                beside: true,
               ),
             ),
           if (screen.maxHeight >= _roomy) const _AllCategories(),
@@ -606,25 +608,32 @@ class _Bubble extends StatelessWidget {
     this.text,
     this.value,
     this.onTap,
+    this.onHold,
     this.beside,
+    this.place,
   });
   final bool mine;
 
   /// Written by another member of the family.
   final bool other;
   final String? title, text, value;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onHold;
 
   /// A small button next to it.
   final Widget? beside;
+
+  /// To find the bubble itself on the screen.
+  final Key? place;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     const round = Radius.circular(24), sharp = Radius.circular(6);
     final bubble = ConstrainedBox(
+      key: place,
       constraints: const BoxConstraints(maxWidth: 310),
       child: Tap(
         onTap: onTap,
+        onHold: onHold,
         colour: mine
             ? p.mine
             : other
@@ -680,9 +689,8 @@ class _Bubble extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (mine) beside!,
                 Flexible(child: bubble),
-                if (!mine) beside!,
+                beside!,
               ],
             ),
     );
@@ -697,15 +705,16 @@ class _EntryView extends StatefulWidget {
 }
 
 class _EntryViewState extends State<_EntryView> {
-  /// The emojis to react with are on show.
-  var _picking = false;
+  final _place = GlobalKey();
+
+  /// The popup shows the message, so the one under it stays out of sight.
+  var _lifted = false;
 
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
     final scope = Scope.of(context);
     final book = scope.data.book;
-    void pick() => setState(() => _picking = !_picking);
     void open() => openSheet(
       context,
       entry.kind == Kind.spend && scope.data.canChange(entry)
@@ -737,6 +746,39 @@ class _EntryViewState extends State<_EntryView> {
         ? scope.data.walletSide(entry)?.wallet
         : entry.wallet;
     final from = scope.data.personal.wallet(wallet)?.name;
+    Widget bubble({
+      Key? place,
+      VoidCallback? onTap,
+      VoidCallback? onHold,
+      Widget? beside,
+    }) => _Bubble(
+      place: place,
+      onTap: onTap,
+      onHold: onHold,
+      beside: beside,
+      mine: other == null,
+      other: other != null,
+      title: entry.kind == Kind.income ? 'Money in' : entry.label,
+      text: entry.kind == Kind.income
+          ? from
+          : other != null
+          ? [other, ?budget?.name].join(', ')
+          : from == null
+          ? null
+          : 'From $from',
+      value: '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
+    );
+    Future<void> pick() async {
+      await showReactions(
+        context,
+        entry,
+        _place,
+        bubble(),
+        onLift: () => setState(() => _lifted = true),
+      );
+      if (mounted) setState(() => _lifted = false);
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -746,52 +788,28 @@ class _EntryViewState extends State<_EntryView> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             // Close enough to read as one with its message.
-            spacing: _picking ? 8 : 1,
+            spacing: 1,
             children: [
-              _Bubble(
-                mine: other == null,
-                other: other != null,
-                title: entry.kind == Kind.income ? 'Money in' : entry.label,
-                text: entry.kind == Kind.income
-                    ? from
-                    : other != null
-                    ? [other, ?budget?.name].join(', ')
-                    : from == null
-                    ? null
-                    : 'From $from',
-                value:
-                    '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
-                onTap: open,
-                beside: scope.data.canReact(entry)
-                    ? IconButton(
-                        tooltip: _picking ? 'Close reactions' : 'React',
-                        onPressed: pick,
-                        icon: Icon(
-                          _picking
-                              ? Icons.close_rounded
-                              : Icons.add_reaction_outlined,
-                          size: 22,
-                          color: scope.palette.quiet,
-                        ),
-                      )
-                    : entry.kind == Kind.spend && other == null
-                    ? IconButton(
-                        tooltip: 'Remove ${entry.label}',
-                        onPressed: () => scope.notice.show(
-                          'Removed',
-                          scope.data.removeEntry(entry),
-                        ),
-                        icon: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 22,
-                          color: scope.palette.quiet,
-                        ),
-                      )
-                    : null,
+              Opacity(
+                opacity: _lifted ? 0 : 1,
+                child: bubble(
+                  place: _place,
+                  onTap: open,
+                  onHold: scope.data.canReact(entry) ? pick : open,
+                  beside: scope.data.canReact(entry)
+                      ? IconButton(
+                          tooltip: 'React',
+                          onPressed: pick,
+                          icon: Icon(
+                            Icons.add_reaction_outlined,
+                            size: 22,
+                            color: scope.palette.quiet,
+                          ),
+                        )
+                      : null,
+                ),
               ),
-              if (_picking)
-                ReactionPicker(entry, onPicked: pick)
-              else if (book.reactionsTo(entry).isNotEmpty)
+              if (book.reactionsTo(entry).isNotEmpty)
                 Reactions(entry, end: other == null, onTap: pick),
             ],
           ),
@@ -841,6 +859,8 @@ class _Grid extends StatelessWidget {
     final win = book.weekWin(today);
     final plan = book.planTotal();
     final used = plan == 0 ? 0.0 : (plan - book.leftTotal(month)) / plan;
+    final percent = (used * 100).round();
+    final nearlyOut = percent >= 90;
     return LayoutBuilder(
       builder: (context, box) {
         final extra = book.planned.isEmpty || win != null ? 76.0 : 0.0;
@@ -861,12 +881,10 @@ class _Grid extends StatelessWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _BigNumber(head.sen, 38),
-                          Text('${head.over} ${head.under}'),
-                        ],
+                      child: _BigNumber(
+                        head.sen,
+                        38,
+                        Text('${head.over} ${head.under}'),
                       ),
                     ),
                   ),
@@ -876,14 +894,15 @@ class _Grid extends StatelessWidget {
                       child: CustomPaint(
                         painter: _Ring(
                           used,
-                          scope.palette.mine,
+                          nearlyOut ? scope.palette.down : scope.palette.mine,
                           scope.palette.card,
                         ),
                         child: Center(
                           child: Text.rich(
                             TextSpan(
-                              text: '${(used * 100).round()}%',
-                              style: const TextStyle(
+                              text: '$percent%',
+                              style: TextStyle(
+                                color: nearlyOut ? scope.palette.down : null,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                                 height: 1.15,

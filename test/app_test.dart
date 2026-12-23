@@ -350,17 +350,19 @@ void main() {
     await rest(tester);
   });
 
-  testWidgets('remove a spend from the chat', (tester) async {
+  testWidgets('tap or hold a spend in the chat to change it', (tester) async {
     await open(tester);
     budgets();
     await tester.enterText(find.byType(TextField), 'Lunch 18');
     await tester.pumpAndSettle();
     await tap(tester, find.bySemanticsLabel('Send'));
-    await shot(tester, '86-remove');
-    await tap(tester, find.byTooltip('Remove Lunch'));
+    await tester.longPress(find.text('Lunch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Change this'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Lunch');
+    await tap(tester, 'Remove it');
     expect(data.book.entries, isEmpty);
-    await tap(tester, 'Undo');
-    expect(data.book.entries.single.label, 'Lunch');
     await rest(tester);
   });
 
@@ -379,10 +381,10 @@ void main() {
       wallet: bank,
     );
     await tester.pump();
-    for (final ms in [150, 250, 300]) {
+    for (final ms in [60, 100, 400, 500, 250]) {
       await tester.pump(Duration(milliseconds: ms));
       expect(
-        tester.widget<Text>(find.text('−RM 18')).style!.color,
+        tester.widget<Text>(find.text('−RM 18').last).style!.color,
         looks['blue']!.light.down,
       );
       await shot(tester, '87-falling-$ms');
@@ -393,7 +395,7 @@ void main() {
     undo();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('+RM 18'), findsOneWidget);
+    expect(find.text('+RM 18'), findsWidgets);
     // A changed plan is not money moving.
     data.saveBudgets(const {'fun': 0});
     await tester.pump();
@@ -404,10 +406,19 @@ void main() {
     await tap(tester, 'Wallets');
     data.income(520000, bank);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('+RM 5,200'), findsOneWidget);
-    expect(find.text('+5,200'), findsOneWidget);
-    await shot(tester, '88-money-in');
+    await tester.pump(const Duration(milliseconds: 350));
+    final rising = find.text('+RM 5,200').last;
+    final low = tester.getTopLeft(rising).dy;
+    // It merges into the number from below, and only then the number runs.
+    expect(find.text('RM 6,600'), findsOneWidget);
+    await shot(tester, '88-rising-1');
+    await tester.pump(const Duration(milliseconds: 420));
+    expect(tester.getTopLeft(rising).dy, lessThan(low));
+    await shot(tester, '88-rising-2');
+    await tester.pump(const Duration(milliseconds: 230));
+    await shot(tester, '88-rising-3');
+    expect(find.text('+5,200'), findsNothing, reason: 'only the big one');
+    expect(find.text('11,620'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('+RM 5,200'), findsNothing);
     // Nothing gives away an amount that is hidden.
@@ -850,6 +861,27 @@ void main() {
     data.set('layout', 'grid');
     await tester.pumpAndSettle();
     await shot(tester, '21-grid');
+    // From 90% of the plan, the share spent is red. The plan is RM 4,180.
+    Color? share(String text) =>
+        (tester.widget<Text>(find.textContaining(text)).textSpan! as TextSpan)
+            .style!
+            .color;
+    expect(share('43%'), isNull);
+    for (final (sen, text, red) in [
+      (192850, '89%', false),
+      (195000, '90%', true),
+    ]) {
+      final undo = data.spend(
+        sen: sen,
+        name: 'Trip',
+        budget: 'fun',
+        wallet: bank,
+      );
+      await tester.pumpAndSettle();
+      expect(share(text), red ? looks['blue']!.light.down : null);
+      await shot(tester, '21a-$text');
+      undo();
+    }
     // More than the whole plan: both layouts go below zero.
     final undo = data.spend(
       sen: 300000,

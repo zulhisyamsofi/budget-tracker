@@ -42,6 +42,7 @@ class Tap extends StatelessWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onHold,
     this.colour,
     this.ink,
     this.radius = 24,
@@ -51,7 +52,7 @@ class Tap extends StatelessWidget {
     this.selected,
   });
   final Widget child;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onHold;
   final Color? colour, ink;
   final double radius;
   final BorderRadius? corners;
@@ -73,6 +74,7 @@ class Tap extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
+          onLongPress: onHold,
           child: IconTheme.merge(
             data: IconThemeData(color: colourInk),
             child: DefaultTextStyle.merge(
@@ -161,15 +163,11 @@ class RowCard extends StatelessWidget {
     super.key,
     this.sub,
     this.value,
-    this.money,
     this.icon,
     this.onTap,
   });
   final String title;
   final String? sub, value;
-
-  /// In place of [value], for one that shows how it changes.
-  final Widget? money;
   final IconData? icon;
   final VoidCallback? onTap;
   @override
@@ -201,7 +199,6 @@ class RowCard extends StatelessWidget {
             const SizedBox(width: 12),
             Text(value!, style: big(23)),
           ],
-          if (money != null) ...[const SizedBox(width: 12), money!],
           if (icon != null) Icon(icon),
         ],
       ),
