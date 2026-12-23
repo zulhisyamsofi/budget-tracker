@@ -9,6 +9,9 @@ import 'package:budget_tracker/data/models.dart';
 import 'package:budget_tracker/data/money.dart';
 import 'package:budget_tracker/data/spend_parser.dart';
 import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/emoji_picker.dart';
+import 'package:budget_tracker/ui/home.dart';
+import 'package:budget_tracker/ui/reactions.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,12 +81,12 @@ void main() {
     });
     test('part of a word is not a match', () {
       check('iPhone 15 case 40', 4000, 'iPhone 15 case', null);
-      check('Steam 30', 3000, 'Steam', null);
+      check('Teapot 30', 3000, 'Teapot', null);
     });
     test('remembers which budget a name went to', () {
-      c.spend(sen: 100, name: 'Steam', budget: 'fun', wallet: bank());
+      c.spend(sen: 100, name: 'Teapot', budget: 'fun', wallet: bank());
       final got = parseSpend(
-        'steam 30',
+        'teapot 30',
         budgets: budgets,
         history: c.book.entries,
       );
@@ -128,6 +131,34 @@ void main() {
     expect(c.book.balance(bank()), 100000);
     expect(c.book.balance(c.book.wallets[1].id), 3000);
     expect(c.book.entries.length, 1);
+  });
+
+  test('every spend comes off the total, below zero too', () {
+    c.saveBudget(c.book.budget('fun')!, name: 'Fun', sen: 10000);
+    c.spend(sen: 4000, name: 'Rent', budget: 'bills', wallet: bank());
+    expect(c.book.leftTotal(c.month), 6000, reason: 'bills has no amount');
+    c.spend(sen: 9000, name: 'Movie', budget: 'fun', wallet: bank());
+    expect(c.book.leftTotal(c.month), -3000);
+    expect(headline(c.book, c.now).sen, -3000);
+    expect(headline(c.book, c.now).over, 'over budget with');
+  });
+
+  test('without any budget, the total is what was spent', () {
+    c.spend(sen: 4000, name: 'Rent', budget: 'bills', wallet: bank());
+    expect(headline(c.book, c.now).sen, 4000);
+    expect(headline(c.book, c.now).over, 'spent in');
+  });
+
+  test('every emoji to react with can be sent and is listed once', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final groups = await loadEmojis();
+    expect(groups, hasLength(8));
+    final all = [for (final e in groups.expand((g) => g)) e.emoji];
+    expect(all.toSet(), hasLength(all.length));
+    expect(all, containsAll(reactionChoices.keys));
+    expect(all.every((e) => e.length <= 16 && !e.contains(' ')), isTrue);
+    expect(findEmojis(groups, 'birthday cake').first.emoji, '🎂');
+    expect(findEmojis(groups, 'kucing').map((e) => e.emoji), contains('🐱'));
   });
 
   test('budgets start fresh each month', () {

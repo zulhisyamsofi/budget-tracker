@@ -6,6 +6,8 @@ import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/service.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/emoji_picker.dart';
+import 'package:budget_tracker/ui/reactions.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -211,7 +213,15 @@ void main() {
     await tap(tester, find.byTooltip('React'));
     await shot(tester, '47b-react');
     await tap(tester, find.bySemanticsLabel('Funny'));
-    expect(find.text('😂 You'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
+    // Right under its message, not apart like the next one.
+    Finder surface(String text) =>
+        find.ancestor(of: find.text(text), matching: find.byType(Tap)).first;
+    expect(
+      tester.getRect(surface('You')).top -
+          tester.getRect(surface('Market')).bottom,
+      lessThanOrEqualTo(1),
+    );
     await tester.runAsync(() async {
       await partner.family.sync();
       final book = partner.family.book;
@@ -226,12 +236,39 @@ void main() {
     });
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
-    expect(find.text('❤️ Aina'), findsOneWidget);
+    expect(find.text('Aina'), findsOneWidget);
     await shot(tester, '47c-reactions');
     // The same emoji again takes it back.
-    await tap(tester, '😂 You');
+    await tap(tester, 'You');
     await tap(tester, find.bySemanticsLabel('Funny'));
-    expect(find.text('😂 You'), findsNothing);
+    expect(find.text('You'), findsNothing);
+
+    // Any other emoji, which then has a place in the row.
+    Future<void> search(String text) async {
+      await tester.enterText(find.byType(TextField).last, text);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(tester, find.byTooltip('React'));
+    await tester.runAsync(loadEmojis);
+    await tap(tester, find.bySemanticsLabel('More emojis'));
+    await shot(tester, '47d-emojis');
+    await tap(tester, find.bySemanticsLabel('Food and drink'));
+    await shot(tester, '47e-food');
+    await search('kucing');
+    expect(find.bySemanticsLabel('cat face'), findsOneWidget);
+    await shot(tester, '47f-search');
+    await search('qqqq');
+    expect(find.textContaining('No emoji found'), findsOneWidget);
+    await search('heart on fire');
+    await tap(tester, find.bySemanticsLabel('heart on fire'));
+    expect(find.byType(EmojiSheet), findsNothing);
+    expect(find.text('❤️‍🔥'), findsOneWidget);
+    await shot(tester, '47g-picked');
+    await tap(tester, 'You');
+    expect(data.quickEmojis, ['❤️', '👍', '😂', '😮', '👏', '❤️‍🔥']);
+    await shot(tester, '47h-row');
+    await tap(tester, find.byTooltip('Close reactions'));
 
     // Mine can be changed, theirs can't.
     await tap(tester, 'Market');

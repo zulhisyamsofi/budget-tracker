@@ -9,6 +9,7 @@ import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
 import 'backup_files.dart';
+import 'emoji_picker.dart';
 import 'family.dart';
 import 'home.dart';
 import 'iphone_field.dart';
@@ -125,7 +126,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
           theme: ThemeData(
             brightness: brightness,
             fontFamily: 'Onest',
-            fontFamilyFallback: const ['Emoji'],
+            fontFamilyFallback: const ['Emoji', allEmojis],
             scaffoldBackgroundColor: p.back,
             colorScheme: ColorScheme.fromSeed(
               seedColor: p.mine,

@@ -9,6 +9,7 @@ import '../data/money.dart';
 import '../data/replies.dart';
 import 'budget_sheets.dart';
 import 'iphone_field.dart';
+import 'money_text.dart';
 import 'palette.dart';
 import 'reactions.dart';
 import 'scope.dart';
@@ -25,7 +26,7 @@ class HomeScreen extends StatelessWidget {
       : const _Chat();
 }
 
-/// How many budgets are on show before the rest move behind "See all".
+/// How many budgets a list shows before the rest move behind "See all".
 const shortList = 6;
 
 class SeeAll extends StatelessWidget {
@@ -45,14 +46,17 @@ class EveryBudgetSheet extends StatelessWidget {
     title: 'All categories',
     children: [
       BudgetTiles(Scope.of(context).data.book.budgets),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: LinkButton(
-          'Add a category',
-          onTap: () => openSheet(context, const NewBudgetSheet()),
-        ),
-      ),
+      const Align(alignment: Alignment.centerLeft, child: AddCategory()),
     ],
+  );
+}
+
+class AddCategory extends StatelessWidget {
+  const AddCategory({super.key});
+  @override
+  Widget build(BuildContext context) => LinkButton(
+    'Add a category',
+    onTap: () => openSheet(context, const NewBudgetSheet()),
   );
 }
 
@@ -125,10 +129,7 @@ String leftText(Book book, Budget budget, String month) {
 }
 
 /// The one big number, and what it means.
-({String number, String over, String under}) headline(
-  Book book,
-  DateTime today,
-) {
+({int sen, String over, String under}) headline(Book book, DateTime today) {
   final month = Book.monthOf(today);
   final days = daysLeft(today);
   final time = switch (days) {
@@ -138,22 +139,39 @@ String leftText(Book book, Budget budget, String month) {
   };
   if (book.planned.isEmpty) {
     final spent = book.spends(month).fold(0, (sum, e) => sum + e.sen);
-    return (
-      number: rm(spent),
-      over: 'spent in',
-      under: months[today.month - 1],
-    );
+    return (sen: spent, over: 'spent in', under: months[today.month - 1]);
   }
   final left = book.leftTotal(month);
   return (
-    number: rm(left.abs()),
+    sen: left,
     over: left < 0
-        ? 'over budget'
+        ? 'over budget${days == 0 ? ' on the' : ' with'}'
         : days == 0
         ? 'left for the'
         : 'left for',
     under: time,
   );
+}
+
+class _BigNumber extends StatelessWidget {
+  const _BigNumber(this.sen, this.size);
+  final int sen;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final plan = data.book.planTotal();
+    return MoneyText(
+      // A new month, another plan or the other space is not a spend.
+      key: ValueKey((data.shared, data.month, plan)),
+      sen,
+      size: size,
+      colour: sen < 0 ? scope.palette.down : null,
+      // Without a plan it adds up what was spent, and nothing goes down.
+      still: plan == 0,
+    );
+  }
 }
 
 class _SetBudgets extends StatelessWidget {
@@ -190,15 +208,8 @@ class _ChatState extends State<_Chat> {
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
     final win = book.weekWin(today);
-    final shown = book.mostUsed(shortList, today);
     final waiting = scope.data.waiting;
-    final top = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        BudgetTiles(shown),
-        if (shown.length < book.budgets.length) const SeeAll(),
-      ],
-    );
+    final back = scope.palette.back;
     return LayoutBuilder(
       builder: (context, screen) => Column(
         children: [
@@ -209,85 +220,76 @@ class _ChatState extends State<_Chat> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomLeft,
-                      child: Text(head.number, style: big(46)),
-                    ),
-                  ),
+                  Expanded(child: _BigNumber(head.sen, 46)),
                   const SizedBox(width: 12),
                   Quiet('${head.over}\n${head.under}', align: TextAlign.end),
                 ],
               ),
             ),
-          // On a low screen these scroll, so the messages always have room.
-          if (screen.maxHeight >= _roomy)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: screen.maxHeight * 0.4),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: top,
-              ),
-            ),
+          if (screen.maxHeight >= _roomy) const _AllCategories(),
           Expanded(
-            child: ListView.builder(
-              key: const ValueKey('talk'),
-              controller: _scroll,
-              reverse: true,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-              itemCount: entries.length + 1,
-              itemBuilder: (context, i) {
-                if (i == 0) {
+            child: _FadingTop(
+              back,
+              child: ListView.builder(
+                key: const ValueKey('talk'),
+                controller: _scroll,
+                reverse: true,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(18, 30, 18, 12),
+                itemCount: entries.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (entries.isEmpty && waiting.isEmpty)
+                          const _Bubble(
+                            mine: false,
+                            title: 'Tell me what you spend',
+                            text:
+                                'Write it like a message, such as “Lunch 18”.',
+                          ),
+                        if (book.planned.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: _SetBudgets(),
+                          ),
+                        if (win != null)
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text('You kept to your plan last week. '),
+                              LinkButton(
+                                'See how you did',
+                                onTap: () => showWeek(context, win),
+                              ),
+                            ],
+                          ),
+                        for (final (i, w) in waiting.indexed)
+                          _WaitingView(i, w, low: screen.maxHeight < _roomy),
+                      ],
+                    );
+                  }
+                  final entry = entries[i - 1];
+                  final first =
+                      i == entries.length || entries[i].day != entry.day;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (entries.isEmpty && waiting.isEmpty)
-                        const _Bubble(
-                          mine: false,
-                          title: 'Tell me what you spend',
-                          text: 'Write it like a message, such as “Lunch 18”.',
+                      if (first)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Quiet(
+                            dayName(entry.day, today),
+                            align: TextAlign.center,
+                          ),
                         ),
-                      if (book.planned.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: _SetBudgets(),
-                        ),
-                      if (win != null)
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            const Text('You kept to your plan last week. '),
-                            LinkButton(
-                              'See how you did',
-                              onTap: () => showWeek(context, win),
-                            ),
-                          ],
-                        ),
-                      for (final (i, w) in waiting.indexed)
-                        _WaitingView(i, w, low: screen.maxHeight < _roomy),
+                      _EntryView(entry),
                     ],
                   );
-                }
-                final entry = entries[i - 1];
-                final first =
-                    i == entries.length || entries[i].day != entry.day;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (first)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Quiet(
-                          dayName(entry.day, today),
-                          align: TextAlign.center,
-                        ),
-                      ),
-                    _EntryView(entry),
-                  ],
-                );
-              },
+                },
+              ),
             ),
           ),
           _ChatBar(
@@ -299,6 +301,64 @@ class _ChatState extends State<_Chat> {
       ),
     );
   }
+}
+
+/// Opens every category with what is left in each.
+class _AllCategories extends StatelessWidget {
+  const _AllCategories();
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    child: Tap(
+      onTap: () => openSheet(context, const EveryBudgetSheet()),
+      colour: Scope.of(context).palette.card,
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
+      child: const Row(
+        children: [
+          Expanded(
+            child: Text(
+              'All categories',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Lets what scrolls up melt into the background, not end at a hard line.
+class _FadingTop extends StatelessWidget {
+  const _FadingTop(this.back, {required this.child});
+  final Color back;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(child: child),
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 34,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [back, back.withValues(alpha: 0)],
+                // First a clear gap under the header.
+                stops: const [0.3, 1],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Below this height, most likely with the keyboard up, the talk goes first.
@@ -462,7 +522,9 @@ class _WaitingView extends StatelessWidget {
             child: _Bubble(
               mine: false,
               text: switch (missing) {
-                Missing.amount => 'How much was it?',
+                Missing.amount when read.talk => notASpend,
+                Missing.amount =>
+                  'How much was it? Just send the price, like “18”.',
                 Missing.name => 'What was it for?',
                 Missing.bill => 'Which bill was it?',
                 Missing.budget when tried != null =>
@@ -503,9 +565,11 @@ class _WaitingView extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: LinkButton(
-              'Don’t add this',
-              onTap: () =>
-                  scope.notice.show('Not added', data.dropWaiting(index)),
+              read.talk ? 'Clear this' : 'Don’t add this',
+              onTap: () => scope.notice.show(
+                read.talk ? 'Cleared' : 'Not added',
+                data.dropWaiting(index),
+              ),
             ),
           ),
         ],
@@ -616,8 +680,9 @@ class _Bubble extends StatelessWidget {
           : Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (mine) beside!,
                 Flexible(child: bubble),
-                beside!,
+                if (!mine) beside!,
               ],
             ),
     );
@@ -678,38 +743,58 @@ class _EntryViewState extends State<_EntryView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          _Bubble(
-            mine: other == null,
-            other: other != null,
-            title: entry.kind == Kind.income ? 'Money in' : entry.label,
-            text: entry.kind == Kind.income
-                ? from
-                : other != null
-                ? [other, ?budget?.name].join(', ')
-                : from == null
-                ? null
-                : 'From $from',
-            value:
-                '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
-            onTap: open,
-            beside: scope.data.canReact(entry)
-                ? IconButton(
-                    tooltip: _picking ? 'Close reactions' : 'React',
-                    onPressed: pick,
-                    icon: Icon(
-                      _picking
-                          ? Icons.close_rounded
-                          : Icons.add_reaction_outlined,
-                      size: 22,
-                      color: scope.palette.quiet,
-                    ),
-                  )
-                : null,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // Close enough to read as one with its message.
+            spacing: _picking ? 8 : 1,
+            children: [
+              _Bubble(
+                mine: other == null,
+                other: other != null,
+                title: entry.kind == Kind.income ? 'Money in' : entry.label,
+                text: entry.kind == Kind.income
+                    ? from
+                    : other != null
+                    ? [other, ?budget?.name].join(', ')
+                    : from == null
+                    ? null
+                    : 'From $from',
+                value:
+                    '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
+                onTap: open,
+                beside: scope.data.canReact(entry)
+                    ? IconButton(
+                        tooltip: _picking ? 'Close reactions' : 'React',
+                        onPressed: pick,
+                        icon: Icon(
+                          _picking
+                              ? Icons.close_rounded
+                              : Icons.add_reaction_outlined,
+                          size: 22,
+                          color: scope.palette.quiet,
+                        ),
+                      )
+                    : entry.kind == Kind.spend && other == null
+                    ? IconButton(
+                        tooltip: 'Remove ${entry.label}',
+                        onPressed: () => scope.notice.show(
+                          'Removed',
+                          scope.data.removeEntry(entry),
+                        ),
+                        icon: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 22,
+                          color: scope.palette.quiet,
+                        ),
+                      )
+                    : null,
+              ),
+              if (_picking)
+                ReactionPicker(entry, onPicked: pick)
+              else if (book.reactionsTo(entry).isNotEmpty)
+                Reactions(entry, end: other == null, onTap: pick),
+            ],
           ),
-          if (_picking)
-            ReactionPicker(entry, onPicked: pick)
-          else if (book.reactionsTo(entry).isNotEmpty)
-            Reactions(entry, end: other == null, onTap: pick),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
             const _Bubble(mine: false, text: _whichBudget),
             _Bubble(mine: true, title: budget.name),
@@ -759,17 +844,11 @@ class _Grid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final extra = book.planned.isEmpty || win != null ? 76.0 : 0.0;
-        // As many as fit without scrolling. "See all" takes one place.
-        final room = box.maxHeight - 126 - extra;
-        final fits = room ~/ 76;
-        final shown = book.budgets.length <= fits
-            ? book.budgets
-            : book.mostUsed(max(shortList, fits - 1), today);
+        // As many as fit without scrolling, with the link under them.
+        final room = box.maxHeight - 126 - 48 - extra;
+        final shown = book.mostUsed(max(shortList, room ~/ 76), today);
         final all = shown.length == book.budgets.length;
-        final height = (room / (shown.length + (all ? 0 : 1)) - 8).clamp(
-          68.0,
-          116.0,
-        );
+        final height = (room / shown.length - 8).clamp(68.0, 116.0);
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
           children: [
@@ -785,7 +864,7 @@ class _Grid extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(head.number, style: big(38)),
+                          _BigNumber(head.sen, 38),
                           Text('${head.over} ${head.under}'),
                         ],
                       ),
@@ -850,11 +929,13 @@ class _Grid extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _GridRow(b, height),
               ),
-            if (!all)
-              const Padding(
-                padding: EdgeInsets.only(left: 14),
-                child: Align(alignment: Alignment.centerLeft, child: SeeAll()),
+            Padding(
+              padding: const EdgeInsets.only(left: 14),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: all ? const AddCategory() : const SeeAll(),
               ),
+            ),
           ],
         );
       },

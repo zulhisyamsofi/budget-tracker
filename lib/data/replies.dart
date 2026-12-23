@@ -2,6 +2,11 @@ import 'book.dart';
 import 'models.dart';
 import 'money.dart';
 
+/// Answers a message that is not about a spend.
+const notASpend =
+    'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, '
+    'like “Lunch 18”.';
+
 /// How a budget is doing right after a spend.
 enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
 

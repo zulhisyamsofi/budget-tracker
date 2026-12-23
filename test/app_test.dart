@@ -169,6 +169,13 @@ void main() {
     await tap(tester, 'Start');
     expect(data.book.allWallets, 105000);
     await shot(tester, '03-empty');
+    await tester.enterText(find.byType(TextField), 'Good morning');
+    await tester.pumpAndSettle();
+    await tap(tester, find.bySemanticsLabel('Send'));
+    expect(find.textContaining('doesn’t look like a spend'), findsOneWidget);
+    await shot(tester, '03b-not-a-spend');
+    await tap(tester, 'Clear this');
+    await rest(tester);
     await tap(tester, 'Set your budgets');
     await type(tester, 1, '500');
     await shot(tester, '04-budgets');
@@ -343,6 +350,93 @@ void main() {
     await rest(tester);
   });
 
+  testWidgets('remove a spend from the chat', (tester) async {
+    await open(tester);
+    budgets();
+    await tester.enterText(find.byType(TextField), 'Lunch 18');
+    await tester.pumpAndSettle();
+    await tap(tester, find.bySemanticsLabel('Send'));
+    await shot(tester, '86-remove');
+    await tap(tester, find.byTooltip('Remove Lunch'));
+    expect(data.book.entries, isEmpty);
+    await tap(tester, 'Undo');
+    expect(data.book.entries.single.label, 'Lunch');
+    await rest(tester);
+  });
+
+  testWidgets('amounts show how they change', (tester) async {
+    await open(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    budgets();
+    await tester.pumpAndSettle();
+    expect(find.text('RM 4,180'), findsOneWidget);
+    final bank = data.book.wallets.first.id;
+    final undo = data.spend(
+      sen: 1800,
+      name: 'Lunch',
+      budget: 'eating',
+      wallet: bank,
+    );
+    await tester.pump();
+    for (final ms in [150, 250, 300]) {
+      await tester.pump(Duration(milliseconds: ms));
+      expect(
+        tester.widget<Text>(find.text('−RM 18')).style!.color,
+        looks['blue']!.light.down,
+      );
+      await shot(tester, '87-falling-$ms');
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('−RM 18'), findsNothing);
+    expect(find.text('RM 4,162'), findsOneWidget);
+    undo();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('+RM 18'), findsOneWidget);
+    // A changed plan is not money moving.
+    data.saveBudgets(const {'fun': 0});
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('+RM 18'), findsNothing);
+    expect(find.text('RM 3,830'), findsOneWidget);
+
+    await tap(tester, 'Wallets');
+    data.income(520000, bank);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('+RM 5,200'), findsOneWidget);
+    expect(find.text('+5,200'), findsOneWidget);
+    await shot(tester, '88-money-in');
+    await tester.pumpAndSettle();
+    expect(find.text('+RM 5,200'), findsNothing);
+    // Nothing gives away an amount that is hidden.
+    data.set('hide', '1');
+    await tester.pumpAndSettle();
+    data.income(1000, bank);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('+'), findsNothing);
+    await tester.pumpAndSettle();
+  });
+
+  test('red and green can be read in every look', () {
+    double ratio(Color a, Color b) {
+      final l = [a.computeLuminance(), b.computeLuminance()]..sort();
+      return (l[1] + 0.05) / (l[0] + 0.05);
+    }
+
+    for (final look in looks.values) {
+      for (final p in [look.light, look.dark]) {
+        for (final colour in [p.down, p.up]) {
+          for (final back in [p.back, p.card]) {
+            expect(ratio(colour, back), greaterThan(4.5), reason: look.name);
+          }
+        }
+      }
+    }
+  });
+
   testWidgets('wallets, debts and savings', (tester) async {
     await open(tester);
     await tap(tester, 'Wallets');
@@ -454,9 +548,9 @@ void main() {
     expect(find.text('Remove this category'), findsNothing);
     await shot(tester, '64-used');
     await tap(tester, find.byTooltip('Close'));
-    // Pets has never been used, so it is behind "See all".
     expect(find.text('Pets'), findsNothing);
-    await tap(tester, 'See all 8 categories');
+    await tap(tester, 'All categories');
+    await shot(tester, '64b-all');
     await tap(tester, 'Pets');
     await tap(tester, 'Remove this category');
     expect(find.text('Pets'), findsNothing);
@@ -514,7 +608,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await shot(tester, '70-chat-30');
-    await tap(tester, 'See all 30 categories');
+    await tap(tester, 'All categories');
     await shot(tester, '71-all-30');
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.bySemanticsLabel('Add with details'));
@@ -588,14 +682,18 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Groceries');
     await type(tester, 1, '599');
-    expect(line('All of it is planned'), findsOneWidget);
-    await type(tester, 1, '100');
-    expect(line('RM 399 not planned yet'), findsOneWidget);
+    expect(line('in your wallets'), findsNothing, reason: 'only for all');
     await shot(tester, '83-one');
     await tap(tester, find.byTooltip('Close'));
-    data.set('hide', '1');
-    await tester.pumpAndSettle();
     await tap(tester, 'Add a category');
+    expect(line('in your wallets'), findsNothing);
+    await tap(tester, find.byTooltip('Close'));
+    data.set('hide', '1');
+    data.saveBudgets({for (final b in data.book.budgets) b.id: 0});
+    await tester.pumpAndSettle();
+    await tap(tester, 'Chat');
+    await tap(tester, 'Set your budgets');
+    await type(tester, 1, '9000');
     expect(line('RM 6,400'), findsNothing);
     expect(line('More than you have now'), findsOneWidget);
     await shot(tester, '84-hidden');
@@ -752,6 +850,24 @@ void main() {
     data.set('layout', 'grid');
     await tester.pumpAndSettle();
     await shot(tester, '21-grid');
+    // More than the whole plan: both layouts go below zero.
+    final undo = data.spend(
+      sen: 300000,
+      name: 'Sofa',
+      budget: 'fun',
+      wallet: bank,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('−RM 631.50'), findsOneWidget);
+    await shot(tester, '21b-grid-over');
+    data.set('layout', 'chat');
+    await tester.pumpAndSettle();
+    expect(find.text('−RM 631.50'), findsOneWidget);
+    expect(find.textContaining('over budget'), findsOneWidget);
+    await shot(tester, '21c-chat-over');
+    data.set('layout', 'grid');
+    undo();
+    await tester.pumpAndSettle();
     await tap(tester, 'See how you did');
     await shot(tester, '22-week');
     await tap(tester, 'Back');

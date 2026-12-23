@@ -17,11 +17,15 @@ class Message {
     this.budget,
     this.wallet,
     this.yesterday = false,
+    this.talk = false,
   });
   final int? sen;
   final String name;
   final String? budget, wallet;
   final bool yesterday;
+
+  /// No amount, and nothing in it that sounds like a spend, such as "hello".
+  final bool talk;
 
   Missing? get missing => sen == null
       ? Missing.amount
@@ -64,6 +68,11 @@ final _sameDay = RegExp(
 );
 final _moneyWord = RegExp(
   r'(?<![\w.,])(\d[\d,.]*)\s*(?:ringgit|rm|myr)\b(?!\s*\d)',
+  caseSensitive: false,
+);
+final _question = RegExp(
+  r'\?\s*$|^(what|how|why|when|where|who|which|can|could|do|does|did|is|are|'
+  r'show|tell|help|apa|berapa|kenapa|bila|siapa|macam|boleh|tolong)\s',
   caseSensitive: false,
 );
 final _cancel = RegExp(
@@ -198,6 +207,8 @@ Message readMessage(
     budget: name.isEmpty && read.budget != billsBudget ? null : read.budget,
     wallet: wallet,
     yesterday: yesterday,
+    talk:
+        sen == null && (read.budget == null || _question.hasMatch(text.trim())),
   );
 }
 
@@ -248,7 +259,12 @@ extension Chat on Controller {
         case Missing.amount:
           // Anything but an amount is a new message, and that one was no spend.
           dropWaiting(all.length - 1);
-          if (read.sen != null && read.name.isEmpty) {
+          // "Flowers" may be a spend after all. A whole sentence is not.
+          final spend =
+              !readWaiting(last).talk ||
+              !_question.hasMatch(last.text) &&
+                  last.text.split(RegExp(r'\s+')).length <= 2;
+          if (spend && read.sen != null && read.name.isEmpty) {
             return _hear('${last.text} $text', last.day);
           }
         case Missing.name || Missing.bill when read.sen == null:

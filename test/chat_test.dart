@@ -47,6 +47,8 @@ void main() {
     check('nasi ayam 9', 900, 'Nasi ayam', 'eating');
     check('ayam 20', 2000, 'Ayam', 'groceries');
     check('grab 12', 1200, 'Grab', 'transport');
+    check('fish and chips 12', 1200, 'Fish and chips', 'eating');
+    check('rice cooker 90', 9000, 'Rice cooker', null);
     check('grab food 25', 2500, 'Grab food', 'eating');
     check('petrol and coffee 60', 6000, 'Petrol and coffee', null);
     check('dog food 60', 6000, 'Dog food', null);
@@ -127,6 +129,60 @@ void main() {
     c.say('claude 88');
     expect(c.book.entries.last.budget, 'bills');
     expect(c.waiting, isEmpty);
+  });
+
+  test('says how to write a spend when a message is not one', () {
+    for (final text in [
+      'hello',
+      'good morning everyone',
+      'how much did I spend on food?',
+      'berapa baki makan',
+    ]) {
+      c.say(text);
+      expect(c.readWaiting(c.waiting.single).talk, isTrue, reason: text);
+    }
+    // An amount does not turn a question into a spend.
+    c.say('18');
+    expect(c.waiting.single.text, '18');
+    c.say('cancel');
+    c.say('Lunch');
+    expect(c.readWaiting(c.waiting.single).talk, isFalse);
+    // A word it does not know may be a spend after all.
+    c.say('Flowers');
+    expect(c.readWaiting(c.waiting.single).talk, isTrue);
+    c.say('18');
+    expect(c.waiting.single.text, 'Flowers 18');
+    expect(c.book.entries, isEmpty);
+  });
+
+  test('learns from a corrected category', () {
+    void move(String budget) {
+      final e = c.book.entries.last;
+      c.spend(
+        sen: e.sen,
+        name: e.label,
+        budget: budget,
+        wallet: e.wallet,
+        edit: e,
+      );
+    }
+
+    c.say('Grab 12');
+    expect(c.book.entries.last.budget, 'transport');
+    move('eating');
+    check('grab 20', 2000, 'Grab', 'eating');
+    check('grab home 20', 2000, 'Grab home', 'eating');
+    check('petrol 20', 2000, 'Petrol', 'transport');
+    // The newest choice for the same words wins.
+    c.say('Grab home 9');
+    move('transport');
+    check('grab home 20', 2000, 'Grab home', 'transport');
+    check('grab 20', 2000, 'Grab', 'eating');
+    // One word does not change what a phrase means.
+    c.say('Chicken 20');
+    move('fun');
+    check('chicken 9', 900, 'Chicken', 'fun');
+    check('chicken rice 9', 900, 'Chicken rice', 'eating');
   });
 
   test('a new spend does not answer the question', () {

@@ -138,11 +138,14 @@ class Book {
         usual.every((b) => b == entry.bill || paid.contains(b));
   }
 
-  /// Budgets without an amount don't count, or every spend would look over.
+  /// Budgets with an amount.
   Iterable<Budget> get planned => budgets.where((b) => b.monthly > 0);
   int planTotal() => planned.fold(0, (sum, b) => sum + b.monthly);
+
+  /// What is left of the whole plan. Every spend comes off it, also one from a
+  /// budget without an amount, so it goes below zero when too much is spent.
   int leftTotal(String month) =>
-      planned.fold(0, (sum, b) => sum + left(b, month));
+      spends(month).fold(planTotal(), (sum, e) => sum - e.sen);
 
   /// What the budgets still need in [month]. [amounts] stands in for monthly
   /// amounts not saved yet. Money already spent has left the wallets, so a

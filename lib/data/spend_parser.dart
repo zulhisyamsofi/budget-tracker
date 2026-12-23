@@ -14,17 +14,17 @@ class ParsedSpend {
 /// Words that point at one of the usual budgets, in English and Malay.
 const _words = {
   'groceries':
-      'grocery grocer market supermarket pasar pasaraya milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave',
+      'grocery grocer market supermarket pasar pasaraya milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu udang prawn banana pisang shampoo soap sabun toothpaste diaper pampers',
   'eating':
-      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood',
+      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet iftar sahur',
   'transport':
-      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl',
+      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle',
   billsBudget:
-      'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription',
+      'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription astro umobile hotlink postpaid prepaid topup mortgage loan syabas sewerage',
   'fun':
-      'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday',
+      'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday steam playstation nintendo disney bowling badminton futsal arcade zoo gsc tgv museum hotel airbnb',
   'health':
-      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol',
+      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol guardian watsons dental physio vaccine vaksin supplement paracetamol',
 };
 
 /// Words that mean something else together. Null is for asking.
@@ -35,6 +35,31 @@ const _phrases = {
   'grab food': 'eating',
   'food panda': 'eating',
   'touch n go': 'transport',
+  'fried chicken': 'eating',
+  'fish and chips': 'eating',
+  'fish & chips': 'eating',
+  'egg tart': 'eating',
+  'ayam goreng': 'eating',
+  'ikan bakar': 'eating',
+  'dim sum': 'eating',
+  'teh ais': 'eating',
+  'coffee beans': 'groceries',
+  'coffee powder': 'groceries',
+  'tea bags': 'groceries',
+  'night market': 'eating',
+  'pasar malam': 'eating',
+  'ubat gigi': 'groceries',
+  'cooking oil': 'groceries',
+  'cooking gas': 'groceries',
+  'engine oil': 'transport',
+  'road tax': 'transport',
+  'car park': 'transport',
+  'indah water': billsBudget,
+  'top up': null,
+  'rice cooker': null,
+  'coffee machine': null,
+  'coffee table': null,
+  'phone case': null,
   'car wash': 'transport',
   'car service': 'transport',
   'cat food': null,
@@ -72,12 +97,13 @@ String? _named(Set<String> words, Iterable<Budget> budgets) => _only({
     if (_stems(b.name).any(words.contains)) b.id,
 });
 
+String? _phrase(String low) =>
+    _phrases.keys.where((p) => ' $low '.contains(' $p ')).firstOrNull;
+
 /// The usual budget these words belong to. Null when they fit none, or pull
 /// two ways.
 String? _usual(String low, Set<String> words) {
-  for (final MapEntry(:key, :value) in _phrases.entries) {
-    if (' $low '.contains(' $key ')) return value;
-  }
+  if (_phrase(low) case final phrase?) return _phrases[phrase];
   final found = {
     for (final MapEntry(:key, :value) in _known.entries)
       if (words.any(value.contains)) key,
@@ -89,6 +115,27 @@ String? _usual(String low, Set<String> words) {
     return 'eating';
   }
   return _only(found);
+}
+
+/// What the person chose where the word lists say something else or nothing.
+/// After moving "Grab" to Eating out, "Grab home" goes there too. The earlier
+/// spend with the most words in common wins, then the newest.
+String? _corrected(String low, Set<String> words, Iterable<Entry> history) {
+  final chosen = <String, Entry>{};
+  for (final e in history) {
+    if (e.kind == Kind.spend && e.budget != null) chosen[_clean(e.label)] = e;
+  }
+  String? budget;
+  // A phrase such as "ice cream" says more than one word does.
+  var most = _phrase(low) == null ? 1 : 2;
+  for (final MapEntry(key: label, value: e) in chosen.entries) {
+    final said = _stems(label);
+    if (said.length < most || !words.containsAll(said)) continue;
+    if (_usual(label, said) == e.budget) continue;
+    most = said.length;
+    budget = e.budget;
+  }
+  return budget;
 }
 
 /// The budget of earlier spends that share a longer word with this one, when
@@ -199,7 +246,10 @@ ParsedSpend parseSpend(
           }))) {
     budget = billsBudget;
   }
-  budget ??= _usual(low, words) ?? _before(words, history);
+  budget ??=
+      _corrected(low, words, history) ??
+      _usual(low, words) ??
+      _before(words, history);
   if (budget != null && !budgets.any((b) => b.id == budget)) budget = null;
   return ParsedSpend(sen: sen, name: name, budget: budget);
 }

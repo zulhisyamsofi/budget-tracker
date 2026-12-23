@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'money_sheet.dart';
+import 'money_text.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -40,15 +41,13 @@ class WalletsScreen extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  data.hidden ? 'RM $covered' : rm(book.allWallets),
-                  semanticsLabel: data.hidden ? 'Amounts are hidden' : null,
-                  style: big(46),
-                ),
-              ),
+              child: data.hidden
+                  ? Text(
+                      'RM $covered',
+                      semanticsLabel: 'Amounts are hidden',
+                      style: big(46),
+                    )
+                  : MoneyText(book.allWallets, size: 46),
             ),
             IconButton(
               tooltip: data.hidden ? 'Show amounts' : 'Hide amounts',
@@ -69,8 +68,17 @@ class WalletsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: RowCard(
+              key: ValueKey(w.id),
               w.name,
-              value: data.hidden ? covered : amount(book.balance(w.id)),
+              value: data.hidden ? covered : null,
+              money: data.hidden
+                  ? null
+                  : MoneyText(
+                      book.balance(w.id),
+                      size: 23,
+                      withRm: false,
+                      end: true,
+                    ),
               onTap: () => openSheet(context, WalletSheet(edit: w)),
             ),
           ),

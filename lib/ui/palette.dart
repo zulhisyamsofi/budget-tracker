@@ -14,6 +14,14 @@ class Palette {
     this.link,
   );
   final Color back, ink, quiet, card, mine, onMine, theirs, onTheirs, link;
+
+  bool get _dark => back.computeLuminance() < 0.2;
+
+  /// Money gone, or a budget below zero.
+  Color get down => _dark ? const Color(0xFFFFA99F) : const Color(0xFFB91C1C);
+
+  /// Money that came in.
+  Color get up => _dark ? const Color(0xFF6FE39A) : const Color(0xFF0B6E37);
 }
 
 class Look {

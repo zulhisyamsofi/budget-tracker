@@ -161,11 +161,15 @@ class RowCard extends StatelessWidget {
     super.key,
     this.sub,
     this.value,
+    this.money,
     this.icon,
     this.onTap,
   });
   final String title;
   final String? sub, value;
+
+  /// In place of [value], for one that shows how it changes.
+  final Widget? money;
   final IconData? icon;
   final VoidCallback? onTap;
   @override
@@ -197,6 +201,7 @@ class RowCard extends StatelessWidget {
             const SizedBox(width: 12),
             Text(value!, style: big(23)),
           ],
+          if (money != null) ...[const SizedBox(width: 12), money!],
           if (icon != null) Icon(icon),
         ],
       ),

@@ -20,7 +20,7 @@ budgets answer.
   Add your own categories. The six used most stay in front.
 - **Wallets** for your bank accounts and cash.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
-  wallets or personal records. React to each other's spends with an emoji.
+  wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
 - **Savings jars** that fill up as you pour money in.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
@@ -74,7 +74,8 @@ flutter test
   Each phone signs in anonymously. There are no accounts.
 - `web/sqlite3.wasm` belongs to the `sqlite3` package version in `pubspec.lock`. Update both together.
 - `tool/icons.py` draws the app icons.
-- `tool/emoji.py` makes the font with the emojis the app uses. Run it after using a new one.
+- `tool/emoji.py` makes the font with the emojis the app uses, and the list and font of every emoji
+  to react with. Run it after using a new one.
 
 ### Family sharing
 

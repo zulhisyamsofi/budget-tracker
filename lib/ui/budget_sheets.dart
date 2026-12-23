@@ -122,7 +122,6 @@ class _BudgetSheetState extends State<BudgetSheet> {
             ),
           ),
         Field('Name', _name),
-        WalletPlan(amounts: {b.id: ?sen}),
         Field('Each month (RM)', _amount, hint: '0', money: true),
         BigButton(
           'Save budget',
@@ -201,7 +200,6 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
       children: [
         Field('Name', _name, hint: 'Pets', autofocus: true),
         if (taken) Quiet('You already have $name.', size: 17),
-        WalletPlan(extra: sen ?? 0),
         Field('Each month (RM)', _amount, hint: '0', money: true),
         const Quiet('You can leave the amount empty and set it later.'),
         BigButton(

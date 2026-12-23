@@ -1,7 +1,7 @@
 name: budget_tracker
 description: A simple budget and expense tracker for one person or a family.
 publish_to: none
-version: 0.6.0+7
+version: 0.7.0+8
 environment:
   sdk: ^3.10.0
 dependencies:
@@ -26,6 +26,8 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/fonts/NotoEmoji-OFL.txt
+    # Every emoji, to react with. Loaded only when needed: see tool/emoji.py.
+    - assets/emoji/
   fonts:
     - family: Onest
       fonts:
