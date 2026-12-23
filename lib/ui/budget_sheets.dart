@@ -122,7 +122,13 @@ class _BudgetSheetState extends State<BudgetSheet> {
             ),
           ),
         Field('Name', _name),
-        Field('Each month (RM)', _amount, hint: '0', money: true),
+        Field(
+          'Each month (RM)',
+          _amount,
+          hint: '0',
+          money: true,
+          info: WalletPlanButton(amounts: {b.id: ?sen}),
+        ),
         BigButton(
           'Save budget',
           colour: p.mine,
@@ -200,7 +206,13 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
       children: [
         Field('Name', _name, hint: 'Pets', autofocus: true),
         if (taken) Quiet('You already have $name.', size: 17),
-        Field('Each month (RM)', _amount, hint: '0', money: true),
+        Field(
+          'Each month (RM)',
+          _amount,
+          hint: '0',
+          money: true,
+          info: WalletPlanButton(extra: sen ?? 0),
+        ),
         const Quiet('You can leave the amount empty and set it later.'),
         BigButton(
           'Add category',
@@ -225,8 +237,11 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
 }
 
 class Total extends StatelessWidget {
-  const Total(this.label, this.value, {super.key});
+  const Total(this.label, this.value, {super.key, this.info});
   final String label, value;
+
+  /// A button right after the label.
+  final Widget? info;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
@@ -239,7 +254,12 @@ class Total extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Quiet(label, size: 16),
+          Row(
+            children: [
+              Flexible(child: Quiet(label, size: 16)),
+              ?info,
+            ],
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(value, style: big(28).copyWith(color: p.ink)),
@@ -297,16 +317,19 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
     final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
     return SheetFrame(
       title: 'Your budgets',
-      pinned: WalletPlan(
-        amounts: {
-          for (final MapEntry(:key, :value) in amounts.entries) key: ?value,
-        },
-      ),
       children: [
         const Quiet('How much for each, every month? You can skip any.'),
         for (final b in scope.data.book.budgets)
           Field('${b.name} (RM)', _field(b), hint: '0', money: true),
-        Total('Each month', rm(total)),
+        Total(
+          'Each month',
+          rm(total),
+          info: WalletPlanButton(
+            amounts: {
+              for (final MapEntry(:key, :value) in amounts.entries) key: ?value,
+            },
+          ),
+        ),
         BigButton(
           'Save budgets',
           colour: p.mine,

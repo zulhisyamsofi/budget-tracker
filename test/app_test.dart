@@ -651,63 +651,59 @@ void main() {
     }
   });
 
-  testWidgets('setting budgets shows what is in the wallets', (tester) async {
+  testWidgets('the wallets are one tap away while setting budgets', (
+    tester,
+  ) async {
     await open(tester);
     Finder line(String text) => find.textContaining(text, findRichText: true);
+    final info = find.byTooltip('Compare with your wallets');
     final bank = data.book.wallets.first.id;
     // Spent already, so it is out of the wallets: 6,600 - 200 = 6,400.
     data.spend(sen: 20000, name: 'Market', budget: 'groceries', wallet: bank);
     await tester.pumpAndSettle();
     await tap(tester, 'Set your budgets');
-    expect(line('RM 6,400 in your wallets'), findsOneWidget);
-    expect(line('RM 6,400 not planned yet'), findsOneWidget);
     await type(tester, 0, '900');
+    expect(line('in your wallets'), findsNothing);
+    await shot(tester, '80-all');
+    await tap(tester, info);
+    expect(line('RM 6,400 in your wallets'), findsOneWidget);
     expect(line('RM 700 still to spend in your budgets'), findsOneWidget);
     expect(line('RM 5,700 not planned yet'), findsOneWidget);
-    await shot(tester, '80-all');
-
-    // With the keyboard up it stays in view, and typing goes on.
-    tester.view.viewInsets = const FakeViewPadding(bottom: 336);
-    await tester.pumpAndSettle();
-    await tap(tester, find.byType(TextField).at(5));
-    tester.testTextInput.enterText('6000');
-    await tester.pumpAndSettle();
-    expect(line('RM 300 more than you have now').hitTestable(), findsOneWidget);
-    await shot(tester, '81-over-keyboard');
-    // On a small phone too, where the heading makes room for it.
-    tester.view.physicalSize = const Size(320, 568);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 216);
-    await tester.pumpAndSettle();
-    tester.testTextInput.enterText('6001');
-    await tester.pumpAndSettle();
-    expect(line('RM 301 more than you have now').hitTestable(), findsOneWidget);
-    expect(find.byType(TextField).at(5).hitTestable(), findsOneWidget);
-    expect(find.text('Your budgets'), findsNothing);
-    await shot(tester, '82-small');
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.viewInsets = FakeViewPadding.zero;
-    await tester.pumpAndSettle();
+    await shot(tester, '81-all-info');
+    await tap(tester, find.byTooltip('Close'));
+    // What was typed is still there.
+    await type(tester, 5, '6000');
+    await tap(tester, info);
+    expect(line('RM 300 more than you have now'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'Save budgets');
-    expect(data.book.planTotal(), 690100, reason: 'over is still saved');
+    expect(data.book.planTotal(), 690000, reason: 'over is still saved');
 
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Groceries');
     await type(tester, 1, '599');
-    expect(line('in your wallets'), findsNothing, reason: 'only for all');
     await shot(tester, '83-one');
+    await tap(tester, info);
+    expect(line('RM 1 not planned yet'), findsOneWidget);
+    await shot(tester, '83-one-info');
     await tap(tester, find.byTooltip('Close'));
-    await tap(tester, 'Add a category');
-    expect(line('in your wallets'), findsNothing);
-    await tap(tester, find.byTooltip('Close'));
+    expect(find.text('599'), findsOneWidget);
+    await tap(tester, 'Save budget');
+    expect(data.book.budget('groceries')!.monthly, 59900);
+    await rest(tester);
+
     data.set('hide', '1');
-    data.saveBudgets({for (final b in data.book.budgets) b.id: 0});
     await tester.pumpAndSettle();
-    await tap(tester, 'Chat');
-    await tap(tester, 'Set your budgets');
-    await type(tester, 1, '9000');
+    await tap(tester, 'Add a category');
+    await type(tester, 0, 'Baby');
+    await type(tester, 1, '2');
+    await tap(tester, info);
     expect(line('RM 6,400'), findsNothing);
     expect(line('More than you have now'), findsOneWidget);
     await shot(tester, '84-hidden');
+    await tap(tester, find.byTooltip('Close'));
+    expect(find.text('Baby'), findsOneWidget);
+    await shot(tester, '84-new');
     await tap(tester, find.byTooltip('Close'));
   });
 

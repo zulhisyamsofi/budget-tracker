@@ -5,20 +5,41 @@ import 'scope.dart';
 import 'wallets.dart';
 import 'widgets.dart';
 
+/// Opens [WalletPlan] over the amount that is being typed.
+class WalletPlanButton extends StatelessWidget {
+  const WalletPlanButton({super.key, this.amounts = const {}, this.extra = 0});
+  final Map<String, int> amounts;
+  final int extra;
+  @override
+  Widget build(BuildContext context) => InfoButton(
+    'Compare with your wallets',
+    onTap: () => openSheet(
+      context,
+      SheetFrame(
+        title: 'Your wallets',
+        children: [WalletPlan(amounts: amounts, extra: extra)],
+      ),
+    ),
+  );
+}
+
 /// What is in the person's wallets next to what the budgets still need. A
 /// guide while setting budgets: it never stops anyone from saving.
 class WalletPlan extends StatelessWidget {
-  const WalletPlan({super.key, this.amounts = const {}});
+  const WalletPlan({super.key, this.amounts = const {}, this.extra = 0});
 
   /// Monthly amounts being typed, by budget id. The rest are as saved.
   final Map<String, int> amounts;
+
+  /// The amount of a budget that is not saved yet.
+  final int extra;
 
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
     final data = scope.data;
-    final here = data.book.toSpend(data.month, amounts: amounts);
+    final here = data.book.toSpend(data.month, amounts: amounts) + extra;
     // Both sides are paid from the same wallets, so both count.
     final both = data.family.inside;
     final there = !both

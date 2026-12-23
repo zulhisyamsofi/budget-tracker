@@ -376,12 +376,14 @@ void main() {
     Finder plan(String text) => find.textContaining(text, findRichText: true);
     await tap(tester, 'Set your budgets');
     await type(tester, 0, '100');
+    await tap(tester, find.byTooltip('Compare with your wallets'));
     expect(plan('RM 952 in your wallets'), findsOneWidget);
     expect(plan('RM 100 still to spend in Personal'), findsOneWidget);
     expect(plan('RM 1,272 still to spend in Family'), findsOneWidget);
     expect(plan('RM 420 more than you have now'), findsOneWidget);
     expect(plan('Others in your family may pay part'), findsOneWidget);
     await shot(tester, '52-both-budgets');
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'Wallets');
     expect(find.text('RM 952'), findsOneWidget);

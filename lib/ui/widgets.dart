@@ -276,19 +276,49 @@ class Choice<T> extends StatelessWidget {
 }
 
 class Labelled extends StatelessWidget {
-  const Labelled(this.label, this.child, {super.key});
+  const Labelled(this.label, this.child, {super.key, this.info});
   final String label;
   final Widget child;
+
+  /// A button right after the label, see [InfoButton].
+  final Widget? info;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-        child: Quiet(label),
+        padding: EdgeInsets.fromLTRB(4, 0, 4, info == null ? 6 : 0),
+        child: info == null
+            ? Quiet(label)
+            : Row(
+                children: [
+                  Flexible(child: Quiet(label)),
+                  info!,
+                ],
+              ),
       ),
       child,
     ],
+  );
+}
+
+/// A small "i" that opens more about what it stands next to.
+class InfoButton extends StatelessWidget {
+  const InfoButton(this.tooltip, {super.key, required this.onTap});
+  final String tooltip;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onTap,
+    constraints: const BoxConstraints.tightFor(width: 44, height: 40),
+    padding: EdgeInsets.zero,
+    style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+    icon: Icon(
+      Icons.info_outline_rounded,
+      size: 21,
+      color: Scope.of(context).palette.link,
+    ),
   );
 }
 
@@ -303,6 +333,7 @@ class Field extends StatelessWidget {
     this.code = false,
     this.chat = false,
     this.onDone,
+    this.info,
   });
   final String label;
   final String? hint;
@@ -315,6 +346,9 @@ class Field extends StatelessWidget {
   /// The chat bar: no label above it, and the keyboard stays after sending.
   final bool chat;
   final VoidCallback? onDone;
+
+  /// A button right after the label.
+  final Widget? info;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
@@ -324,7 +358,8 @@ class Field extends StatelessWidget {
         : chat
         ? 100
         : 60;
-    Widget labelled(Widget field) => chat ? field : Labelled(label, field);
+    Widget labelled(Widget field) =>
+        chat ? field : Labelled(label, field, info: info);
     // No autofocus here: iOS shows no keyboard until the person taps.
     if (onIphoneWeb) {
       return labelled(
@@ -406,83 +441,46 @@ Future<void> openSheet(BuildContext context, Widget child) {
 }
 
 class SheetFrame extends StatelessWidget {
-  const SheetFrame({
-    super.key,
-    required this.title,
-    required this.children,
-    this.pinned,
-  });
+  const SheetFrame({super.key, required this.title, required this.children});
   final String title;
-
-  /// Stays in view under the title while the rest scrolls, if there is room.
-  final Widget? pinned;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
-    final heading = Row(
-      children: [
-        const SizedBox(width: 4),
-        Expanded(
-          child: Text(title, style: big(28).copyWith(color: p.ink)),
-        ),
-        IconButton(
-          tooltip: 'Close',
-          onPressed: () => Navigator.pop(context),
-          icon: Icon(Icons.close_rounded, color: p.ink),
-        ),
-      ],
-    );
-    final text = MediaQuery.textScalerOf(context);
-    // Not by the room left over the keyboard: moving things into the scrolling
-    // part pushes the field being typed in out of sight, and an iPhone field
-    // then loses the keyboard.
-    final pin =
-        pinned != null && MediaQuery.sizeOf(context).height >= text.scale(540);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Material(
         color: p.back,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, room) {
-            // With little room over the keyboard, only the heading goes.
-            final tight = room.maxHeight < text.scale(420);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (pin)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 14,
-                      children: [if (!tight) heading, pinned!],
-                    ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            16,
+            18,
+            20 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 14,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(title, style: big(28).copyWith(color: p.ink)),
                   ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      18,
-                      pin ? 6 : 16,
-                      18,
-                      20 + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 14,
-                      children: [
-                        if (!pin) ...[heading, ?pinned],
-                        ...children,
-                      ],
-                    ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.close_rounded, color: p.ink),
                   ),
-                ),
-              ],
-            );
-          },
+                ],
+              ),
+              ...children,
+            ],
+          ),
         ),
       ),
     );
