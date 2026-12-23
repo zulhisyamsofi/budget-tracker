@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
+import 'iphone_field.dart';
 import 'scope.dart';
 
 const months = [
@@ -312,6 +313,23 @@ class Field extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
+    final maxLength = code ? 1000 : 60;
+    // No autofocus here: iOS shows no keyboard until the person taps.
+    if (onIphoneWeb) {
+      return Labelled(
+        label,
+        IphoneField(
+          label: label,
+          controller: controller,
+          palette: p,
+          maxLength: maxLength,
+          hint: hint,
+          money: money,
+          code: code,
+          onDone: onDone,
+        ),
+      );
+    }
     return Labelled(
       label,
       Semantics(
@@ -319,7 +337,7 @@ class Field extends StatelessWidget {
         child: TextField(
           controller: controller,
           autofocus: autofocus,
-          maxLength: code ? 1000 : 60,
+          maxLength: maxLength,
           maxLines: code ? 3 : 1,
           minLines: 1,
           autocorrect: !code,

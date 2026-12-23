@@ -19,10 +19,34 @@
     body { margin: 0; background: #F4F5F0; color: #12204A; font: 18px system-ui, sans-serif; }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; }
     @media (prefers-color-scheme: dark) { body { background: #0E1730; color: #F3F6FF; } }
+    /* The app's text fields on iPhone, see lib/ui/iphone_field_web.dart. */
+    @font-face { font-family: Onest; font-weight: 600; src: url(assets/assets/fonts/Onest-600.ttf); }
+    .field {
+      box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0; padding: 17px 24px;
+      border: 0; border-radius: 20px; outline: 0; resize: none; appearance: none; -webkit-appearance: none;
+      background: var(--card); color: var(--ink); caret-color: var(--link); font: 600 20px/30px Onest, system-ui, sans-serif;
+      user-select: text; -webkit-user-select: text; touch-action: manipulation;
+    }
+    .field:focus { box-shadow: inset 0 0 0 2px var(--ink); }
+    .field::placeholder { color: var(--quiet); opacity: 1; }
   </style>
 </head>
 <body>
   <div id="loading" role="status">Opening your budget…</div>
+  <script>
+    // Keeps typing in an iPhone field away from Flutter, which takes the space bar as "scroll down".
+    // It must run before Flutter adds its own listeners.
+    for (const name of ['keydown', 'keyup']) {
+      window.addEventListener(name, (event) => {
+        if (!event.target.classList?.contains('field')) return;
+        event.stopImmediatePropagation();
+        if (name === 'keydown' && event.key === 'Enter' && !event.isComposing) {
+          event.preventDefault();
+          event.target.dispatchEvent(new Event('fielddone'));
+        }
+      }, true);
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+import 'package:flutter/widgets.dart';
+
+import 'palette.dart';
+
+bool get onIphoneWeb => false;
+
+class IphoneField extends StatelessWidget {
+  const IphoneField({
+    super.key,
+    required this.label,
+    required this.controller,
+    required this.palette,
+    required this.maxLength,
+    this.hint,
+    this.money = false,
+    this.code = false,
+    this.onDone,
+  });
+  final String label;
+  final String? hint;
+  final TextEditingController controller;
+  final Palette palette;
+  final int maxLength;
+  final bool money, code;
+  final VoidCallback? onDone;
+  @override
+  Widget build(BuildContext context) => throw UnsupportedError('Web only');
+}
+
+class IphoneKeyboardRoom extends StatelessWidget {
+  const IphoneKeyboardRoom({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => child;
+}

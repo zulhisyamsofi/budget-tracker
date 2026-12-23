@@ -9,6 +9,7 @@ import '../data/family/service.dart';
 import 'backup_files.dart';
 import 'family.dart';
 import 'home.dart';
+import 'iphone_field.dart';
 import 'owed.dart';
 import 'palette.dart';
 import 'savings.dart';
@@ -124,6 +125,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
               onPrimary: p.onMine,
             ),
           ),
+          builder: (_, child) => IphoneKeyboardRoom(child: child!),
           home: AnnotatedRegion(
             value:
                 (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
