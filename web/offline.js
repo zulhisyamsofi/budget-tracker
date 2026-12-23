@@ -10,7 +10,10 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(saved);
     try {
-      const response = await fetch(request);
+      // GitHub Pages lets browsers reuse files for ten minutes. Always asking
+      // brings updates at once, and never mixes files of two versions.
+      const ours = new URL(request.url).origin === self.location.origin;
+      const response = await fetch(request, ours ? { cache: 'no-cache' } : undefined);
       if (response.ok) event.waitUntil(cache.put(request, response.clone()));
       return response;
     } catch (error) {
