@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -6,6 +8,7 @@ import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/data/version.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/family.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
@@ -832,6 +835,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(data.book.entries.single.sen, 2000);
     await rest(tester);
+  });
+
+  testWidgets('one look for the personal and the family side', (tester) async {
+    final store = Store(NativeDatabase.memory());
+    Future<void> start() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(() async {
+        data = Controller(store, clock: () => DateTime(2026, 12, 23, 14));
+        await data.load();
+      });
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: BudgetApp(data: data),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    void looksLike(Color back, {required bool grid}) {
+      final page = tester.element(find.byType(Scaffold).first);
+      expect(Theme.of(page).scaffoldBackgroundColor, back);
+      expect(find.text('Budgets'), grid ? findsOneWidget : findsNothing);
+      expect(find.text('Chat'), grid ? findsNothing : findsOneWidget);
+    }
+
+    await open(tester);
+    await tester.runAsync(
+      () => store.writeFamily(
+        link: {
+          'key': base64Encode(List.filled(32, 7)),
+          'fid': 'family',
+          'me': 'me',
+          'app': appVersion,
+        },
+      ),
+    );
+    await start();
+    data.setUp([(name: 'Bank', sen: 642000)]);
+    await tester.pumpAndSettle();
+
+    // Chosen on the personal side.
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Appearance');
+    await tap(tester, 'Dark');
+    await tap(tester, 'Navy and pink');
+    await tap(tester, 'Grid');
+    await tap(tester, 'See my budget');
+    looksLike(looks['navy']!.dark.back, grid: true);
+    await tap(tester, 'Family');
+    expect(data.shared, isTrue);
+    looksLike(looks['navy']!.dark.back, grid: true);
+    await shot(tester, '15-family-grid-dark');
+
+    // Chosen on the family side.
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Appearance');
+    await tap(tester, 'Light');
+    await tap(tester, 'Green and lime');
+    await shot(tester, '16-family-appearance');
+    await tap(tester, 'Chat');
+    await tap(tester, 'See my budget');
+    looksLike(looks['lime']!.light.back, grid: false);
+    await tap(tester, 'Personal');
+    looksLike(looks['lime']!.light.back, grid: false);
+
+    // It stays on this phone, also after closing the app.
+    expect(data.family.unsent, isFalse);
+    expect(data.family.book.settings, isEmpty);
+    await tap(tester, 'Family');
+    // Saving needs both real time and the test's own clock.
+    var saved = false;
+    unawaited(data.saved.then((_) => saved = true));
+    for (var i = 0; i < 100 && !saved; i++) {
+      await tester.runAsync(() => Future.delayed(Durations.short1));
+      await tester.pump();
+    }
+    expect(saved, isTrue);
+    await start();
+    expect(data.shared, isTrue);
+    looksLike(looks['lime']!.light.back, grid: false);
   });
 
   testWidgets('a full budget in every look, on small and large screens', (
