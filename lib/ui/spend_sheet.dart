@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+
+import '../data/models.dart';
+import '../data/money.dart';
+import '../data/spend_parser.dart';
+import 'scope.dart';
+import 'widgets.dart';
+
+/// Adds a spend from a message, or changes one that was sent.
+class SpendSheet extends StatefulWidget {
+  const SpendSheet({super.key, this.budget, this.edit});
+  final String? budget;
+  final Entry? edit;
+  @override
+  State<SpendSheet> createState() => _SpendSheetState();
+}
+
+class _SpendSheetState extends State<SpendSheet> {
+  late final _text = TextEditingController(
+    text: switch (widget.edit) {
+      final e? => '${e.label} ${amount(e.sen)}',
+      null => '',
+    },
+  );
+
+  /// The budget tapped by hand. It holds until the name changes.
+  late String? _picked = widget.edit?.budget;
+  late String _name = _read().name;
+  late String? _wallet = widget.edit?.wallet;
+  late String? _day = widget.edit?.day;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() {
+      setState(() {
+        final name = _read().name;
+        if (name != _name) _picked = null;
+        _name = name;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  ParsedSpend _read() {
+    final book = context.getInheritedWidgetOfExactType<Scope>()!.data.book;
+    return parseSpend(
+      _text.text,
+      bills: book.bills,
+      budgets: book.budgets,
+      history: book.entries,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final book = data.book;
+    final p = scope.palette;
+    final read = _read();
+    final sen = read.sen ?? 0;
+    final budget = book.budget(_picked ?? read.budget ?? widget.budget);
+    var name = read.name;
+    if (name.isEmpty && budget != null && budget.id != billsBudget) {
+      name = budget.name;
+    }
+    final wallet =
+        book.wallet(_wallet) ??
+        book.wallet(book.settings['wallet']) ??
+        book.wallets.first;
+    final day = _day ?? data.today;
+    final ready = sen > 0 && budget != null && name.isNotEmpty;
+    final hint = sen == 0
+        ? RegExp(r'[^\d\s,.]\d').hasMatch(_text.text)
+              ? 'Add an amount, with a space before it'
+              : 'Add an amount'
+        : budget == null
+        ? 'Which budget is it for?'
+        : name.isEmpty
+        ? 'Which bill is it?'
+        : '${rm(sen)} for $name, in ${budget.name}';
+
+    void send() {
+      if (!ready) return;
+      final undo = data.spend(
+        sen: sen,
+        name: name,
+        budget: budget.id,
+        wallet: wallet.id,
+        day: day,
+        edit: widget.edit,
+      );
+      if (book.settings['wallet'] != wallet.id) data.set('wallet', wallet.id);
+      Navigator.pop(context);
+      scope.notice.show(
+        widget.edit == null ? '${rm(sen)} added' : 'Changed',
+        undo,
+      );
+    }
+
+    final yesterday = dayKey(
+      DateTime(data.now.year, data.now.month, data.now.day - 1),
+    );
+    return SheetFrame(
+      title: widget.edit == null ? 'What did you spend?' : 'Change this',
+      children: [
+        Field(
+          'Write it like a message',
+          _text,
+          hint: 'Lunch 18',
+          autofocus: widget.edit == null,
+          onDone: send,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              hint,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: p.ink,
+              ),
+            ),
+          ),
+        ),
+        Labelled(
+          'Budget',
+          Chips(
+            {for (final b in book.budgets) b.id: b.name},
+            budget?.id,
+            (id) => setState(() => _picked = id),
+          ),
+        ),
+        if (book.bills.isNotEmpty &&
+            (budget == null || budget.id == billsBudget))
+          Labelled(
+            'Your bills',
+            Chips(
+              {
+                for (final b in book.bills)
+                  b.id: '${b.name}${book.billPaid(b, data.month) ? ' ✓' : ''}',
+              },
+              read.bill?.id,
+              (id) {
+                final bill = book.bills.firstWhere((b) => b.id == id);
+                // Keep an amount typed for another name; else use last time's.
+                final keep = read.bill == null && sen > 0;
+                final last = keep ? sen : book.usual(bill);
+                final text = '${bill.name} ${last == null ? '' : amount(last)}';
+                _text.value = TextEditingValue(
+                  text: text,
+                  selection: TextSelection.collapsed(offset: text.length),
+                );
+              },
+            ),
+          ),
+        Labelled(
+          'Paid from',
+          Chips(
+            {for (final w in book.wallets) w.id: w.name},
+            wallet.id,
+            (id) => setState(() => _wallet = id),
+          ),
+        ),
+        Labelled(
+          'When',
+          Chips(
+            {
+              data.today: 'Today',
+              yesterday: 'Yesterday',
+              '': day == data.today || day == yesterday
+                  ? 'Another day'
+                  : dayName(day, data.now),
+            },
+            day == data.today || day == yesterday ? day : '',
+            (key) async {
+              if (key.isNotEmpty) return setState(() => _day = key);
+              final date = await showDatePicker(
+                context: context,
+                initialDate: parseDay(day),
+                firstDate: DateTime(2000),
+                lastDate: data.now,
+              );
+              if (date != null && mounted) {
+                setState(() => _day = dayKey(date));
+              }
+            },
+          ),
+        ),
+        BigButton(
+          widget.edit != null
+              ? 'Save'
+              : book.settings['layout'] == 'grid'
+              ? 'Save'
+              : 'Send',
+          onTap: ready ? send : null,
+          colour: p.mine,
+          ink: p.onMine,
+        ),
+        if (widget.edit case final entry?)
+          Center(
+            child: LinkButton(
+              'Remove it',
+              onTap: () {
+                final undo = data.removeEntry(entry);
+                Navigator.pop(context);
+                scope.notice.show('Removed', undo);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}

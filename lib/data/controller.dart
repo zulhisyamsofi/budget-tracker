@@ -218,6 +218,14 @@ class Controller extends ChangeNotifier {
         put: [Budget(budget.id, name: name.trim(), monthly: sen)],
       );
 
+  Undo saveBudgets(Map<String, int> amounts) => _commit(
+    put: [
+      for (final b in book.budgets)
+        if (amounts[b.id] case final sen?)
+          Budget(b.id, name: b.name, monthly: sen),
+    ],
+  );
+
   /// Forgets the name only. What was spent on it stays.
   Undo forgetBill(Bill bill) => _commit(
     put: [

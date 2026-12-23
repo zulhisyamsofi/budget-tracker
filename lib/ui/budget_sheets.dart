@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+
+import '../data/book.dart';
+import '../data/models.dart';
+import '../data/money.dart';
+import '../data/spend_parser.dart';
+import 'home.dart';
+import 'scope.dart';
+import 'widgets.dart';
+
+/// One budget: what is left, the latest spends and its monthly amount.
+class BudgetSheet extends StatefulWidget {
+  const BudgetSheet(this.budget, {super.key});
+  final Budget budget;
+  @override
+  State<BudgetSheet> createState() => _BudgetSheetState();
+}
+
+class _BudgetSheetState extends State<BudgetSheet> {
+  late final _name = TextEditingController(text: widget.budget.name);
+  late final _amount = TextEditingController(
+    text: widget.budget.monthly == 0 ? '' : amount(widget.budget.monthly),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_changed);
+    _amount.addListener(_changed);
+  }
+
+  void _changed() => setState(() {});
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final book = scope.data.book;
+    final p = scope.palette;
+    final b = book.budget(widget.budget.id)!;
+    final month = scope.data.month;
+    final latest = book
+        .spends(month)
+        .where((e) => e.budget == b.id)
+        .toList()
+        .reversed
+        .take(5);
+    final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
+    final left = book.left(b, month);
+    return SheetFrame(
+      title: b.name,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Total(
+                left < 0 ? 'Over' : 'Left',
+                b.monthly == 0 ? 'Not set' : rm(left.abs()),
+              ),
+            ),
+            Expanded(child: Total('Spent', rm(book.spent(b.id, month)))),
+          ],
+        ),
+        if (latest.isNotEmpty)
+          Labelled(
+            'This month',
+            Column(
+              spacing: 6,
+              children: [
+                for (final e in latest)
+                  RowCard(
+                    e.label,
+                    sub: dayName(e.day, scope.data.now),
+                    value: amount(e.sen),
+                  ),
+              ],
+            ),
+          ),
+        if (b.id == billsBudget && book.bills.isNotEmpty)
+          Labelled(
+            'Remembered bills',
+            Column(
+              spacing: 6,
+              children: [
+                for (final bill in book.bills)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+                    decoration: BoxDecoration(
+                      color: p.card,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${bill.name}'
+                            '${book.billPaid(bill, month) ? ', paid' : ''}',
+                            style: TextStyle(fontSize: 17, color: p.ink),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Forget ${bill.name}',
+                          icon: Icon(Icons.close_rounded, color: p.quiet),
+                          onPressed: () => scope.data.forgetBill(bill),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Field('Name', _name),
+        Field('Each month (RM)', _amount, hint: '0', money: true),
+        BigButton(
+          'Save budget',
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: sen == null || _name.text.trim().isEmpty
+              ? null
+              : () {
+                  final undo = scope.data.saveBudget(
+                    b,
+                    name: _name.text,
+                    sen: sen,
+                  );
+                  Navigator.pop(context);
+                  scope.notice.show('Budget saved', undo);
+                },
+        ),
+      ],
+    );
+  }
+}
+
+class Total extends StatelessWidget {
+  const Total(this.label, this.value, {super.key});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Quiet(label, size: 16),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: big(28).copyWith(color: p.ink)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fills in every monthly amount in one go.
+class AllBudgetsSheet extends StatefulWidget {
+  const AllBudgetsSheet({super.key});
+  @override
+  State<AllBudgetsSheet> createState() => _AllBudgetsSheetState();
+}
+
+class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
+  final _fields = <String, TextEditingController>{};
+
+  @override
+  void initState() {
+    super.initState();
+    final Book book = context.getInheritedWidgetOfExactType<Scope>()!.data.book;
+    for (final b in book.budgets) {
+      _fields[b.id] = TextEditingController(
+        text: b.monthly == 0 ? '' : amount(b.monthly),
+      )..addListener(() => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final amounts = {
+      for (final MapEntry(:key, :value) in _fields.entries)
+        key: value.text.trim().isEmpty ? 0 : parseSen(value.text),
+    };
+    final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
+    return SheetFrame(
+      title: 'Your budgets',
+      children: [
+        const Quiet('How much for each, every month? You can skip any.'),
+        for (final b in scope.data.book.budgets)
+          Field('${b.name} (RM)', _fields[b.id]!, hint: '0', money: true),
+        Total('Each month', rm(total)),
+        BigButton(
+          'Save budgets',
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: total == 0 || amounts.containsValue(null)
+              ? null
+              : () {
+                  scope.data.saveBudgets({
+                    for (final MapEntry(:key, :value) in amounts.entries)
+                      key: value!,
+                  });
+                  Navigator.pop(context);
+                },
+        ),
+      ],
+    );
+  }
+}
+
+/// Money in, debts and savings: shows what it was, and can take it back.
+class EntrySheet extends StatelessWidget {
+  const EntrySheet(this.entry, {super.key});
+  final Entry entry;
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final book = scope.data.book;
+    final wholeDebt = entry.kind == Kind.lend || entry.kind == Kind.borrow;
+    return SheetFrame(
+      title: describe(book, entry),
+      children: [
+        Quiet(
+          '${dayName(entry.day, scope.data.now)}, '
+          '${book.wallet(entry.wallet)?.name ?? ''}',
+          size: 17,
+        ),
+        if (wholeDebt)
+          const Quiet('Removing it also removes any payments on this debt.'),
+        BigButton(
+          'Remove it',
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: () {
+            final undo = scope.data.removeEntry(entry);
+            Navigator.pop(context);
+            scope.notice.show('Removed', undo);
+          },
+        ),
+      ],
+    );
+  }
+}

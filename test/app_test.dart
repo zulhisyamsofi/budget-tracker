@@ -1,0 +1,387 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:budget_tracker/data/backup.dart';
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/backup_files.dart';
+import 'package:budget_tracker/ui/palette.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class FakeFiles extends BackupFiles {
+  String? content;
+  @override
+  Future<String?> read() async => content;
+  @override
+  Future<bool> write(String name, String text) async {
+    content = text;
+    return true;
+  }
+}
+
+/// Set SHOTS to a folder to save a picture of each screen.
+final shots = Platform.environment['SHOTS'];
+
+void main() {
+  late Controller data;
+  late FakeFiles files;
+  final key = GlobalKey();
+
+  setUpAll(() async {
+    // Each test has its own in-memory database.
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    Future<ByteData> read(String path) async =>
+        ByteData.sublistView(await File(path).readAsBytes());
+    final onest = FontLoader('Onest');
+    for (final w in [400, 500, 600, 700, 800]) {
+      onest.addFont(read('assets/fonts/Onest-$w.ttf'));
+    }
+    await onest.load();
+    final root = Platform.environment['FLUTTER_ROOT'];
+    final icons = File(
+      '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(read(icons.path))).load();
+    }
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    bool started = true,
+    Size size = const Size(390, 844),
+    double text = 1,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = text;
+    // The jar's water never stops, so tests ask for no motion.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    files = FakeFiles();
+    await tester.runAsync(() async {
+      data = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => DateTime(2026, 12, 23, 14),
+      );
+      await data.load();
+      if (started) {
+        data.setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)]);
+      }
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(data: data, files: files),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shots == null) return;
+    await tester.runAsync(() async {
+      final box =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await box.toImage();
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> tap(WidgetTester tester, Object what) async {
+    final found = switch (what) {
+      final Finder f => f,
+      _ => find.text('$what'),
+    };
+    // Long lists only build what is near the screen.
+    if (found.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        found,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
+    await tester.ensureVisible(found.last);
+    await tester.pumpAndSettle();
+    await tester.tap(found.last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> type(WidgetTester tester, int field, String text) async {
+    await tester.enterText(find.byType(TextField).at(field), text);
+    await tester.pumpAndSettle();
+  }
+
+  /// Lets the message at the bottom time out.
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+  }
+
+  void budgets() => data.saveBudgets(const {
+    'groceries': 90000,
+    'eating': 50000,
+    'transport': 40000,
+    'bills': 153000,
+    'fun': 35000,
+    'health': 50000,
+  });
+
+  testWidgets('first launch to first spend', (tester) async {
+    await open(tester, started: false);
+    await shot(tester, '01-start');
+    await tap(tester, 'Just me');
+    await type(tester, 1, '1,000');
+    await type(tester, 2, 'abc');
+    await tap(tester, 'Start');
+    expect(data.ready, false, reason: 'cash is not a number');
+    await type(tester, 2, '50');
+    await shot(tester, '02-wallets');
+    await tap(tester, 'Start');
+    expect(data.book.allWallets, 105000);
+    await shot(tester, '03-empty');
+    await tap(tester, 'Set your budgets');
+    await type(tester, 1, '500');
+    await shot(tester, '04-budgets');
+    await tap(tester, 'Save budgets');
+    expect(find.text('RM 500'), findsWidgets);
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Lunch 18');
+    expect(find.text('RM 18 for Lunch, in Eating out'), findsOneWidget);
+    await shot(tester, '05-spend');
+    await tap(tester, 'Send');
+    expect(find.text('RM 482 left. That is RM 60 a day.'), findsOneWidget);
+    await tap(tester, 'Undo');
+    expect(data.book.entries, isEmpty);
+    await rest(tester);
+  });
+
+  testWidgets('Claude100 200 is RM 200 for Claude100', (tester) async {
+    await open(tester);
+    budgets();
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Claude100 200');
+    await tap(tester, 'Bills');
+    expect(find.text('RM 200 for Claude100, in Bills'), findsOneWidget);
+    await tap(tester, 'Send');
+    expect(data.book.entries.single.sen, 20000);
+    expect(data.book.bills.single.name, 'Claude100');
+    // Next time it is one tap, with last time's amount.
+    await rest(tester);
+    await tap(tester, 'What did you spend?');
+    await tap(tester, 'Claude100 ✓');
+    expect(find.text('RM 200 for Claude100, in Bills'), findsOneWidget);
+    await type(tester, 0, 'Claude100');
+    expect(find.text('Add an amount, with a space before it'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+  });
+
+  testWidgets('change and remove a spend', (tester) async {
+    await open(tester);
+    budgets();
+    data.spend(
+      sen: 1800,
+      name: 'Lunch',
+      budget: 'eating',
+      wallet: data.book.wallets.first.id,
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'Lunch');
+    await type(tester, 0, 'Lunch 20');
+    await tap(tester, 'Fun');
+    await tap(tester, 'Yesterday');
+    await tap(tester, 'Cash');
+    await tap(tester, 'Save');
+    final e = data.book.entries.single;
+    expect((e.sen, e.budget, e.day), (2000, 'fun', '2026-12-22'));
+    expect(data.book.balance(data.book.wallets.last.id), 16000);
+    await rest(tester);
+    await tap(tester, 'Lunch');
+    await tap(tester, 'Remove it');
+    expect(data.book.entries, isEmpty);
+    await rest(tester);
+  });
+
+  testWidgets('wallets, debts and savings', (tester) async {
+    await open(tester);
+    await tap(tester, 'Wallets');
+    await tap(tester, 'Add money in');
+    await type(tester, 0, '5200');
+    await tap(tester, 'Add money');
+    expect(find.text('RM 11,800'), findsOneWidget);
+    await shot(tester, '06-wallets');
+    await tap(tester, 'Bank');
+    await type(tester, 1, '100');
+    await tap(tester, 'Save');
+    expect(find.text('RM 280'), findsOneWidget);
+    await tap(tester, 'Add a wallet');
+    await type(tester, 0, 'E-wallet');
+    await type(tester, 1, '95.50');
+    await tap(tester, 'Add wallet');
+    expect(find.text('RM 375.50'), findsOneWidget);
+
+    await tap(tester, 'Owed');
+    await tap(tester, 'Add a debt');
+    await type(tester, 0, 'Farid');
+    await type(tester, 1, '60');
+    await shot(tester, '07-debt');
+    await tap(tester, 'Save debt');
+    await tap(tester, 'Add a debt');
+    await tap(tester, 'I owe them');
+    await type(tester, 0, 'Dan');
+    await type(tester, 1, '45');
+    await tap(tester, 'Save debt');
+    await rest(tester);
+    await shot(tester, '08-owed');
+    await tap(tester, find.text('Debt paid').first);
+    await type(tester, 0, '70');
+    expect(find.text('That is more than RM 60.'), findsOneWidget);
+    await type(tester, 0, '20');
+    await tap(tester, 'Debt paid');
+    expect(find.text('RM 40 still to go'), findsOneWidget);
+
+    await tap(tester, 'Savings');
+    await tap(tester, 'Start a savings jar');
+    await type(tester, 0, 'Trip');
+    await type(tester, 1, '100');
+    await tap(tester, 'Save goal');
+    await tap(tester, 'Pour money in');
+    await type(tester, 0, '9999');
+    expect(find.textContaining('There is only'), findsOneWidget);
+    await type(tester, 0, '60');
+    await tap(tester, 'Pour');
+    expect(find.text('RM 40 to go'), findsOneWidget);
+    await rest(tester);
+    await shot(tester, '09-savings');
+    await tap(tester, 'Take money out');
+    await type(tester, 0, '10');
+    await tap(tester, 'Take out');
+    await tap(tester, 'Pour money in');
+    await tap(tester, 'E-wallet');
+    await type(tester, 0, '50');
+    await tap(tester, 'Pour');
+    expect(find.text('You filled the jar'), findsOneWidget);
+    await shot(tester, '10-win');
+    await tap(tester, 'Back');
+    final all = data.book.allWallets;
+    await tap(tester, 'Start a new goal');
+    await tap(tester, 'Move it and finish');
+    expect(find.text('What are you saving for?'), findsOneWidget);
+    expect(data.book.allWallets, all + 10000);
+    await tap(tester, 'Undo');
+    expect(find.text('You reached your goal!'), findsOneWidget);
+    await tap(tester, 'Chat');
+    await shot(tester, '11-history');
+    await tap(tester, 'You lent Farid RM 60');
+    await tap(tester, 'Remove it');
+    expect(data.book.debts.length, 1);
+    await rest(tester);
+  });
+
+  testWidgets('settings: look, backup, restore and erase', (tester) async {
+    await open(tester);
+    budgets();
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await shot(tester, '12-settings');
+    await tap(tester, 'Appearance');
+    await shot(tester, '13-appearance');
+    await tap(tester, 'Dark');
+    await tap(tester, 'Navy and pink');
+    await tap(tester, 'Grid');
+    await tap(tester, 'See my budget');
+    await shot(tester, '14-grid-dark');
+    await tap(tester, find.bySemanticsLabel('Add to Transport'));
+    await type(tester, 0, '20');
+    expect(find.text('RM 20 for Transport, in Transport'), findsOneWidget);
+    await tap(tester, 'Save');
+    expect(data.book.entries.single.budget, 'transport');
+
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Save a backup');
+    expect(find.text('Last saved: Today'), findsOneWidget);
+    final good = files.content!;
+    await tap(tester, 'Erase everything');
+    await tap(tester, 'Erase');
+    await tester.runAsync(() => Future.delayed(Durations.short4));
+    await tester.pumpAndSettle();
+    expect(find.text('Just me'), findsOneWidget);
+    files.content = 'not a backup';
+    await tap(tester, 'Restore a backup');
+    expect(find.text('This file is not a budget backup.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    files.content = good;
+    await tap(tester, 'Restore a backup');
+    await tester.runAsync(() => Future.delayed(Durations.short4));
+    await tester.pumpAndSettle();
+    expect(data.book.entries.single.sen, 2000);
+    await rest(tester);
+  });
+
+  testWidgets('a full budget in every look, on small and large screens', (
+    tester,
+  ) async {
+    await open(tester);
+    budgets();
+    final bank = data.book.wallets.first.id;
+    void spend(int day, String name, String budget, int sen) => data.spend(
+      sen: sen,
+      name: name,
+      budget: budget,
+      wallet: bank,
+      day: '2026-12-${'$day'.padLeft(2, '0')}',
+    );
+    spend(1, 'Rent', 'bills', 110000);
+    spend(3, 'Internet', 'bills', 13900);
+    spend(16, 'Market', 'groceries', 8200);
+    spend(22, 'Toll', 'transport', 1200);
+    spend(23, 'Concert with a very long name indeed', 'fun', 41050);
+    spend(23, 'Petrol', 'transport', 5000);
+    spend(23, 'Lunch', 'eating', 1800);
+    await tester.pumpAndSettle();
+    await shot(tester, '20-chat');
+    data.set('layout', 'grid');
+    await tester.pumpAndSettle();
+    await shot(tester, '21-grid');
+    await tap(tester, 'See how you did');
+    await shot(tester, '22-week');
+    await tap(tester, 'Back');
+    await tap(tester, 'Bills');
+    await shot(tester, '23-bills');
+    await tap(tester, find.byTooltip('Close'));
+    for (final (size, text) in [
+      (const Size(320, 568), 1.0),
+      (const Size(360, 640), 1.6),
+      (const Size(1280, 800), 1.0),
+      (const Size(844, 390), 1.0),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      for (final layout in ['chat', 'grid']) {
+        data.set('layout', layout);
+        await tester.pumpAndSettle();
+        await shot(tester, '30-${size.width.toInt()}-$layout');
+        await tap(tester, layout == 'chat' ? 'Chat' : 'Budgets');
+        for (final t in ['Wallets', 'Owed', 'Savings']) {
+          await tap(tester, t);
+        }
+        await tap(tester, find.bySemanticsLabel('Settings'));
+        await tap(tester, 'Appearance');
+        await tap(tester, layout == 'chat' ? 'Chat' : 'Budgets');
+      }
+    }
+    for (final look in looks.keys) {
+      data.set('colour', look);
+      await tester.pumpAndSettle();
+    }
+    expect(decodeBackup(encodeBackup(data.book.items, data.now)), isNotEmpty);
+  });
+}

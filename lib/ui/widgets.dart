@@ -410,8 +410,8 @@ class SheetFrame extends StatelessWidget {
 }
 
 /// A scrolling page whose last widget sits at the bottom when there's room.
-class Page extends StatelessWidget {
-  const Page({super.key, required this.children, this.bottom});
+class Screen extends StatelessWidget {
+  const Screen({super.key, required this.children, this.bottom});
   final List<Widget> children;
   final Widget? bottom;
   @override

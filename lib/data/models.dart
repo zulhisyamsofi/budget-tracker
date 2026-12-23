@@ -26,7 +26,8 @@ class Wallet extends Item {
   const Wallet(super.id, {required this.name, this.opening = 0});
   final String name;
 
-  /// What was in it when it was added.
+  /// What was in it before any entry. Below zero is allowed, because fixing
+  /// a balance moves this number.
   final int opening;
   @override
   String get table => 'wallet';
@@ -168,16 +169,20 @@ Item itemFromJson(String table, String id, Map<String, Object?> j) {
     _ => throw FormatException('Bad $table $key'),
   };
   if (id.isEmpty) throw const FormatException('Missing id');
-  int money(String key) {
+  int money(String key, {bool signed = false}) {
     final value = get<int>(key);
-    if (value < 0 || value > 99999999999) {
+    if ((value < 0 && !signed) || value.abs() > 99999999999) {
       throw FormatException('Bad $table $key');
     }
     return value;
   }
 
   return switch (table) {
-    'wallet' => Wallet(id, name: get('name'), opening: money('opening')),
+    'wallet' => Wallet(
+      id,
+      name: get('name'),
+      opening: money('opening', signed: true),
+    ),
     'budget' => Budget(id, name: get('name'), monthly: money('monthly')),
     'bill' => Bill(id, name: get('name')),
     'debt' => Debt(id, person: get('person'), owedToMe: get('owedToMe')),
