@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/family/family.dart';
+import '../data/family/vault.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -16,6 +17,7 @@ class WebButton extends StatefulWidget {
     required this.action,
     this.onDone,
     this.quiet = false,
+    this.typed,
   });
   final String text;
 
@@ -23,6 +25,9 @@ class WebButton extends StatefulWidget {
   final Future<void> Function()? action;
   final VoidCallback? onDone;
   final bool quiet;
+
+  /// What is typed so far. An old problem goes away when it changes.
+  final String? typed;
   @override
   State<WebButton> createState() => _WebButtonState();
 }
@@ -31,7 +36,15 @@ class _WebButtonState extends State<WebButton> {
   var _busy = false;
   String? _problem;
 
+  @override
+  void didUpdateWidget(WebButton old) {
+    super.didUpdateWidget(old);
+    if (old.typed != widget.typed) _problem = null;
+  }
+
   Future<void> _run() async {
+    // The keyboard would cover the answer.
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _busy = true;
       _problem = null;
@@ -59,18 +72,7 @@ class _WebButtonState extends State<WebButton> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        if (_problem case final problem?)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              problem,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: p.ink,
-              ),
-            ),
-          ),
+        if (_problem case final problem?) ProblemCard(problem),
         BigButton(
           _busy ? 'One moment' : widget.text,
           colour: widget.quiet ? p.card : p.mine,
@@ -78,6 +80,42 @@ class _WebButtonState extends State<WebButton> {
           onTap: _busy || widget.action == null ? null : _run,
         ),
       ],
+    );
+  }
+}
+
+/// Says what went wrong, hard to miss.
+class ProblemCard extends StatelessWidget {
+  const ProblemCard(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: p.theirs,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          spacing: 12,
+          children: [
+            Icon(Icons.error_outline_rounded, color: p.onTheirs),
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: p.onTheirs,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -289,14 +327,17 @@ class _JoinSheetState extends State<_JoinSheet> with _Typing {
     return SheetFrame(
       title: 'Join your family',
       children: [
-        _CodeField('Invite code', _code),
-        const Quiet('You can paste the whole message you were sent.'),
+        _CodeField('Invite', _code, type: CodeType.invite),
         Field('Your name', _name, hint: 'What they call you'),
         WebButton(
           'Ask to join',
-          action: _name.text.trim().isEmpty || _code.text.trim().isEmpty
-              ? null
-              : () => family.ask(_code.text, _name.text),
+          typed: '${_code.text} ${_name.text}',
+          action: () async {
+            if (_code.text.trim().isEmpty) {
+              throw const FamilyProblem('Please paste your invite first.');
+            }
+            await family.ask(_code.text, _name.text);
+          },
           onDone: () => Navigator.pop(context),
         ),
       ],
@@ -318,7 +359,7 @@ class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
     return SheetFrame(
       title: 'Come back as an owner',
       children: [
-        _CodeField('Recovery code', _code),
+        _CodeField('Recovery code', _code, type: CodeType.recovery),
         const Quiet(
           'Your name and family records come back. Your old phone is taken '
           'out of the family. Your own wallets and records come back only '
@@ -326,9 +367,13 @@ class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
         ),
         WebButton(
           'Come back',
-          action: _code.text.trim().isEmpty
-              ? null
-              : () => family.recover(_code.text),
+          typed: _code.text,
+          action: () async {
+            if (_code.text.trim().isEmpty) {
+              throw const FamilyProblem('Please add your recovery code first.');
+            }
+            await family.recover(_code.text);
+          },
           onDone: () => Navigator.pop(context),
         ),
       ],
@@ -336,14 +381,95 @@ class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
   }
 }
 
-/// Room for a whole pasted message.
-class _CodeField extends StatelessWidget {
-  const _CodeField(this.label, this.controller);
+/// A code to type or paste. The whole message around it works too.
+class _CodeField extends StatefulWidget {
+  const _CodeField(this.label, this.controller, {required this.type});
   final String label;
   final TextEditingController controller;
+  final CodeType type;
   @override
-  Widget build(BuildContext context) =>
-      Field(label, controller, hint: 'ABCD-EFGH-…', code: true);
+  State<_CodeField> createState() => _CodeFieldState();
+}
+
+class _CodeFieldState extends State<_CodeField> {
+  String? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (_problem != null) setState(() => _problem = null);
+  }
+
+  Future<void> _paste() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    String? text;
+    try {
+      // A browser may ask first. Nothing may come before this line, because
+      // Safari only allows it as a direct answer to a tap.
+      text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _problem =
+              'Pasting was not allowed. Tap Paste again and allow it, or '
+              'type the code.',
+        );
+      }
+      return;
+    }
+    final secret = await Code.read(widget.type, text ?? '');
+    final code = secret == null ? null : await Code.write(widget.type, secret);
+    if (!mounted) return;
+    if (code != null) widget.controller.text = code;
+    setState(
+      () => _problem = code != null
+          ? null
+          : (text ?? '').trim().isEmpty
+          ? 'There is nothing to paste. Copy the code first.'
+          : widget.type == CodeType.invite
+          ? 'What you copied is not an invite. Copy the whole message you '
+                'were sent, then tap Paste.'
+          : 'What you copied is not a recovery code. Copy it again, then tap '
+                'Paste.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Field(
+                widget.label,
+                widget.controller,
+                hint: 'ABCD-EFGH-…',
+                code: true,
+              ),
+            ),
+            BigButton('Paste', colour: p.mine, ink: p.onMine, onTap: _paste),
+          ],
+        ),
+        if (_problem case final problem?) ProblemCard(problem),
+      ],
+    );
+  }
 }
 
 /// A code in large letters, with a button to copy [message].
@@ -437,35 +563,69 @@ class _RecoverySheetState extends State<RecoverySheet> {
   }
 }
 
-class _InviteSheet extends StatelessWidget {
-  const _InviteSheet(this.code, {this.name});
-  final String code;
+class _InviteSheet extends StatefulWidget {
+  const _InviteSheet(this.invite, {this.name});
+  final Invite invite;
   final String? name;
   @override
+  State<_InviteSheet> createState() => _InviteSheetState();
+}
+
+class _InviteSheetState extends State<_InviteSheet> {
+  late var _invite = widget.invite;
+  var _another = false;
+
+  @override
   Widget build(BuildContext context) {
-    final p = Scope.of(context).palette;
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final name = widget.name;
+    final expires = _invite.expires.toLocal();
+    final words = MaterialLocalizations.of(context);
+    final time = words.formatTimeOfDay(TimeOfDay.fromDateTime(expires));
+    final day = expires.day == DateTime.now().day ? 'today' : 'tomorrow';
+    final until = '$time $day';
     return SheetFrame(
       title: name == null ? 'Your invite' : 'Invite $name back',
       children: [
         Quiet(
           '${name == null ? 'It works for one person' : 'It is only for $name'}'
-          ', once, within 24 hours. After they use it, you check their number '
+          ', once, until $until. After they use it, you check their number '
           'and let them in.',
           size: 17,
         ),
-        _CodeCard(code),
+        if (_another)
+          const Quiet(
+            'This is a new invite. The one before still works too.',
+            size: 17,
+          ),
+        _CodeCard(_invite.code),
         BigButton(
           'Copy the invite',
           colour: p.mine,
           ink: p.onMine,
           onTap: () => _copy(
             context,
-            'Join our family budget. Open Budget Tracker, choose Family, then '
-                '“I have an invite”, and paste this message.\n\n$code\n\n'
-                'It works once, within 24 hours.',
+            'Join our family budget. Open Budget Tracker, go to the family '
+                'side, choose '
+                '“I have an invite”, and paste this message.\n\n${_invite.code}'
+                '\n\nIt works once, until $time on ${words.formatMediumDate(expires)}.',
             'Copied. Paste it in a message to them.',
           ),
         ),
+        if (name == null)
+          WebButton(
+            'Invite another person',
+            quiet: true,
+            action: () async {
+              final next = await scope.data.family.invite(another: true);
+              if (!mounted) return;
+              setState(() {
+                _invite = next;
+                _another = true;
+              });
+            },
+          ),
       ],
     );
   }
@@ -484,9 +644,9 @@ class PeopleScreen extends StatelessWidget {
         bottom: WebButton(
           'Invite someone',
           action: () async {
-            final code = await family.invite();
+            final invite = await family.invite();
             if (context.mounted) {
-              unawaited(openSheet(context, _InviteSheet(code)));
+              unawaited(openSheet(context, _InviteSheet(invite)));
             }
           },
         ),
@@ -650,10 +810,10 @@ class _MemberSheetState extends State<_MemberSheet> {
         WebButton(
           'Invite back',
           action: () async {
-            final code = await family.invite(back: widget.member);
+            final invite = await family.invite(back: widget.member);
             if (!context.mounted) return;
             Navigator.pop(context);
-            unawaited(openSheet(context, _InviteSheet(code, name: name)));
+            unawaited(openSheet(context, _InviteSheet(invite, name: name)));
           },
         ),
         Quiet(

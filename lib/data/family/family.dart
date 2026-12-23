@@ -48,6 +48,13 @@ class FamilyProblem implements Exception {
 
 const familySize = 6;
 
+/// A code that lets one person ask to join, until [expires].
+class Invite {
+  const Invite(this.code, this.expires);
+  final String code;
+  final DateTime expires;
+}
+
 /// The shared side of the app. Everything is kept on this device and works
 /// offline. [sync] exchanges locked changes with the online service.
 class Family extends ChangeNotifier {
@@ -624,12 +631,17 @@ class Family extends ChangeNotifier {
   });
 
   /// A code for one person, for one day. [back] is the member it brings back.
-  Future<String> invite({String? back}) => _try(() async {
+  /// The last one is given again while nobody has used it, unless [another]
+  /// is asked for.
+  Future<Invite> invite({String? back, bool another = false}) => _try(() async {
     if (back != null && !owner) {
       throw const FamilyProblem('Only an owner can invite someone back.');
     }
     if (back == null && places.length >= familySize) {
       throw const FamilyProblem('A family can have up to $familySize people.');
+    }
+    if (!another) {
+      if (await _openInvite(back) case final open?) return open;
     }
     final secret = Vault.random(16);
     final id = await _pathOf(secret, 'invite');
@@ -644,8 +656,33 @@ class Family extends ChangeNotifier {
         }, about: '$_fid $id'),
       }),
     ]);
-    return Code.write(CodeType.invite, secret);
+    _link['invites'] = {
+      ...?_link['invites'] as Map<String, Object?>?,
+      back ?? '': {
+        'secret': base64Encode(secret),
+        'expires': expires.toIso8601String(),
+      },
+    };
+    await _save();
+    return Invite(await Code.write(CodeType.invite, secret), expires);
   });
+
+  /// The invite this device made last, if it still works.
+  Future<Invite?> _openInvite(String? back) async {
+    final all = _link['invites'] as Map<String, Object?>?;
+    final last = all?[back ?? ''] as Map<String, Object?>?;
+    if (last == null) return null;
+    final expires = DateTime.parse(last['expires']! as String);
+    if (!expires.isAfter(DateTime.now())) return null;
+    final secret = base64Decode(last['secret']! as String);
+    final id = await _pathOf(secret, 'invite');
+    final (door, request) = await (
+      _service.get('doors/$id'),
+      _service.get('$_at/requests/$id'),
+    ).wait;
+    if (door == null || request != null) return null;
+    return Invite(await Code.write(CodeType.invite, secret), expires);
+  }
 
   /// Asks to join. Then [waiting] is true until an owner answers.
   Future<void> ask(String code, String name) => _try(() async {
@@ -654,7 +691,8 @@ class Family extends ChangeNotifier {
     final secret = await Code.read(CodeType.invite, code);
     if (secret == null) {
       throw const FamilyProblem(
-        'That is not an invite code. Check each letter.',
+        'This is not a valid invite. Copy the whole message you were sent, '
+        'then paste it again.',
       );
     }
     final uid = await _service.signIn();

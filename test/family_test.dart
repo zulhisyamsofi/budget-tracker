@@ -81,7 +81,7 @@ void main() {
 
   Future<Phone> join(Phone owner, String name, {String? back}) async {
     final p = await phone();
-    await p.family.ask(await owner.family.invite(back: back), name);
+    await p.family.ask((await owner.family.invite(back: back)).code, name);
     await owner.family.sync(people: true);
     final asking = owner.family.asking.single;
     expect(asking.name, name);
@@ -176,7 +176,7 @@ void main() {
 
   test('an invite works once, and only an owner lets people in', () async {
     final a = await start(), b = await join(a, 'Aina');
-    final code = await b.family.invite();
+    final code = (await b.family.invite()).code;
     final c = await phone(), d = await phone();
     await c.family.ask('Join me! ${code.toLowerCase()} see you', 'Dan');
     await expectLater(d.family.ask(code, 'Eve'), problem('already used'));
@@ -227,6 +227,31 @@ void main() {
     );
   });
 
+  test('an unused invite is shown again', () async {
+    final a = await start();
+    final first = await a.family.invite();
+    final again = await phone(a.store);
+    expect((await again.family.invite()).code, first.code);
+    expect((await again.family.invite()).expires, first.expires);
+    final second = await again.family.invite(another: true);
+    expect(second.code, isNot(first.code));
+    expect((await again.family.invite()).code, second.code);
+    final other = await again.family.invite(back: again.family.me);
+    expect(other.code, isNot(second.code));
+
+    // Both still work, and a used one is not given again.
+    await (await phone()).family.ask(first.code, 'Aina');
+    await (await phone()).family.ask(second.code, 'Dan');
+    final third = await again.family.invite();
+    expect([first.code, second.code], isNot(contains(third.code)));
+    await again.family.sync(people: true);
+    expect(again.family.asking.map((w) => w.name), {'Aina', 'Dan'});
+    for (final who in again.family.asking) {
+      await again.family.approve(who);
+    }
+    expect((await again.family.invite()).code, third.code);
+  });
+
   test('a lost phone: invited back with the same name and history', () async {
     final a = await start(), b = await join(a, 'Aina');
     final aina = b.family.me!;
@@ -253,7 +278,10 @@ void main() {
     final again = await phone();
     final wrong = code.replaceRange(0, 1, code[0] == '2' ? '3' : '2');
     await expectLater(again.family.recover(wrong), problem('not a recovery'));
-    await expectLater(again.family.ask(code, 'X'), problem('not an invite'));
+    await expectLater(
+      again.family.ask(code, 'X'),
+      problem('not a valid invite'),
+    );
     await again.family.recover(code);
     expect(again.family.owner, isTrue);
     expect(again.family.me, a.family.me);
@@ -283,7 +311,7 @@ void main() {
     final a = await start(), b = await join(a, 'Aina');
     await expectLater(a.family.rename(' aina '), problem('already a'));
     final c = await phone();
-    await c.family.ask(await a.family.invite(), 'AINA');
+    await c.family.ask((await a.family.invite()).code, 'AINA');
     await a.family.sync(people: true);
     await expectLater(
       a.family.approve(a.family.asking.single),

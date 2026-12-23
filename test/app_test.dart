@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/family.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
 import 'package:budget_tracker/ui/palette.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -469,5 +471,48 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(decodeBackup(encodeBackup(data.book.items, data.now)), isNotEmpty);
+  });
+
+  testWidgets('a wrong invite is explained, and a right one can be pasted', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => switch (call.method) {
+        'Clipboard.getData' when copied == 'no' => throw PlatformException(
+          code: 'no',
+        ),
+        'Clipboard.getData' => {'text': copied},
+        _ => null,
+      },
+    );
+    await open(tester);
+    data.set('space', 'family');
+    await tester.pumpAndSettle();
+    await tap(tester, 'I have an invite');
+    await tap(tester, 'Ask to join');
+    expect(find.text('Please paste your invite first.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'ABCD-1234');
+    await tap(tester, 'Ask to join');
+    expect(find.text('Please add your name.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Aina');
+    await tap(tester, 'Ask to join');
+    expect(find.textContaining('not a valid invite'), findsOneWidget);
+    await shot(tester, '60-wrong-invite');
+
+    copied = 'hello';
+    await tap(tester, 'Paste');
+    expect(find.textContaining('What you copied is not'), findsOneWidget);
+    copied = 'no';
+    await tap(tester, 'Paste');
+    expect(find.textContaining('Pasting was not allowed'), findsOneWidget);
+    final code = await Code.write(CodeType.invite, List.filled(16, 7));
+    copied = 'Join us!\n\n$code\n\nIt works once.';
+    await tap(tester, 'Paste');
+    expect(find.text(code), findsOneWidget);
+    expect(find.byType(ProblemCard), findsNothing);
+    await shot(tester, '61-pasted');
   });
 }
