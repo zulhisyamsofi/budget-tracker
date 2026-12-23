@@ -10,11 +10,11 @@ class ServiceConfig {
   });
   final String project, apiKey, firestore, identity, token;
 
-  /// False until the Firebase project's details are filled in below.
+  /// False without a Firebase project, which switches sharing off.
   bool get ready => project.isNotEmpty && apiKey.isNotEmpty;
 }
 
 const serviceConfig = ServiceConfig(
-  project: String.fromEnvironment('FIREBASE_PROJECT'),
-  apiKey: String.fromEnvironment('FIREBASE_KEY'),
+  project: 'budget-tracaker-495ca',
+  apiKey: 'AIzaSyBKjL-ecOfk2f0zcyAH96ZQSx2W-MjZ79A',
 );
