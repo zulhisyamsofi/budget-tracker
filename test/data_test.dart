@@ -27,6 +27,16 @@ void main() {
   });
   String bank() => c.book.wallets[0].id;
 
+  test('what the budgets still need leaves out money already spent', () {
+    c.saveBudgets({'groceries': 50000, 'fun': 10000});
+    c.spend(sen: 20000, name: 'Market', budget: 'groceries', wallet: bank());
+    c.spend(sen: 15000, name: 'Concert', budget: 'fun', wallet: bank());
+    // Fun is over by 50. That does not make groceries need less.
+    expect(c.book.toSpend(c.month), 30000);
+    expect(c.book.toSpend(c.month, amounts: {'fun': 18000}), 33000);
+    expect(c.book.toSpend('2027-01'), 60000);
+  });
+
   group('reading a message', () {
     final budgets = [
       for (final MapEntry(:key, :value) in starterBudgets.entries)

@@ -132,6 +132,16 @@ class Book {
   int leftTotal(String month) =>
       planned.fold(0, (sum, b) => sum + left(b, month));
 
+  /// What the budgets still need in [month]. [amounts] stands in for monthly
+  /// amounts not saved yet. Money already spent has left the wallets, so a
+  /// budget that went over needs nothing more.
+  int toSpend(String month, {Map<String, int> amounts = const {}}) =>
+      budgets.fold(
+        0,
+        (sum, b) =>
+            sum + max(0, (amounts[b.id] ?? b.monthly) - spent(b.id, month)),
+      );
+
   bool billPaid(Bill bill, String month) =>
       spends(month).any((e) => e.bill == bill.id);
 

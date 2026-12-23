@@ -404,46 +404,84 @@ Future<void> openSheet(BuildContext context, Widget child) {
 }
 
 class SheetFrame extends StatelessWidget {
-  const SheetFrame({super.key, required this.title, required this.children});
+  const SheetFrame({
+    super.key,
+    required this.title,
+    required this.children,
+    this.pinned,
+  });
   final String title;
+
+  /// Stays in view under the title while the rest scrolls, if there is room.
+  final Widget? pinned;
   final List<Widget> children;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(title, style: big(28).copyWith(color: p.ink)),
+            ),
+            IconButton(
+              tooltip: 'Close',
+              onPressed: () => Navigator.pop(context),
+              icon: Icon(Icons.close_rounded, color: p.ink),
+            ),
+          ],
+        ),
+        ?pinned,
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Material(
         color: p.back,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            16,
-            18,
-            20 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Row(
-                children: [
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(title, style: big(28).copyWith(color: p.ink)),
+        child: LayoutBuilder(
+          builder: (context, room) {
+            final pin =
+                pinned != null &&
+                room.maxHeight >= MediaQuery.textScalerOf(context).scale(420);
+            // Both places are always there. The keyboard can change which one
+            // is used, and the field being typed in must not be rebuilt.
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: pin
+                      ? const EdgeInsets.fromLTRB(18, 16, 18, 8)
+                      : EdgeInsets.zero,
+                  child: pin ? top : null,
+                ),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      pin ? 0 : 16,
+                      18,
+                      20 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 14,
+                      children: [
+                        SizedBox(child: pin ? null : top),
+                        ...children,
+                      ],
+                    ),
                   ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close_rounded, color: p.ink),
-                  ),
-                ],
-              ),
-              ...children,
-            ],
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
