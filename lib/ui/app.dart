@@ -101,7 +101,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     listenable: Listenable.merge([widget.data, _notice]),
     builder: (context, _) {
       final data = widget.data;
-      final settings = data.book.settings;
+      final settings = data.settings;
       final dark = switch (settings['mode']) {
         'light' => false,
         'dark' => true,
@@ -330,7 +330,7 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final grid = scope.data.book.settings['layout'] == 'grid';
+    final grid = scope.data.settings['layout'] == 'grid';
     final family = scope.data.family;
     final shared = scope.data.shared;
     // Until there is a family, that side is one page.
