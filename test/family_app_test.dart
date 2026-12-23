@@ -210,6 +210,28 @@ void main() {
     await tester.runAsync(() => partner.family.sync());
     expect(partner.family.book.entries, hasLength(3));
 
+    // The partner adds a category while my budgets are open.
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tester.runAsync(() async {
+      partner.addBudget('Pets', sen: 20000);
+      await partner.family.saved;
+      await partner.family.sync();
+    });
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(data.family.book.budgets.last.name, 'Pets');
+    expect(data.personal.budgets, hasLength(6));
+    await tap(tester, 'Pets');
+    await tester.runAsync(() async {
+      partner.removeBudget(partner.family.book.budgets.last);
+      await partner.family.saved;
+      await partner.family.sync();
+    });
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(data.family.book.budgets, hasLength(6));
+    await tap(tester, find.byTooltip('Close'));
+
     // Personal keeps its own budget. The wallet shows what family cost.
     await tap(tester, 'Personal');
     expect(find.text('Market'), findsNothing);

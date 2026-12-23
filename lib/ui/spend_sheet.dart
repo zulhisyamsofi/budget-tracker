@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/spend_parser.dart';
+import 'budget_sheets.dart';
 import 'scope.dart';
 import 'widgets.dart';
+
+/// Stands for the chip that adds a budget.
+const _newBudget = '';
 
 /// Adds a spend from a message, or changes one that was sent.
 class SpendSheet extends StatefulWidget {
@@ -141,9 +145,16 @@ class _SpendSheetState extends State<SpendSheet> {
         Labelled(
           'Budget',
           Chips(
-            {for (final b in book.budgets) b.id: b.name},
+            {for (final b in book.budgets) b.id: b.name, _newBudget: '+ New'},
             budget?.id,
-            (id) => setState(() => _picked = id),
+            (id) => id == _newBudget
+                ? openSheet(
+                    context,
+                    NewBudgetSheet(
+                      onAdded: (id) => setState(() => _picked = id),
+                    ),
+                  )
+                : setState(() => _picked = id),
           ),
         ),
         if (book.bills.isNotEmpty &&

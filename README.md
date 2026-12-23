@@ -17,6 +17,7 @@ budgets answer.
 ## What it does
 
 - **Budgets** for each month, with what is left and how much that is a day.
+  Add your own categories next to the usual six.
 - **Wallets** for your bank accounts and cash.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records.

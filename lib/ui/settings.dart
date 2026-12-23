@@ -71,6 +71,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => openSheet(context, BudgetSheet(b)),
             ),
           ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: LinkButton(
+              'Add a category',
+              onTap: () => openSheet(context, const NewBudgetSheet()),
+            ),
+          ),
+        ),
         const _Heading('Backup'),
         Quiet(
           'Your ${data.family.inside ? 'own ' : ''}records are only on this '

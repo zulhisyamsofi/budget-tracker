@@ -210,4 +210,21 @@ const rowColours = <String, Color>{
   'fun': Color(0xFFFFAFC6),
   'health': Color(0xFF8CD9B0),
 };
+
+/// For budgets people add themselves, in turn.
+const ownRowColours = [
+  Color(0xFFC9B6FF),
+  Color(0xFFCFE56E),
+  Color(0xFF7FDFDD),
+  Color(0xFFE6C3A0),
+];
+
+/// The colour of [id] among all the budget [ids], in the order shown.
+Color rowColour(String id, Iterable<String> ids) {
+  final own = ids.where((i) => !rowColours.containsKey(i)).toList();
+  return rowColours[id] ??
+      ownRowColours[own.indexOf(id).clamp(0, own.length) %
+          ownRowColours.length];
+}
+
 const rowInk = Color(0xFF1D2030);

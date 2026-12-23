@@ -321,6 +321,24 @@ class Controller extends ChangeNotifier {
         put: [Budget(budget.id, name: name.trim(), monthly: sen)],
       );
 
+  /// Adds a budget of the person's own, after the usual ones.
+  ({String id, Undo undo}) addBudget(String name, {int sen = 0}) {
+    final budget = Budget(newId(), name: name.trim(), monthly: sen);
+    return (id: budget.id, undo: _change(put: [budget]));
+  }
+
+  bool budgetNameTaken(String name) {
+    final like = name.trim().toLowerCase();
+    return book.budgets.any((b) => b.name.trim().toLowerCase() == like);
+  }
+
+  /// The usual budgets stay, and so does any that a record points at.
+  bool canRemoveBudget(Budget budget) =>
+      !starterBudgets.containsKey(budget.id) &&
+      !book.entries.any((e) => e.budget == budget.id);
+
+  Undo removeBudget(Budget budget) => _change(remove: [budget]);
+
   Undo saveBudgets(Map<String, int> amounts) => _change(
     put: [
       for (final b in book.budgets)

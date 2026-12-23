@@ -145,6 +145,30 @@ void main() {
     expect(c.book.spent('bills', c.month), 17600);
   });
 
+  test('own categories: add, spend, back up, remove', () {
+    expect(c.budgetNameTaken(' groceries '), isTrue);
+    expect(c.budgetNameTaken('Pets'), isFalse);
+    final (:id, undo: _) = c.addBudget(' Pets ', sen: 20000);
+    expect(c.book.budgets, hasLength(7));
+    expect(c.book.budgets.last.name, 'Pets');
+    expect(c.canRemoveBudget(c.book.budgets.first), isFalse);
+    expect(c.canRemoveBudget(c.book.budget(id)!), isTrue);
+    expect(parseSpend('pets 20', budgets: c.book.budgets).budget, id);
+
+    c.spend(sen: 3000, name: 'Cat food', budget: id, wallet: bank());
+    expect(c.book.left(c.book.budget(id)!, c.month), 17000);
+    // A record still points at it, and a backup needs both.
+    expect(c.canRemoveBudget(c.book.budget(id)!), isFalse);
+    final back = Book(decodeBackup(encodeBackup(c.personal.items, c.now)));
+    expect(back.budget(back.entries.single.budget)!.name, 'Pets');
+
+    c.removeEntry(c.book.entries.single);
+    final undo = c.removeBudget(c.book.budget(id)!);
+    expect(c.book.budget(id), isNull);
+    undo();
+    expect(c.book.budget(id)!.monthly, 20000);
+  });
+
   test('debts change wallets but never spending', () {
     c.addDebt(person: 'Farid', sen: 12000, owedToMe: true, wallet: bank());
     c.addDebt(person: 'Dan', sen: 4500, owedToMe: false, wallet: bank());

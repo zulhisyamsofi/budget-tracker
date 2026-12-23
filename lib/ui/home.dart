@@ -130,111 +130,118 @@ class _Chat extends StatelessWidget {
         ],
       ),
     );
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.bottomLeft,
-                  child: Text(head.number, style: big(46)),
+    return LayoutBuilder(
+      builder: (context, screen) => Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.bottomLeft,
+                    child: Text(head.number, style: big(46)),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Quiet('${head.over}\n${head.under}', align: TextAlign.end),
-            ],
+                const SizedBox(width: 12),
+                Quiet('${head.over}\n${head.under}', align: TextAlign.end),
+              ],
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: top,
-        ),
-        Expanded(
-          child: ListView.builder(
-            reverse: true,
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            itemCount: entries.length + 1,
-            itemBuilder: (context, i) {
-              if (i == 0) {
+          // Many budgets scroll here, so the messages always have room.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: screen.maxHeight * 0.4),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: top,
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              reverse: true,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+              itemCount: entries.length + 1,
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (entries.isEmpty)
+                        const _Bubble(
+                          mine: false,
+                          title: 'Tell me what you spend',
+                          text: 'Write it like a message, such as “Lunch 18”.',
+                        ),
+                      if (book.planned.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: _SetBudgets(),
+                        ),
+                      if (win != null)
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text('You kept to your plan last week. '),
+                            LinkButton(
+                              'See how you did',
+                              onTap: () => showWeek(context, win),
+                            ),
+                          ],
+                        ),
+                    ],
+                  );
+                }
+                final entry = entries[i - 1];
+                final first =
+                    i == entries.length || entries[i].day != entry.day;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (entries.isEmpty)
-                      const _Bubble(
-                        mine: false,
-                        title: 'Tell me what you spend',
-                        text: 'Write it like a message, such as “Lunch 18”.',
+                    if (first)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Quiet(
+                          dayName(entry.day, today),
+                          align: TextAlign.center,
+                        ),
                       ),
-                    if (book.planned.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 8),
-                        child: _SetBudgets(),
-                      ),
-                    if (win != null)
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          const Text('You kept to your plan last week. '),
-                          LinkButton(
-                            'See how you did',
-                            onTap: () => showWeek(context, win),
-                          ),
-                        ],
-                      ),
+                    _EntryView(entry, latest: i == 1),
                   ],
                 );
-              }
-              final entry = entries[i - 1];
-              final first = i == entries.length || entries[i].day != entry.day;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (first)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Quiet(
-                        dayName(entry.day, today),
-                        align: TextAlign.center,
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Tap(
+              onTap: () => openSheet(context, const SpendSheet()),
+              colour: p.card,
+              radius: 31,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 8, 8),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'What did you spend?',
+                        style: TextStyle(fontSize: 18),
                       ),
                     ),
-                  _EntryView(entry, latest: i == 1),
-                ],
-              );
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-          child: Tap(
-            onTap: () => openSheet(context, const SpendSheet()),
-            colour: p.card,
-            radius: 31,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 8, 8),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'What did you spend?',
-                      style: TextStyle(fontSize: 18),
+                    CircleAvatar(
+                      radius: 23,
+                      backgroundColor: p.mine,
+                      foregroundColor: p.onMine,
+                      child: const Icon(Icons.add_rounded, size: 28),
                     ),
-                  ),
-                  CircleAvatar(
-                    radius: 23,
-                    backgroundColor: p.mine,
-                    foregroundColor: p.onMine,
-                    child: const Icon(Icons.add_rounded, size: 28),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -537,7 +544,7 @@ class _GridRow extends StatelessWidget {
     final p = scope.palette;
     final book = scope.data.book;
     final month = scope.data.month;
-    final colour = rowColours[budget.id] ?? rowColours['bills']!;
+    final colour = rowColour(budget.id, book.budgets.map((b) => b.id));
     final text = leftText(book, budget, month);
     final paid = text == 'Paid';
     final full = paid

@@ -289,6 +289,70 @@ void main() {
     await rest(tester);
   });
 
+  testWidgets('add your own categories', (tester) async {
+    await open(tester);
+    budgets();
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Add a category');
+    await type(tester, 0, 'groceries');
+    expect(find.text('You already have groceries.'), findsOneWidget);
+    await tap(tester, 'Add category');
+    expect(data.book.budgets, hasLength(6));
+    await type(tester, 0, 'Pets');
+    await type(tester, 1, '200');
+    await shot(tester, '60-new-category');
+    await tap(tester, 'Add category');
+    expect(data.book.budgets.last.monthly, 20000);
+    await rest(tester);
+    await shot(tester, '61-settings');
+    await tap(tester, 'Chat');
+
+    // Straight from a spend: it is picked, and the typed text stays.
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Flowers 40');
+    await tap(tester, '+ New');
+    await type(
+      tester,
+      tester.widgetList(find.byType(TextField)).length - 2,
+      'Gifts',
+    );
+    await tap(tester, 'Add category');
+    expect(find.text('RM 40 for Flowers, in Gifts'), findsOneWidget);
+    await shot(tester, '62-spend');
+    await tap(tester, 'Send');
+    await rest(tester);
+    expect(find.text('RM 40 so far this month.'), findsOneWidget);
+    await shot(tester, '63-chat');
+
+    await tap(tester, 'RM 40 so far this month.');
+    expect(find.text('Remove this category'), findsNothing);
+    await shot(tester, '64-used');
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Pets');
+    await tap(tester, 'Remove this category');
+    expect(find.text('Pets'), findsNothing);
+    await tap(tester, 'Undo');
+    expect(find.text('Pets'), findsOneWidget);
+
+    for (var i = 1; i <= 12; i++) {
+      data.addBudget('Extra $i');
+    }
+    for (final (size, text) in [
+      (const Size(390, 844), 1.0),
+      (const Size(320, 568), 1.0),
+      (const Size(360, 640), 1.6),
+      (const Size(844, 390), 1.0),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      for (final layout in ['chat', 'grid']) {
+        data.set('layout', layout);
+        await tester.pumpAndSettle();
+        await shot(tester, '65-${size.width.toInt()}-$layout');
+      }
+    }
+  });
+
   testWidgets('several savings jars', (tester) async {
     await open(tester);
     await tap(tester, 'Savings');

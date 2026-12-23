@@ -42,7 +42,8 @@ class _BudgetSheetState extends State<BudgetSheet> {
     final scope = Scope.of(context);
     final book = scope.data.book;
     final p = scope.palette;
-    final b = book.budget(widget.budget.id)!;
+    // It may have just been removed, here or by someone in the family.
+    final b = book.budget(widget.budget.id) ?? widget.budget;
     final month = scope.data.month;
     final latest = book
         .spends(month)
@@ -60,7 +61,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
           children: [
             Expanded(
               child: Total(
-                left < 0 ? 'Over' : 'Left',
+                left < 0 && b.monthly > 0 ? 'Over' : 'Left',
                 b.monthly == 0 ? 'Not set' : rm(left.abs()),
               ),
             ),
@@ -136,6 +137,85 @@ class _BudgetSheetState extends State<BudgetSheet> {
                   scope.notice.show('Budget saved', undo);
                 },
         ),
+        if (scope.data.canRemoveBudget(b))
+          Center(
+            child: LinkButton(
+              'Remove this category',
+              onTap: () {
+                final undo = scope.data.removeBudget(b);
+                Navigator.pop(context);
+                scope.notice.show('Category removed', undo);
+              },
+            ),
+          )
+        else if (!starterBudgets.containsKey(b.id))
+          const Quiet('It can be removed once nothing is recorded in it.'),
+      ],
+    );
+  }
+}
+
+/// Adds a budget of the person's own. [onAdded] gets its id.
+class NewBudgetSheet extends StatefulWidget {
+  const NewBudgetSheet({super.key, this.onAdded});
+  final ValueChanged<String>? onAdded;
+  @override
+  State<NewBudgetSheet> createState() => _NewBudgetSheetState();
+}
+
+class _NewBudgetSheetState extends State<NewBudgetSheet> {
+  final _name = TextEditingController();
+  final _amount = TextEditingController();
+  var _saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_changed);
+    _amount.addListener(_changed);
+  }
+
+  void _changed() => setState(() {});
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final data = scope.data;
+    final name = _name.text.trim();
+    final taken = !_saved && data.budgetNameTaken(name);
+    final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
+    return SheetFrame(
+      title: 'New category',
+      children: [
+        Field('Name', _name, hint: 'Pets', autofocus: true),
+        if (taken) Quiet('You already have $name.', size: 17),
+        Field('Each month (RM)', _amount, hint: '0', money: true),
+        const Quiet('You can leave the amount empty and set it later.'),
+        BigButton(
+          'Add category',
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: name.isEmpty || taken || sen == null
+              ? null
+              : () {
+                  _saved = true;
+                  final added = data.addBudget(name, sen: sen);
+                  Navigator.pop(context);
+                  if (widget.onAdded case final tell?) {
+                    tell(added.id);
+                  } else {
+                    scope.notice.show('$name added', added.undo);
+                  }
+                },
+        ),
       ],
     );
   }
@@ -181,12 +261,16 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
   void initState() {
     super.initState();
     final Book book = context.getInheritedWidgetOfExactType<Scope>()!.data.book;
-    for (final b in book.budgets) {
-      _fields[b.id] = TextEditingController(
-        text: b.monthly == 0 ? '' : amount(b.monthly),
-      )..addListener(() => setState(() {}));
-    }
+    book.budgets.forEach(_field);
   }
+
+  /// Someone in the family may add a budget while this is open.
+  TextEditingController _field(Budget b) => _fields.putIfAbsent(
+    b.id,
+    () =>
+        TextEditingController(text: b.monthly == 0 ? '' : amount(b.monthly))
+          ..addListener(() => setState(() {})),
+  );
 
   @override
   void dispose() {
@@ -201,8 +285,11 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
     final scope = Scope.of(context);
     final p = scope.palette;
     final amounts = {
-      for (final MapEntry(:key, :value) in _fields.entries)
-        key: value.text.trim().isEmpty ? 0 : parseSen(value.text),
+      for (final b in scope.data.book.budgets)
+        b.id: switch (_field(b).text.trim()) {
+          '' => 0,
+          final text => parseSen(text),
+        },
     };
     final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
     return SheetFrame(
@@ -210,7 +297,7 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
       children: [
         const Quiet('How much for each, every month? You can skip any.'),
         for (final b in scope.data.book.budgets)
-          Field('${b.name} (RM)', _fields[b.id]!, hint: '0', money: true),
+          Field('${b.name} (RM)', _field(b), hint: '0', money: true),
         Total('Each month', rm(total)),
         BigButton(
           'Save budgets',
