@@ -64,12 +64,34 @@ void main() {
     m = readMessage('bank fee 5', c.book, c.wallets);
     expect((m.name, m.wallet), ('Bank fee', null));
     m = readMessage('cash 20', c.book, c.wallets);
-    expect((m.name, m.wallet), ('Cash', null));
+    expect((m.name, m.wallet), ('', c.wallets.last.id));
+    c.say('Snack');
+    c.say('5 cash');
+    expect(c.book.entries.single.wallet, c.wallets.last.id);
+    expect(c.book.entries.single.label, 'Snack');
+    c.removeEntry(c.book.entries.single);
 
     final undo = c.say('dinner 30 yesterday');
     expect(c.book.entries.single.day, '2026-12-22');
     undo!();
     expect(c.book.entries, isEmpty);
+  });
+
+  test('the family never gets the wallet', () {
+    c.saveWallet('Maybank Savings');
+    final bank = c.wallets.firstWhere((w) => w.name == 'Maybank Savings').id;
+    for (final (text, name, wallet) in [
+      ('lunch 18 cash', 'Lunch', c.wallets[1].id),
+      ('cash lunch 18', 'Lunch', c.wallets[1].id),
+      ('Lunch 18 Maybank', 'Lunch', bank),
+      ('lunch maybank savings 18', 'Lunch', bank),
+      ('lunch 18 paid with my Maybank yesterday', 'Lunch', bank),
+      ('Lunch 18 CIMB', 'Lunch', null),
+      ('18 from maybank', '', bank),
+    ]) {
+      final m = readMessage(text, c.book, c.wallets, private: true);
+      expect((m.sen, m.name, m.wallet), (1800, name, wallet), reason: text);
+    }
   });
 
   test('two spends in one message', () {

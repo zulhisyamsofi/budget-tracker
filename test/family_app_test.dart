@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -205,6 +206,38 @@ void main() {
     expect(data.personal.balance(data.wallets.single.id), 98000);
     await tap(tester, 'Undo');
     expect(data.personal.balance(data.wallets.single.id), 98200);
+
+    // The wallet stays here, however it is said.
+    final before = data.book.entries.length;
+    for (final text in [
+      'Dinner 30 Maybank',
+      'Maybank tea 4',
+      'Flowers 9 CIMB',
+    ]) {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      await tap(tester, find.bySemanticsLabel('Send'));
+    }
+    await tap(tester, 'Fun');
+    await tap(tester, find.bySemanticsLabel('Add with details'));
+    await type(tester, 0, 'Supper maybank 6');
+    await tap(tester, 'Send');
+    expect(data.book.entries, hasLength(before + 4));
+    expect(find.text('From Maybank'), findsWidgets);
+    await settle(tester);
+    await tester.runAsync(() => partner.family.sync());
+    final sent = partner.family.book;
+    expect(sent.entries, hasLength(before + 4));
+    for (final item in sent.items) {
+      expect(
+        jsonEncode(item.toJson()).toLowerCase(),
+        isNot(anyOf(contains('maybank'), contains('cimb'))),
+      );
+    }
+    for (final e in data.book.entries.reversed.take(4).toList()) {
+      data.removeEntry(e);
+    }
+    await settle(tester);
 
     // Offline, then back.
     mine.cut = true;

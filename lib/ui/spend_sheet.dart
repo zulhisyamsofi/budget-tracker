@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/spend_parser.dart';
@@ -59,9 +60,13 @@ class _SpendSheetState extends State<SpendSheet> {
   }
 
   ParsedSpend _read() {
-    final book = context.getInheritedWidgetOfExactType<Scope>()!.data.book;
+    final data = context.getInheritedWidgetOfExactType<Scope>()!.data;
+    final book = data.book;
     return parseSpend(
-      _text.text,
+      // The family must not see which wallet paid.
+      data.shared
+          ? takeWallet(_text.text, data.wallets, private: true).text
+          : _text.text,
       bills: book.bills,
       budgets: book.budgets,
       history: book.entries,

@@ -71,8 +71,85 @@ final _cancel = RegExp(
   caseSensitive: false,
 );
 
+/// Banks and e-wallets that people name, also when their wallet in the app is
+/// just called "Bank".
+const _banks = [
+  ...['maybank', 'mae', 'cimb', 'rhb', 'bsn', 'ambank', 'public bank'],
+  ...['hong leong', 'bank islam', 'bank rakyat', 'affin', 'alliance bank'],
+  ...['uob', 'ocbc', 'hsbc', 'gxbank', 'tng', "touch 'n go", 'touch n go'],
+  ...['grabpay', 'boost', 'shopeepay'],
+];
+
+/// Takes the wallet out of a message, such as the "cash" in "Lunch 18 cash".
+///
+/// A name counts at the end, after a word such as "from", or as the whole
+/// message. The family sees the message but must not see the wallet, so when
+/// [private] a wallet's name goes wherever it is, and so do known banks.
+({String text, String? wallet}) takeWallet(
+  String text,
+  Iterable<Wallet> wallets, {
+  bool private = false,
+}) {
+  const by = r'(?:(?:paid|using|with|from|by|via)\s+)+(?:my\s+)?';
+  const money = r'(?:rm\s*)?[\d.,]*';
+  String? without(String name, {bool anywhere = false}) {
+    final n = RegExp.escape(name.trim());
+    if (n.isEmpty) return null;
+    for (final said in [
+      '(?<=^|\\s)$by$n(?=\\s|\$)',
+      '(?<=^|\\s)$n(?=\\s*$money\$)',
+      if (anywhere) '(?<=^|\\s)$n(?=\\s|\$)',
+    ]) {
+      final found = RegExp(said, caseSensitive: false);
+      if (found.hasMatch(text)) {
+        return text
+            .replaceAll(found, ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+      }
+    }
+    return null;
+  }
+
+  String? wallet;
+  final all = wallets.toList()
+    ..sort((a, b) => b.name.length.compareTo(a.name.length));
+  for (final w in all) {
+    if (without(w.name, anywhere: private) case final rest?) {
+      text = rest;
+      wallet ??= w.id;
+      if (!private) return (text: text, wallet: wallet);
+    }
+  }
+  // "maybank" is enough for the wallet "Maybank Savings".
+  final short = <String, List<Wallet>>{};
+  for (final w in all) {
+    final first = w.name.trim().toLowerCase().split(' ').first;
+    if (first.length > 3) (short[first] ??= []).add(w);
+  }
+  for (final MapEntry(:key, :value) in short.entries) {
+    if (without(key) case final rest?) {
+      text = rest;
+      if (value.length == 1) wallet ??= value.single.id;
+    }
+  }
+  if (private) {
+    for (final bank in _banks) {
+      text = without(bank) ?? text;
+    }
+  }
+  return (text: text, wallet: wallet);
+}
+
 /// Reads a message such as "I spent RM 18 on lunch yesterday, from Cash".
-Message readMessage(String text, Book book, Iterable<Wallet> wallets) {
+///
+/// [private] is for the family space, see [takeWallet].
+Message readMessage(
+  String text,
+  Book book,
+  Iterable<Wallet> wallets, {
+  bool private = false,
+}) {
   var rest = text
       .replaceAllMapped(_moneyWord, (m) => 'RM${m[1]}')
       .replaceAll(RegExp(r'[.!?,;]+(?=\s|$)'), '');
@@ -96,22 +173,9 @@ Message readMessage(String text, Book book, Iterable<Wallet> wallets) {
     return words.join(' ');
   }
 
-  // A wallet's name counts at the end, or after a word such as "from".
-  String? wallet;
-  for (final w in wallets) {
-    final name = RegExp.escape(w.name.trim());
-    final said = RegExp(
-      '\\s(?:(?:paid|using|with|from|by|via)\\s+(?:my\\s+)?$name(?=\\s|\$)'
-      '|$name(?=\\s*(?:rm\\s*)?[\\d.,]*\$))',
-      caseSensitive: false,
-    );
-    final without = rest.replaceFirst(said, '');
-    if (without != rest && strip(parse(without).name).isNotEmpty) {
-      wallet = w.id;
-      rest = without;
-      break;
-    }
-  }
+  final paid = takeWallet(rest, wallets, private: private);
+  final wallet = paid.wallet;
+  rest = paid.text;
 
   final first = parse(rest);
   final sen = first.sen == 0 ? null : first.sen;
@@ -163,14 +227,17 @@ extension Chat on Controller {
   /// Spends whose category was asked for, so the talk still reads the same.
   Set<String> get asked => (settings['asked'] ?? '').split(',').toSet();
 
-  Message readWaiting(Waiting w) => readMessage(w.text, book, wallets);
+  Message read(String text) =>
+      readMessage(text, book, wallets, private: shared);
+
+  Message readWaiting(Waiting w) => read(w.text);
 
   /// Hears a message. Returns how to undo what it saved on another day, where
   /// the reply is out of sight.
   Undo? say(String text) {
     final all = waiting;
     final last = all.lastOrNull;
-    final read = readMessage(text, book, wallets);
+    final read = this.read(text);
     if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
       if (_cancel.hasMatch(text.trim())) {
@@ -181,8 +248,8 @@ extension Chat on Controller {
         case Missing.amount:
           // Anything but an amount is a new message, and that one was no spend.
           dropWaiting(all.length - 1);
-          if (read.sen case final sen? when read.name.isEmpty) {
-            return _hear('${last.text} RM${amount(sen)}', last.day);
+          if (read.sen != null && read.name.isEmpty) {
+            return _hear('${last.text} $text', last.day);
           }
         case Missing.name || Missing.bill when read.sen == null:
           dropWaiting(all.length - 1);
@@ -204,7 +271,7 @@ extension Chat on Controller {
     final several =
         parts.length > 1 &&
         parts.every((part) {
-          final m = readMessage(part, book, wallets);
+          final m = this.read(part);
           return m.sen != null && m.name.isNotEmpty;
         });
     final undos = [
@@ -220,7 +287,7 @@ extension Chat on Controller {
   }
 
   Undo? _hear(String text, String day) {
-    final read = readMessage(text, book, wallets);
+    final read = this.read(text);
     if (read.missing != null) {
       _wait([...waiting, Waiting(text, day)]);
       return null;
