@@ -5,7 +5,7 @@ A simple budget app. Write what you spend, such as `Lunch 18`, and your budgets 
 - Android: install the `.apk` by hand.
 - iPhone: open the web version in Safari, then Share, Add to Home Screen.
 
-Records stay on the device. Settings has a backup file to save and restore.
+Your own records stay on the device. Family records are shared, encrypted. Settings has a backup file to save and restore.
 
 ## Working on it
 
@@ -23,8 +23,23 @@ flutter test
 - `lib/data/`: money rules, storage and backup. Amounts are whole sen, and every balance is
   worked out from the list of entries, never stored.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
+- `lib/data/family/`: family sharing. Records are encrypted on the phone, then kept in Firebase.
+  Each phone signs in anonymously. There are no accounts.
 - `web/sqlite3.wasm` belongs to the `sqlite3` package version in `pubspec.lock`. Update both together.
 - `tool/icons.py` draws the app icons.
+
+### Family sharing
+
+`firebase/firestore.rules` decides who may read and write. After a change, paste it into the Firebase
+console (Firestore Database, Rules, Publish). The project's web `apiKey` and `projectId` go in
+`lib/data/family/config.dart`. They are public by design. Never add a service account key.
+
+The family tests need the Firebase emulators and Java, and are skipped without them:
+
+```sh
+cd firebase
+npx firebase-tools@15.40.0 emulators:exec --project demo-budget "cd .. && flutter test"
+```
 
 ## Releasing
 

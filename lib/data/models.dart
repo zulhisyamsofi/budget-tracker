@@ -114,6 +114,8 @@ enum Kind {
 
   /// Effect on the wallet.
   final int sign;
+
+  bool get ofFamily => this == toFamily || this == fromFamily;
 }
 
 /// One movement of money. Balances are always worked out from these.
@@ -240,3 +242,15 @@ Item itemFromJson(
     _ => throw FormatException('Unknown $table'),
   };
 }
+
+/// Id of the budget that holds named bills.
+const billsBudget = 'bills';
+
+const starterBudgets = {
+  'groceries': 'Groceries',
+  'eating': 'Eating out',
+  'transport': 'Transport',
+  billsBudget: 'Bills',
+  'fun': 'Fun',
+  'health': 'Health',
+};

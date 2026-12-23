@@ -13,6 +13,7 @@ class StartScreen extends StatefulWidget {
 
 class _StartScreenState extends State<StartScreen> {
   var _wallets = false;
+  var _family = false;
   final _bank = TextEditingController(text: 'Bank');
   final _inBank = TextEditingController();
   final _inCash = TextEditingController();
@@ -40,6 +41,7 @@ class _StartScreenState extends State<StartScreen> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
+    final open = scope.data.family.available;
     if (_wallets) {
       final bank = _sen(_inBank), cash = _sen(_inCash);
       final ok = bank != null && cash != null && _bank.text.trim().isNotEmpty;
@@ -50,17 +52,23 @@ class _StartScreenState extends State<StartScreen> {
           ink: p.onMine,
           onTap: !ok
               ? null
-              : () => scope.data.setUp([
-                  (name: _bank.text.trim(), sen: bank),
-                  (name: 'Cash', sen: cash),
-                ]),
+              : () {
+                  scope.data.setUp([
+                    (name: _bank.text.trim(), sen: bank),
+                    (name: 'Cash', sen: cash),
+                  ]);
+                  if (_family) scope.data.set('space', 'family');
+                },
         ),
         children: [
           Text('What do you have now?', style: big(36)),
           const SizedBox(height: 10),
-          const Quiet(
-            'A rough amount is fine. You can change it or add more wallets '
-            'later.',
+          Quiet(
+            _family
+                ? 'First your own wallets. Your family never sees them. A '
+                      'rough amount is fine.'
+                : 'A rough amount is fine. You can change it or add more '
+                      'wallets later.',
             size: 17,
           ),
           const SizedBox(height: 24),
@@ -99,14 +107,19 @@ class _StartScreenState extends State<StartScreen> {
             child: Padding(
               padding: const EdgeInsets.only(left: 44),
               child: Opacity(
-                opacity: 0.55,
+                opacity: open ? 1 : 0.55,
                 child: _card(
                   'Me and my family',
-                  'Coming in a later update. You will be able to switch and '
-                      'keep your records.',
+                  open
+                      ? 'Share a budget. Your own wallets stay private.'
+                      : 'Coming in a later update. You will be able to switch '
+                            'and keep your records.',
                   p.mine,
                   p.onMine,
                   left: false,
+                  onTap: open
+                      ? () => setState(() => _wallets = _family = true)
+                      : null,
                 ),
               ),
             ),

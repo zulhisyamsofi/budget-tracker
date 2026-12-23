@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/controller.dart';
+import '../data/family/family.dart';
+import '../data/family/service.dart';
 import 'backup_files.dart';
+import 'family.dart';
 import 'home.dart';
 import 'owed.dart';
 import 'palette.dart';
@@ -27,16 +32,42 @@ class BudgetApp extends StatefulWidget {
 
 class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   final _notice = Notice();
+  Timer? _timer;
+  var _ticks = 0;
+  var _away = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.data.family.addListener(_watch);
+    _watch();
+    unawaited(widget.data.family.sync(people: true));
+  }
+
+  /// Looks for family changes while the app is open, less often when the
+  /// family isn't on screen.
+  void _watch() {
+    final family = widget.data.family;
+    final needed =
+        !_away && family.available && (family.inside || family.waiting);
+    if (!needed) {
+      _timer?.cancel();
+      _timer = null;
+    } else {
+      _timer ??= Timer.periodic(const Duration(seconds: 15), (_) {
+        if (widget.data.familySpace || _ticks++ % 4 == 0) {
+          unawaited(family.sync());
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    widget.data.family.removeListener(_watch);
+    _timer?.cancel();
     _notice.dispose();
     super.dispose();
   }
@@ -47,7 +78,12 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   /// The day may have changed while the app was in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) setState(() {});
+    final back = state == AppLifecycleState.resumed;
+    if (back) setState(() {});
+    if (back && _away) unawaited(widget.data.family.sync(people: true));
+    _away =
+        state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
+    _watch();
   }
 
   @override
@@ -115,7 +151,62 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   );
 }
 
-enum Tabs { home, wallets, owed, savings, settings }
+enum Tabs { home, wallets, owed, savings, people, settings }
+
+/// Why the family side may be behind, in words. Null when it is up to date.
+String? _status(Family family) => switch (family.trouble) {
+  null => null,
+  Trouble.busy =>
+    'Sharing is paused until tomorrow. Everything you add is kept.',
+  _ when family.unsent => 'Not sent yet. It goes when you are online.',
+  Trouble.offline => 'Offline. You may not see the latest.',
+  _ => 'Sharing is not working right now.',
+};
+
+class _SpaceSwitch extends StatelessWidget {
+  const _SpaceSwitch({required this.family, required this.onPick});
+  final bool family;
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          for (final (key, name, on) in [
+            ('mine', 'Personal', !family),
+            ('family', 'Family', family),
+          ])
+            Expanded(
+              child: Tap(
+                onTap: () => onPick(key),
+                selected: on,
+                colour: on ? p.mine : null,
+                ink: on ? p.onMine : p.ink,
+                radius: 20,
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  child: Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 class Shell extends StatefulWidget {
   const Shell({super.key});
@@ -128,6 +219,14 @@ class _ShellState extends State<Shell> {
 
   /// The savings jar picked from the list, by id.
   String? _jar;
+
+  void _space(String space) {
+    final data = Scope.of(context).data;
+    if (data.settings['space'] == space) return;
+    data.set('space', space);
+    _go(Tabs.home);
+    unawaited(data.family.sync());
+  }
 
   void _go(Tabs tab) {
     Scope.of(context).notice.clear();
@@ -142,9 +241,18 @@ class _ShellState extends State<Shell> {
     final scope = Scope.of(context);
     final p = scope.palette;
     final grid = scope.data.book.settings['layout'] == 'grid';
+    final family = scope.data.family;
+    final shared = scope.data.shared;
+    // Until there is a family, that side is one page.
+    final intro = scope.data.familySpace && !shared;
+    final showTab =
+        shared && (_tab == Tabs.wallets || _tab == Tabs.owed) ||
+            !shared && _tab == Tabs.people
+        ? Tabs.home
+        : _tab;
     final notice = scope.data.problem ?? scope.notice.text;
     Widget tab(Tabs tab, Widget child, {String? label}) {
-      final on = tab == _tab;
+      final on = tab == showTab;
       return Tap(
         onTap: () => _go(tab),
         selected: on,
@@ -162,7 +270,7 @@ class _ShellState extends State<Shell> {
     }
 
     return PopScope(
-      canPop: _tab == Tabs.home,
+      canPop: showTab == Tabs.home,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
         final jars = scope.data.book.openJars;
@@ -171,52 +279,78 @@ class _ShellState extends State<Shell> {
       },
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-            child: Row(
-              children: [
-                for (final (t, name) in [
-                  (Tabs.home, grid ? 'Budgets' : 'Chat'),
-                  (Tabs.wallets, 'Wallets'),
-                  (Tabs.owed, 'Owed'),
-                  (Tabs.savings, 'Savings'),
-                ])
-                  Expanded(
-                    child: tab(
-                      t,
-                      FittedBox(
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+          if (scope.data.familySpace || family.inside || family.waiting)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+              child: _SpaceSwitch(
+                family: scope.data.familySpace,
+                onPick: _space,
+              ),
+            ),
+          if (!intro)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
+              child: Row(
+                children: [
+                  for (final (t, name) in [
+                    (Tabs.home, grid ? 'Budgets' : 'Chat'),
+                    if (!shared) (Tabs.wallets, 'Wallets'),
+                    if (!shared) (Tabs.owed, 'Owed'),
+                    (Tabs.savings, 'Savings'),
+                    if (shared)
+                      (
+                        Tabs.people,
+                        family.asking.isEmpty
+                            ? 'People'
+                            : 'People (${family.asking.length})',
+                      ),
+                  ])
+                    Expanded(
+                      child: tab(
+                        t,
+                        FittedBox(
+                          child: Text(
+                            name,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
                     ),
+                  SizedBox(
+                    width: 44,
+                    child: tab(
+                      Tabs.settings,
+                      const Icon(Icons.tune_rounded),
+                      label: 'Settings',
+                    ),
                   ),
-                SizedBox(
-                  width: 44,
-                  child: tab(
-                    Tabs.settings,
-                    const Icon(Icons.tune_rounded),
-                    label: 'Settings',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: switch (_tab) {
-              Tabs.home => const HomeScreen(),
-              Tabs.wallets => const WalletsScreen(),
-              Tabs.owed => const OwedScreen(),
-              Tabs.savings => SavingsScreen(
-                open: _jar,
-                onOpen: (id) => setState(() => _jar = id),
+                ],
               ),
-              Tabs.settings => SettingsScreen(onDone: () => _go(Tabs.home)),
-            },
+            ),
+          if (shared && _status(family) != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+              child: Quiet(_status(family)!, align: TextAlign.center),
+            ),
+          Expanded(
+            child: intro
+                ? const FamilyIntro()
+                : switch (showTab) {
+                    Tabs.home => const HomeScreen(),
+                    Tabs.wallets => const WalletsScreen(),
+                    Tabs.owed => const OwedScreen(),
+                    Tabs.savings => SavingsScreen(
+                      open: _jar,
+                      onOpen: (id) => setState(() => _jar = id),
+                    ),
+                    Tabs.people => const PeopleScreen(),
+                    Tabs.settings => SettingsScreen(
+                      onDone: () => _go(Tabs.home),
+                    ),
+                  },
           ),
           if (notice != null)
             Semantics(
@@ -236,10 +370,7 @@ class _ShellState extends State<Shell> {
                     ),
                     if (scope.data.problem != null)
                       TextButton(
-                        onPressed: () {
-                          scope.data.problem = null;
-                          scope.notice.show('Please check your last change.');
-                        },
+                        onPressed: scope.data.dismissProblem,
                         child: Text('OK', style: TextStyle(color: p.back)),
                       )
                     else if (scope.notice.undo case final undo?)

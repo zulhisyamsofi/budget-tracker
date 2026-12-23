@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- For family sharing. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Budget Tracker"
         android:allowBackup="false"

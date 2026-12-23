@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
-import '../data/spend_parser.dart';
 import 'home.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -77,7 +76,10 @@ class _BudgetSheetState extends State<BudgetSheet> {
                 for (final e in latest)
                   RowCard(
                     e.label,
-                    sub: dayName(e.day, scope.data.now),
+                    sub: [
+                      dayName(e.day, scope.data.now),
+                      if (scope.data.shared) scope.data.family.nameOf(e.by),
+                    ].join(', '),
                     value: amount(e.sen),
                   ),
               ],
@@ -238,27 +240,41 @@ class EntrySheet extends StatelessWidget {
     final scope = Scope.of(context);
     final p = scope.palette;
     final book = scope.data.book;
+    final data = scope.data;
     final wholeDebt = entry.kind == Kind.lend || entry.kind == Kind.borrow;
     return SheetFrame(
       title: describe(book, entry),
       children: [
         Quiet(
-          '${dayName(entry.day, scope.data.now)}, '
-          '${book.wallet(entry.wallet)?.name ?? ''}',
+          [
+            dayName(entry.day, scope.data.now),
+            if (data.shared)
+              'by ${data.family.nameOf(entry.by)}'
+            else
+              ?book.wallet(entry.wallet)?.name,
+          ].join(', '),
           size: 17,
         ),
         if (wholeDebt)
           const Quiet('Removing it also removes any payments on this debt.'),
-        BigButton(
-          'Remove it',
-          colour: p.mine,
-          ink: p.onMine,
-          onTap: () {
-            final undo = scope.data.removeEntry(entry);
-            Navigator.pop(context);
-            scope.notice.show('Removed', undo);
-          },
-        ),
+        if (data.canChange(entry))
+          BigButton(
+            'Remove it',
+            colour: p.mine,
+            ink: p.onMine,
+            onTap: () {
+              final undo = data.removeEntry(entry);
+              Navigator.pop(context);
+              scope.notice.show('Removed', undo);
+            },
+          )
+        else
+          Quiet(
+            data.shared
+                ? 'Only ${data.family.nameOf(entry.by)} can change this.'
+                : 'Open the Family side to change this.',
+            size: 17,
+          ),
       ],
     );
   }

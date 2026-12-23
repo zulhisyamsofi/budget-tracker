@@ -26,7 +26,7 @@ class _SpendSheetState extends State<SpendSheet> {
   /// The budget tapped by hand. It holds until the name changes.
   late String? _picked = widget.edit?.budget;
   late String _name = _read().name;
-  late String? _wallet = widget.edit?.wallet;
+  String? _wallet;
   late String? _day = widget.edit?.day;
 
   @override
@@ -70,10 +70,17 @@ class _SpendSheetState extends State<SpendSheet> {
     if (name.isEmpty && budget != null && budget.id != billsBudget) {
       name = budget.name;
     }
+    final edit = widget.edit;
+    // Null for an old family record that never touched this phone's wallets.
+    final paidFrom = edit == null
+        ? null
+        : data.shared
+        ? data.walletSide(edit)?.wallet
+        : edit.wallet;
     final wallet =
-        book.wallet(_wallet) ??
-        book.wallet(book.settings['wallet']) ??
-        book.wallets.first;
+        data.personal.wallet(_wallet ?? paidFrom) ??
+        data.personal.wallet(data.settings['wallet']) ??
+        data.wallets.first;
     final day = _day ?? data.today;
     final ready = sen > 0 && budget != null && name.isNotEmpty;
     final hint = sen == 0
@@ -96,7 +103,7 @@ class _SpendSheetState extends State<SpendSheet> {
         day: day,
         edit: widget.edit,
       );
-      if (book.settings['wallet'] != wallet.id) data.set('wallet', wallet.id);
+      if (data.settings['wallet'] != wallet.id) data.set('wallet', wallet.id);
       Navigator.pop(context);
       scope.notice.show(
         widget.edit == null ? '${rm(sen)} added' : 'Changed',
@@ -162,14 +169,15 @@ class _SpendSheetState extends State<SpendSheet> {
               },
             ),
           ),
-        Labelled(
-          'Paid from',
-          Chips(
-            {for (final w in book.wallets) w.id: w.name},
-            wallet.id,
-            (id) => setState(() => _wallet = id),
+        if (edit == null || paidFrom != null)
+          Labelled(
+            'Paid from',
+            Chips(
+              {for (final w in data.wallets) w.id: w.name},
+              wallet.id,
+              (id) => setState(() => _wallet = id),
+            ),
           ),
-        ),
         Labelled(
           'When',
           Chips(
@@ -198,7 +206,7 @@ class _SpendSheetState extends State<SpendSheet> {
         BigButton(
           widget.edit != null
               ? 'Save'
-              : book.settings['layout'] == 'grid'
+              : data.settings['layout'] == 'grid'
               ? 'Save'
               : 'Send',
           onTap: ready ? send : null,

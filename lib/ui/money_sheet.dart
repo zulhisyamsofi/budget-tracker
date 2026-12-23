@@ -48,14 +48,17 @@ class _MoneySheetState extends State<MoneySheet> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final book = scope.data.book;
-    final wallet = _wallet ?? book.wallets.first.id;
+    final data = scope.data;
+    final wallet = _wallet ?? data.wallets.first.id;
     final sen = parseSen(_amount.text) ?? 0;
     final max = widget.max;
     final problem = max != null && sen > max
         ? 'That is more than ${rm(max)}.'
-        : widget.fromWallet && sen > book.balance(wallet)
-        ? 'There is only ${rm(book.balance(wallet))} in this wallet.'
+        : widget.fromWallet && sen > data.personal.balance(wallet)
+        ? data.hidden
+              ? 'That is more than this wallet has.'
+              : 'There is only ${rm(data.personal.balance(wallet))} in this '
+                    'wallet.'
         : null;
     void save() {
       if (sen == 0 || problem != null) return;
@@ -79,7 +82,7 @@ class _MoneySheetState extends State<MoneySheet> {
         Labelled(
           widget.walletLabel,
           Chips(
-            {for (final w in book.wallets) w.id: w.name},
+            {for (final w in data.wallets) w.id: w.name},
             wallet,
             (id) => setState(() => _wallet = id),
           ),

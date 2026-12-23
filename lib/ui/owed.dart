@@ -163,8 +163,7 @@ class _DebtSheetState extends State<DebtSheet> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final book = scope.data.book;
-    final wallet = _wallet ?? book.wallets.first.id;
+    final wallet = _wallet ?? scope.data.wallets.first.id;
     final sen = parseSen(_amount.text) ?? 0;
     return SheetFrame(
       title: 'Add a debt',
@@ -179,7 +178,7 @@ class _DebtSheetState extends State<DebtSheet> {
         Labelled(
           _toMe ? 'You lent it from' : 'You put it in',
           Chips(
-            {for (final w in book.wallets) w.id: w.name},
+            {for (final w in scope.data.wallets) w.id: w.name},
             wallet,
             (id) => setState(() => _wallet = id),
           ),

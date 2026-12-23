@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
-import '../data/spend_parser.dart';
 import 'budget_sheets.dart';
 import 'palette.dart';
 import 'scope.dart';
@@ -15,7 +14,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
   Widget build(BuildContext context) =>
-      Scope.of(context).data.book.settings['layout'] == 'grid'
+      Scope.of(context).data.settings['layout'] == 'grid'
       ? const _Grid()
       : const _Chat();
 }
@@ -243,12 +242,16 @@ class _Chat extends StatelessWidget {
 class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.mine,
+    this.other = false,
     required this.title,
     this.text,
     this.value,
     this.onTap,
   });
   final bool mine;
+
+  /// Written by another member of the family.
+  final bool other;
   final String title;
   final String? text, value;
   final VoidCallback? onTap;
@@ -262,8 +265,16 @@ class _Bubble extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 310),
         child: Tap(
           onTap: onTap,
-          colour: mine ? p.mine : p.theirs,
-          ink: mine ? p.onMine : p.onTheirs,
+          colour: mine
+              ? p.mine
+              : other
+              ? p.card
+              : p.theirs,
+          ink: mine
+              ? p.onMine
+              : other
+              ? p.ink
+              : p.onTheirs,
           corners: BorderRadius.only(
             topLeft: round,
             topRight: round,
@@ -281,12 +292,15 @@ class _Bubble extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: mine ? 18 : 14,
+                        fontSize: mine || other ? 18 : 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     if (text != null)
-                      Text(text!, style: TextStyle(fontSize: mine ? 14 : 17)),
+                      Text(
+                        text!,
+                        style: TextStyle(fontSize: mine || other ? 14 : 17),
+                      ),
                   ],
                 ),
               ),
@@ -313,15 +327,26 @@ class _EntryView extends StatelessWidget {
     final book = scope.data.book;
     void open() => openSheet(
       context,
-      entry.kind == Kind.spend ? SpendSheet(edit: entry) : EntrySheet(entry),
+      entry.kind == Kind.spend && scope.data.canChange(entry)
+          ? SpendSheet(edit: entry)
+          : EntrySheet(entry),
     );
+    // In the family space, the member who added it when that isn't me.
+    final other = scope.data.shared && !scope.data.canChange(entry)
+        ? scope.data.family.nameOf(entry.by)
+        : null;
     if (entry.kind != Kind.spend && entry.kind != Kind.income) {
       return Center(
         child: Tap(
           onTap: open,
           radius: 16,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Quiet(describe(book, entry), align: TextAlign.center),
+          child: Quiet(
+            other == null
+                ? describe(book, entry)
+                : '$other: ${describe(book, entry)}',
+            align: TextAlign.center,
+          ),
         ),
       );
     }
@@ -333,11 +358,12 @@ class _EntryView extends StatelessWidget {
         spacing: 8,
         children: [
           _Bubble(
-            mine: true,
+            mine: other == null,
+            other: other != null,
             title: entry.kind == Kind.income ? 'Money in' : entry.label,
             text: entry.kind == Kind.income
                 ? book.wallet(entry.wallet)?.name
-                : budget?.name,
+                : [?other, ?budget?.name].join(', '),
             value:
                 '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
             onTap: open,

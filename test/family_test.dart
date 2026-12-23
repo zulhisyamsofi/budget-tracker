@@ -1,6 +1,3 @@
-@Tags(['service'])
-library;
-
 import 'dart:io';
 
 import 'package:budget_tracker/data/family/config.dart';
@@ -69,6 +66,11 @@ Matcher problem(String text) => throwsA(
 );
 
 void main() {
+  // Set by the Firebase tool when it runs a command.
+  if (Platform.environment['FIRESTORE_EMULATOR_HOST'] == null) {
+    test('sharing', () {}, skip: 'Needs the Firebase emulators, see README.md');
+    return;
+  }
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   Future<Phone> phone([Store? store]) async {
@@ -100,10 +102,8 @@ void main() {
     return p;
   }
 
-  int left(Phone p) => p.family.book.left(
-    p.family.book.budget('groceries')!,
-    '2026-12',
-  );
+  int left(Phone p) =>
+      p.family.book.left(p.family.book.budget('groceries')!, '2026-12');
 
   test('two phones share, and the service sees only locked text', () async {
     final a = await start(), b = await join(a, 'Aina');
@@ -122,7 +122,14 @@ void main() {
     expect(a.family.nameOf(e.by), 'Aina');
 
     final all = [...a.line.sent, ...b.line.sent].join();
-    for (final word in ['Rice', 'snack', 'Aina', 'Hisyam', 'Groceries', '8000']) {
+    for (final word in [
+      'Rice',
+      'snack',
+      'Aina',
+      'Hisyam',
+      'Groceries',
+      '8000',
+    ]) {
       expect(all, isNot(contains(word)));
     }
 

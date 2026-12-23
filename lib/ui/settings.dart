@@ -31,7 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     final data = Scope.of(context).data;
-    final s = data.book.settings;
+    final s = data.settings;
     final last = s['backup'];
     return Screen(
       children: [
@@ -47,7 +47,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.chevron_right_rounded,
           onTap: () => setState(() => _appearance = true),
         ),
-        const _Heading('Monthly budgets'),
+        if (data.family.available && !data.familySpace) ...[
+          const SizedBox(height: 8),
+          RowCard(
+            data.family.inside ? 'Family budget' : 'Share with your family',
+            sub: data.family.inside
+                ? 'Open the family side'
+                : 'One budget for all of you',
+            icon: Icons.chevron_right_rounded,
+            onTap: () {
+              data.set('space', 'family');
+              widget.onDone();
+            },
+          ),
+        ],
+        _Heading(data.shared ? 'Family budgets each month' : 'Monthly budgets'),
         for (final b in data.book.budgets)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -58,10 +72,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         const _Heading('Backup'),
-        const Quiet(
-          'Your records are only on this device. A browser can clear them, so '
-          'save a backup now and then. The file is not locked, so keep it '
-          'somewhere private.',
+        Quiet(
+          'Your ${data.family.inside ? 'own ' : ''}records are only on this '
+          'device. A browser can clear them, so save a backup now and then. '
+          'The file is not locked, so keep it somewhere private.'
+          '${data.family.inside ? ' Family records are not in the file. They '
+                    'come back when you rejoin.' : ''}',
         ),
         const SizedBox(height: 12),
         RowCard(
@@ -88,7 +104,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: 'Erase everything?',
               text:
                   'All wallets, spending, debts and savings on this device '
-                  'will be gone. This cannot be undone.',
+                  'will be gone. This cannot be undone.'
+                  '${data.family.inside ? ' To come back to your family, you '
+                            'will need ${data.family.owner ? 'your recovery '
+                                      'code or another owner' : 'an owner'}.' : ''}',
               button: 'Erase',
               onYes: () async {
                 await data.eraseAll();
@@ -107,7 +126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final saved = await scope.files.write(
         'budget-backup-${data.today}.json',
-        encodeBackup(data.book.items, data.now),
+        encodeBackup(data.personal.items, data.now),
       );
       if (!saved) return;
       data.set('backup', data.today);
@@ -232,7 +251,7 @@ class Appearance extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final s = scope.data.book.settings;
+    final s = scope.data.settings;
     final grid = s['layout'] == 'grid';
     final colour = looks.containsKey(s['colour']) ? s['colour'] : defaultLook;
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/book.dart';
 import 'package:budget_tracker/data/controller.dart';
@@ -257,10 +259,14 @@ void main() {
     await again.load();
     expect(encodeBackup(again.book.items, now), file);
 
+    // Files saved by 0.1 and 0.2.
+    final old = file.replaceFirst('"version": 2', '"version": 1');
+    expect(encodeBackup(decodeBackup(old), now), file);
+
     expect(() => decodeBackup('hello'), throwsFormatException);
     expect(() => decodeBackup('{"app":"other"}'), throwsFormatException);
     expect(
-      () => decodeBackup(file.replaceFirst('"version": 1', '"version": 9')),
+      () => decodeBackup(file.replaceFirst('"version": 2', '"version": 9')),
       throwsFormatException,
     );
     expect(
@@ -269,5 +275,35 @@ void main() {
     );
     final broken = file.replaceFirst(bank(), 'missing');
     expect(() => decodeBackup(broken), throwsFormatException);
+  });
+
+  test('an update keeps what version 0.1 saved', () async {
+    final old = NativeDatabase.memory(
+      setup: (db) => db
+        ..execute(
+          'CREATE TABLE items (kind TEXT NOT NULL, id TEXT NOT NULL, '
+          'json TEXT NOT NULL, UNIQUE (kind, id))',
+        )
+        ..execute('INSERT INTO items VALUES (?, ?, ?)', [
+          for (final item in c.book.items.take(1)) ...[
+            item.table,
+            item.id,
+            jsonEncode(item.toJson()),
+          ],
+        ])
+        ..execute('PRAGMA user_version = 1'),
+    );
+    final updated = Controller(Store(old), clock: () => now);
+    await updated.load();
+    expect(updated.wallets.single.id, c.wallets.first.id);
+    expect(updated.family.inside, isFalse);
+    updated.spend(
+      sen: 100,
+      name: 'Kopi',
+      budget: 'eating',
+      wallet: updated.wallets.single.id,
+    );
+    await updated.saved;
+    expect(updated.problem, isNull);
   });
 }

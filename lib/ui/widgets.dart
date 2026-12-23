@@ -297,11 +297,15 @@ class Field extends StatelessWidget {
     this.hint,
     this.money = false,
     this.autofocus = false,
+    this.code = false,
     this.onDone,
   });
   final String label;
   final String? hint;
   final TextEditingController controller;
+
+  /// An invite or recovery code, or the whole message around it.
+  final bool code;
   final bool money, autofocus;
   final VoidCallback? onDone;
   @override
@@ -315,11 +319,17 @@ class Field extends StatelessWidget {
         child: TextField(
           controller: controller,
           autofocus: autofocus,
-          maxLength: 60,
+          maxLength: code ? 1000 : 60,
+          maxLines: code ? 3 : 1,
+          minLines: 1,
+          autocorrect: !code,
+          enableSuggestions: !code,
           keyboardType: money
               ? const TextInputType.numberWithOptions(decimal: true)
               : TextInputType.text,
-          textCapitalization: TextCapitalization.sentences,
+          textCapitalization: code
+              ? TextCapitalization.characters
+              : TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => onDone?.call(),
           style: style.copyWith(color: p.ink),

@@ -1,9 +1,6 @@
 import 'models.dart';
 import 'money.dart';
 
-/// Id of the budget that holds named bills.
-const billsBudget = 'bills';
-
 class ParsedSpend {
   const ParsedSpend({this.sen, this.name = '', this.budget, this.bill});
   final int? sen;

@@ -118,6 +118,17 @@ class Family extends ChangeNotifier {
       for (final row in _rows.values)
         if (!row.gone) row.item,
     ]);
+    // Rows arrive in any order, and every phone should show the same one.
+    final usual = starterBudgets.keys.toList();
+    int place(Budget b) {
+      final i = usual.indexOf(b.id);
+      return i < 0 ? usual.length : i;
+    }
+
+    book.budgets.sort((a, b) {
+      final order = place(a).compareTo(place(b));
+      return order != 0 ? order : a.id.compareTo(b.id);
+    });
     notifyListeners();
   }
 

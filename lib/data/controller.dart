@@ -1,30 +1,55 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 
 import 'book.dart';
+import 'family/config.dart';
+import 'family/family.dart';
+import 'family/service.dart';
 import 'models.dart';
-import 'spend_parser.dart';
 import 'store.dart';
 
 typedef Undo = void Function();
 
-const starterBudgets = {
-  'groceries': 'Groceries',
-  'eating': 'Eating out',
-  'transport': 'Transport',
-  billsBudget: 'Bills',
-  'fun': 'Fun',
-  'health': 'Health',
-};
-
-/// Changes the [Book] and saves each change.
+/// Changes a [Book] and saves each change. There are two: the person's own,
+/// and the family's. Screens show one at a time.
 class Controller extends ChangeNotifier {
-  Controller(this._store, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  Controller(
+    this._store, {
+    DateTime Function()? clock,
+    ServiceConfig config = serviceConfig,
+    http.Client? client,
+  }) : _clock = clock ?? DateTime.now {
+    family = Family(
+      _store,
+      Service(
+        config,
+        client: client,
+        onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
+      ),
+    )..addListener(_familyChanged);
+  }
 
   final Store _store;
   final DateTime Function() _clock;
   Future<void> _saving = Future.value();
-  Book book = Book(const []);
+
+  /// The person's own records. Wallets and settings are only here.
+  Book personal = Book(const []);
+  late final Family family;
+
+  /// The family space was chosen. Before joining, it shows how to start.
+  bool get familySpace => settings['space'] == 'family' && family.available;
+  bool get shared => familySpace && family.inside;
+
+  /// The records of the space on screen.
+  Book get book => shared ? family.book : personal;
+  List<Wallet> get wallets => personal.wallets;
+  Map<String, String> get settings => personal.settings;
+
+  /// Amounts in wallets are covered on screen.
+  bool get hidden => settings['hide'] == '1';
 
   /// Set when a save failed. The screen shows it until it is read.
   String? problem;
@@ -32,19 +57,81 @@ class Controller extends ChangeNotifier {
   DateTime get now => _clock();
   String get today => dayKey(now);
   String get month => Book.monthOf(now);
-  bool get ready => book.settings['ready'] == '1' && book.wallets.isNotEmpty;
+  bool get ready => settings['ready'] == '1' && wallets.isNotEmpty;
 
   /// Completes once everything so far is saved.
   Future<void> get saved => _saving;
 
   Future<void> load() async {
-    book = Book(await _store.load());
+    personal = Book(await _store.load());
+    await family.load();
     notifyListeners();
   }
 
+  void _familyChanged() {
+    if (family.news case final news?) {
+      problem = news;
+      family.news = null;
+    }
+    notifyListeners();
+  }
+
+  void dismissProblem() {
+    problem = null;
+    notifyListeners();
+  }
+
+  /// Changes the space on screen. [side] is what a family change does to the
+  /// person's own wallets.
+  Undo _change({
+    List<Item> put = const [],
+    List<Item> remove = const [],
+    List<Item> side = const [],
+    List<Item> removeSide = const [],
+  }) {
+    if (!shared) return _commit(put: put, remove: remove);
+    final before = [
+      for (final i in [...put, ...remove]) ?family.find(i),
+    ];
+    final added = [
+      for (final i in put)
+        if (family.find(i) == null) i,
+    ];
+    _changeFamily(put, remove);
+    final undoSide = _commit(put: side, remove: removeSide);
+    return () {
+      if (!family.inside) return;
+      _changeFamily(before, added);
+      undoSide();
+    };
+  }
+
+  void _changeFamily(List<Item> put, List<Item> remove) {
+    unawaited(
+      family
+          .change(put: put, remove: remove)
+          .then(
+            (_) => family.sync(),
+            onError: (Object _) {
+              problem = 'That could not be saved. Check your free space.';
+              notifyListeners();
+            },
+          ),
+    );
+  }
+
+  /// What a family record did to my wallet, if it was paid from this phone.
+  Entry? walletSide(Entry entry) => personal.entries
+      .where((e) => e.id == entry.id && e.kind.ofFamily)
+      .firstOrNull;
+
+  /// A family record can be changed only by the member who added it.
+  bool canChange(Entry entry) =>
+      shared ? entry.by == family.me : !entry.kind.ofFamily;
+
   Undo _commit({List<Item> put = const [], List<Item> remove = const []}) {
     String key(Item i) => '${i.table} ${i.id}';
-    final all = {for (final i in book.items) key(i): i};
+    final all = {for (final i in personal.items) key(i): i};
     final before = [
       for (final i in [...put, ...remove]) ?all[key(i)],
     ];
@@ -58,7 +145,7 @@ class Controller extends ChangeNotifier {
     for (final i in put) {
       all[key(i)] = i;
     }
-    book = Book(all.values);
+    personal = Book(all.values);
     _save(() => _store.write(put: put, remove: remove));
     notifyListeners();
     return () => _commit(put: before, remove: added);
@@ -70,7 +157,7 @@ class Controller extends ChangeNotifier {
         await write();
       } catch (_) {
         problem = 'That could not be saved. Check your free space.';
-        book = Book(await _store.load());
+        personal = Book(await _store.load());
         notifyListeners();
       }
     });
@@ -106,21 +193,35 @@ class Controller extends ChangeNotifier {
       if (bill == null) put.add(bill = Bill(newId(), name: label));
       label = bill.name;
     }
-    put.add(
-      Entry(
-        edit?.id ?? newId(),
-        kind: Kind.spend,
-        sen: sen,
-        day: day ?? edit?.day ?? today,
-        at: edit?.at ?? now.millisecondsSinceEpoch,
-        wallet: wallet,
-        label: label,
-        budget: budget,
-        bill: bill?.id,
-      ),
+    final entry = Entry(
+      edit?.id ?? newId(),
+      kind: Kind.spend,
+      sen: sen,
+      day: day ?? edit?.day ?? today,
+      at: edit?.at ?? now.millisecondsSinceEpoch,
+      wallet: shared ? '' : wallet,
+      label: label,
+      budget: budget,
+      bill: bill?.id,
     );
-    return _commit(put: put);
+    // An old record that came back after a lost phone never touched the wallets
+    // on this one, so changing it doesn't either.
+    final paid = edit == null || walletSide(edit) != null;
+    return _change(
+      put: [...put, entry],
+      side: [if (paid) _side(entry, label, wallet)],
+    );
   }
+
+  static Entry _side(Entry entry, String label, String wallet) => Entry(
+    entry.id,
+    kind: entry.kind.sign < 0 ? Kind.toFamily : Kind.fromFamily,
+    sen: entry.sen,
+    day: entry.day,
+    at: entry.at,
+    wallet: wallet,
+    label: label,
+  );
 
   Entry _entry(
     Kind kind,
@@ -153,8 +254,7 @@ class Controller extends ChangeNotifier {
   );
 
   bool canRemove(Wallet wallet) =>
-      book.wallets.length > 1 &&
-      !book.entries.any((e) => e.wallet == wallet.id);
+      wallets.length > 1 && !personal.entries.any((e) => e.wallet == wallet.id);
 
   Undo removeWallet(Wallet wallet) => _commit(remove: [wallet]);
 
@@ -194,29 +294,34 @@ class Controller extends ChangeNotifier {
         ],
       );
     }
-    return _commit(remove: [entry]);
+    return _change(remove: [entry], removeSide: [?walletSide(entry)]);
   }
 
   /// Adds a jar, or changes [edit].
-  Undo saveJar(String name, int target, {Jar? edit}) => _commit(
+  Undo saveJar(String name, int target, {Jar? edit}) => _change(
     put: [Jar(edit?.id ?? newId(), name: name.trim(), target: target)],
   );
 
-  Undo finishJar(Jar jar) => _commit(
+  Undo finishJar(Jar jar) => _change(
     put: [Jar(jar.id, name: jar.name, target: jar.target, done: true)],
   );
 
   Undo pour(Jar jar, int sen, String wallet) =>
-      _commit(put: [_entry(Kind.save, sen, wallet, jar: jar.id)]);
+      _jarMove(Kind.save, jar, sen, wallet);
   Undo takeOut(Jar jar, int sen, String wallet) =>
-      _commit(put: [_entry(Kind.unsave, sen, wallet, jar: jar.id)]);
+      _jarMove(Kind.unsave, jar, sen, wallet);
+
+  Undo _jarMove(Kind kind, Jar jar, int sen, String wallet) {
+    final entry = _entry(kind, sen, shared ? '' : wallet, jar: jar.id);
+    return _change(put: [entry], side: [_side(entry, jar.name, wallet)]);
+  }
 
   Undo saveBudget(Budget budget, {required String name, required int sen}) =>
-      _commit(
+      _change(
         put: [Budget(budget.id, name: name.trim(), monthly: sen)],
       );
 
-  Undo saveBudgets(Map<String, int> amounts) => _commit(
+  Undo saveBudgets(Map<String, int> amounts) => _change(
     put: [
       for (final b in book.budgets)
         if (amounts[b.id] case final sen?)
@@ -225,10 +330,11 @@ class Controller extends ChangeNotifier {
   );
 
   /// Forgets the name only. What was spent on it stays.
-  Undo forgetBill(Bill bill) => _commit(
+  Undo forgetBill(Bill bill) => _change(
     put: [
       for (final e in book.entries)
-        if (e.bill == bill.id)
+        // Another member's record keeps a link that leads nowhere.
+        if (e.bill == bill.id && !shared)
           Entry(
             e.id,
             kind: e.kind,
@@ -243,13 +349,28 @@ class Controller extends ChangeNotifier {
     remove: [bill],
   );
 
-  /// Swaps everything for a checked backup.
+  /// Starts a family with the usual budgets, still without amounts.
+  Future<void> startFamily(String name) => family.create(name, [
+    for (final MapEntry(:key, :value) in starterBudgets.entries)
+      Budget(key, name: value),
+  ]);
+
+  @override
+  void dispose() {
+    family.dispose();
+    super.dispose();
+  }
+
+  /// Swaps the person's own records for a checked backup.
   Future<void> replaceAll(List<Item> items) async {
     await _saving;
     await _store.write(put: items, clear: true);
-    book = Book(items);
+    personal = Book(items);
     notifyListeners();
   }
 
-  Future<void> eraseAll() => replaceAll(const []);
+  Future<void> eraseAll() async {
+    await family.erase();
+    await replaceAll(const []);
+  }
 }

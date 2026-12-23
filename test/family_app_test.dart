@@ -1,0 +1,246 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/app.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'family_test.dart' show Line, config;
+
+/// The family screens on one phone, with a partner on another.
+void main() {
+  if (Platform.environment['FIRESTORE_EMULATOR_HOST'] == null) {
+    test('family screens', () {}, skip: 'Needs the Firebase emulators');
+    return;
+  }
+  final key = GlobalKey();
+  final shots = Platform.environment['SHOTS'];
+  late Controller data, partner;
+  late Line line;
+
+  setUpAll(() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    Future<ByteData> read(String path) async =>
+        ByteData.sublistView(await File(path).readAsBytes());
+    final onest = FontLoader('Onest');
+    for (final w in [400, 500, 600, 700, 800]) {
+      onest.addFont(read('assets/fonts/Onest-$w.ttf'));
+    }
+    await onest.load();
+    final icons = File(
+      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+      'material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(read(icons.path))).load();
+    }
+  });
+
+  Future<Controller> phone(String wallet) async {
+    line = Line();
+    final c = Controller(
+      Store(NativeDatabase.memory()),
+      clock: () => DateTime(2026, 12, 23, 14),
+      config: config,
+      client: line,
+    );
+    await c.load();
+    c.setUp([(name: wallet, sen: 100000)]);
+    return c;
+  }
+
+  /// Lets real requests finish, then draws what came back.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 24; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 15)),
+      );
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shots == null) return;
+    await tester.runAsync(() async {
+      final box =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final png = await (await box.toImage()).toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      File('$shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> tap(WidgetTester tester, Object what) async {
+    final found = what is Finder ? what : find.text('$what');
+    await tester.ensureVisible(found.last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(found.last);
+    await settle(tester);
+  }
+
+  Future<void> type(WidgetTester tester, int field, String text) async {
+    await tester.enterText(find.byType(TextField).at(field), text);
+    await tester.pump();
+  }
+
+  testWidgets('start a family, let a partner in, and share', (tester) async {
+    // The real thing, not the stand-in that widget tests get.
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.runAsync(() async {
+      partner = await phone('Aina CIMB');
+      data = await phone('Maybank');
+    });
+    final mine = line;
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(data: data),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Personal'), findsNothing);
+
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Share with your family');
+    await shot(tester, '40-intro');
+    await tap(tester, 'Start a family');
+    await type(tester, 0, 'Hisyam');
+    await tap(tester, 'Start');
+    expect(find.text('Keep this code safe'), findsOneWidget);
+    await shot(tester, '41-recovery');
+    await tap(tester, 'I have written it down');
+    expect(data.shared, isTrue);
+    data.saveBudgets({'groceries': 90000, 'eating': 50000});
+    await settle(tester);
+    await shot(tester, '42-family-empty');
+
+    await tap(tester, 'People');
+    await tap(tester, 'Invite someone');
+    await shot(tester, '43-invite');
+    final code = tester
+        .widget<SelectableText>(find.byType(SelectableText))
+        .semanticsLabel!;
+    await tap(tester, find.byTooltip('Close'));
+    await tester.runAsync(() => partner.family.ask(code, 'Aina'));
+    await tester.pump(const Duration(seconds: 9));
+    await settle(tester);
+    expect(find.text('Aina wants to join'), findsOneWidget);
+    expect(find.text(partner.family.waitingNumber!), findsOneWidget);
+    await shot(tester, '44-asking');
+    await tap(tester, 'Let them in');
+    expect(find.text('Aina wants to join'), findsNothing);
+
+    // The partner pays for something from their own wallet.
+    await tester.runAsync(() async {
+      await partner.family.sync(people: true);
+      partner.set('space', 'family');
+      partner.spend(
+        sen: 8000,
+        name: 'Market',
+        budget: 'groceries',
+        wallet: partner.wallets.single.id,
+      );
+      await partner.family.saved;
+      await partner.family.sync();
+      expect(partner.family.unsent, isFalse);
+    });
+    expect(partner.personal.balance(partner.wallets.single.id), 92000);
+    expect(partner.personal.spent('groceries', '2026-12'), 0);
+
+    await tester.pump(const Duration(seconds: 9));
+    await settle(tester);
+    expect(find.text('Aina'), findsOneWidget);
+    await shot(tester, '45-people');
+    await tap(tester, 'Aina');
+    await shot(tester, '46-member');
+    await tap(tester, 'Make Aina an owner');
+    expect(data.family.places.every((p) => p.owner), isTrue);
+
+    await tap(tester, 'Chat');
+    expect(find.text('Market'), findsOneWidget);
+    expect(find.text('Aina, Groceries'), findsOneWidget);
+    expect(find.textContaining('CIMB'), findsNothing);
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Lunch 18');
+    expect(find.text('Maybank'), findsOneWidget);
+    await tap(tester, 'Send');
+    expect(data.personal.balance(data.wallets.single.id), 98200);
+    await shot(tester, '47-family-chat');
+
+    // Mine can be changed, theirs can't.
+    await tap(tester, 'Market');
+    expect(find.text('Only Aina can change this.'), findsOneWidget);
+    await shot(tester, '48-theirs');
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Lunch');
+    await type(tester, 0, 'Lunch 20');
+    await tap(tester, 'Save');
+    expect(data.personal.balance(data.wallets.single.id), 98000);
+    await tap(tester, 'Undo');
+    expect(data.personal.balance(data.wallets.single.id), 98200);
+
+    // Offline, then back.
+    mine.cut = true;
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Rice 30');
+    await tap(tester, 'Groceries');
+    await tap(tester, 'Send');
+    expect(find.text('Not sent yet. It goes when you are online.'), findsOne);
+    await shot(tester, '49-offline');
+    mine.cut = false;
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(
+      find.text('Not sent yet. It goes when you are online.'),
+      findsNothing,
+    );
+    await tester.runAsync(() => partner.family.sync());
+    expect(partner.family.book.entries, hasLength(3));
+
+    // Personal keeps its own budget. The wallet shows what family cost.
+    await tap(tester, 'Personal');
+    expect(find.text('Market'), findsNothing);
+    expect(find.text('RM 18 for the family, Lunch'), findsOneWidget);
+    await shot(tester, '50-personal');
+    await tap(tester, 'RM 18 for the family, Lunch');
+    expect(find.text('Open the Family side to change this.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Wallets');
+    expect(find.text('RM 952'), findsOneWidget);
+    await tap(tester, find.byTooltip('Hide amounts'));
+    expect(find.textContaining('952'), findsNothing);
+    await shot(tester, '51-hidden');
+    await tap(tester, 'Maybank');
+    await tap(tester, 'Save');
+    expect(data.personal.balance(data.wallets.single.id), 95200);
+    await tap(tester, find.byTooltip('Show amounts'));
+    expect(find.text('RM 952'), findsOneWidget);
+
+    // Taken out by the other owner.
+    await tester.runAsync(() async {
+      await partner.family.sync(people: true);
+      await partner.family.remove(
+        partner.family.places.firstWhere((p) => p.member == data.family.me),
+      );
+    });
+    await tap(tester, 'Family');
+    expect(find.text('One budget for all of you'), findsOneWidget);
+    expect(find.textContaining('no longer in the family'), findsOneWidget);
+    expect(data.personal.balance(data.wallets.single.id), 95200);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+}

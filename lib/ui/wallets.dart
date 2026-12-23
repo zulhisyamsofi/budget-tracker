@@ -6,13 +6,17 @@ import 'money_sheet.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
+/// Stands in for an amount that is hidden.
+const covered = '••••';
+
 class WalletsScreen extends StatelessWidget {
   const WalletsScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final book = scope.data.book;
+    final data = scope.data;
+    final book = data.personal;
     return Screen(
       bottom: BigButton(
         'Add money in',
@@ -33,10 +37,30 @@ class WalletsScreen extends StatelessWidget {
         ),
       ),
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(rm(book.allWallets), style: big(46)),
+        Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  data.hidden ? 'RM $covered' : rm(book.allWallets),
+                  semanticsLabel: data.hidden ? 'Amounts are hidden' : null,
+                  style: big(46),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: data.hidden ? 'Show amounts' : 'Hide amounts',
+              onPressed: () => data.set('hide', data.hidden ? '0' : '1'),
+              icon: Icon(
+                data.hidden
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                color: p.ink,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 6),
         const Quiet('in all your wallets', size: 18),
@@ -46,7 +70,7 @@ class WalletsScreen extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: RowCard(
               w.name,
-              value: amount(book.balance(w.id)),
+              value: data.hidden ? covered : amount(book.balance(w.id)),
               onTap: () => openSheet(context, WalletSheet(edit: w)),
             ),
           ),
@@ -83,8 +107,9 @@ class _WalletSheetState extends State<WalletSheet> {
     if (_started) return;
     _started = true;
     if (widget.edit case final wallet?) {
-      final now = Scope.of(context).data.book.balance(wallet.id);
-      _amount.text = now < 0 ? '' : amount(now);
+      final data = Scope.of(context).data;
+      final now = data.personal.balance(wallet.id);
+      _amount.text = now < 0 || data.hidden ? '' : amount(now);
     }
     _name.addListener(() => setState(() {}));
     _amount.addListener(() => setState(() {}));
@@ -103,16 +128,25 @@ class _WalletSheetState extends State<WalletSheet> {
     final p = scope.palette;
     final data = scope.data;
     final edit = widget.edit;
+    // Left empty while hidden, the balance stays as it is.
+    final keep = edit != null && data.hidden && _amount.text.trim().isEmpty;
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     // Fixing the amount moves the starting point, never the records.
-    final opening = edit == null || sen == null
+    final opening = keep
+        ? edit.opening
+        : edit == null || sen == null
         ? sen
-        : edit.opening + sen - data.book.balance(edit.id);
+        : edit.opening + sen - data.personal.balance(edit.id);
     return SheetFrame(
       title: edit == null ? 'New wallet' : edit.name,
       children: [
         Field('Name', _name, hint: 'Savings account', autofocus: edit == null),
-        Field('How much is in it now? (RM)', _amount, hint: '0', money: true),
+        Field(
+          'How much is in it now? (RM)',
+          _amount,
+          hint: edit != null && data.hidden ? covered : '0',
+          money: true,
+        ),
         if (edit != null)
           const Quiet(
             'Change this if it does not match your real balance. It does not '
