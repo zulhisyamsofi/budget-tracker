@@ -77,7 +77,7 @@ class Jar extends Item {
   final String name;
   final int target;
 
-  /// A finished goal that made way for a new one.
+  /// Finished or removed. Kept so that old records still show its name.
   final bool done;
   @override
   String get table => 'jar';
@@ -101,7 +101,7 @@ enum Kind {
   paidBack(1),
   payBack(-1),
 
-  /// Into and out of the savings jar.
+  /// Into and out of a savings jar.
   save(-1),
   unsave(1);
 

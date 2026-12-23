@@ -197,12 +197,10 @@ class Controller extends ChangeNotifier {
     return _commit(remove: [entry]);
   }
 
-  Undo saveJar(String name, int target) {
-    final jar = book.jar;
-    return _commit(
-      put: [Jar(jar?.id ?? newId(), name: name.trim(), target: target)],
-    );
-  }
+  /// Adds a jar, or changes [edit].
+  Undo saveJar(String name, int target, {Jar? edit}) => _commit(
+    put: [Jar(edit?.id ?? newId(), name: name.trim(), target: target)],
+  );
 
   Undo finishJar(Jar jar) => _commit(
     put: [Jar(jar.id, name: jar.name, target: jar.target, done: true)],

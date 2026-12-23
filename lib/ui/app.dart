@@ -126,9 +126,15 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   var _tab = Tabs.home;
 
+  /// The savings jar picked from the list, by id.
+  String? _jar;
+
   void _go(Tabs tab) {
     Scope.of(context).notice.clear();
-    setState(() => _tab = tab);
+    setState(() {
+      _tab = tab;
+      _jar = null;
+    });
   }
 
   @override
@@ -158,7 +164,10 @@ class _ShellState extends State<Shell> {
     return PopScope(
       canPop: _tab == Tabs.home,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped) _go(Tabs.home);
+        if (popped) return;
+        final jars = scope.data.book.openJars;
+        final inJar = jars.length > 1 && jars.any((j) => j.id == _jar);
+        _go(inJar ? Tabs.savings : Tabs.home);
       },
       child: Column(
         children: [
@@ -202,7 +211,10 @@ class _ShellState extends State<Shell> {
               Tabs.home => const HomeScreen(),
               Tabs.wallets => const WalletsScreen(),
               Tabs.owed => const OwedScreen(),
-              Tabs.savings => const SavingsScreen(),
+              Tabs.savings => SavingsScreen(
+                open: _jar,
+                onOpen: (id) => setState(() => _jar = id),
+              ),
               Tabs.settings => SettingsScreen(onDone: () => _go(Tabs.home)),
             },
           ),

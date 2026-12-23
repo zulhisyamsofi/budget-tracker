@@ -9,14 +9,149 @@ import 'scope.dart';
 import 'widgets.dart';
 import 'win.dart';
 
-class SavingsScreen extends StatefulWidget {
-  const SavingsScreen({super.key});
+double _level(Jar jar, int saved) =>
+    jar.target == 0 ? 0 : (saved / jar.target).clamp(0.0, 1.0);
+
+String _toGo(Jar jar, int saved) => saved < jar.target
+    ? '${rm(jar.target - saved)} to go'
+    : 'You reached your goal!';
+
+/// One jar fills the screen. With more, they are listed and [open] is the one
+/// being looked at.
+class SavingsScreen extends StatelessWidget {
+  const SavingsScreen({super.key, required this.open, required this.onOpen});
+  final String? open;
+  final ValueChanged<String?> onOpen;
+
   @override
-  State<SavingsScreen> createState() => _SavingsScreenState();
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final book = scope.data.book;
+    final jars = book.openJars.toList();
+    void add() => openSheet(context, const JarSheet());
+    if (jars.isEmpty) {
+      return Screen(
+        bottom: BigButton(
+          'Start a savings jar',
+          colour: p.theirs,
+          ink: p.onTheirs,
+          onTap: add,
+        ),
+        children: [
+          Text('What are you saving for?', style: big(34)),
+          const SizedBox(height: 10),
+          const Quiet(
+            'Pick a goal and pour money in when you can. Money in the jar is '
+            'set aside, not spent.',
+            size: 17,
+          ),
+          SizedBox(
+            height: 380,
+            child: CustomPaint(painter: _JarPainter(p.card, p.mine, p.ink)),
+          ),
+        ],
+      );
+    }
+    if (jars.length == 1) {
+      return _JarView(jars.single, key: ValueKey(jars.single.id), onAdd: add);
+    }
+    if (jars.where((j) => j.id == open).firstOrNull case final jar?) {
+      return _JarView(jar, key: ValueKey(jar.id), onBack: () => onOpen(null));
+    }
+    return Screen(
+      bottom: BigButton(
+        'Add a jar',
+        colour: p.theirs,
+        ink: p.onTheirs,
+        onTap: add,
+      ),
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            rm(jars.fold(0, (sum, j) => sum + book.saved(j))),
+            style: big(46),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Quiet('set aside in your jars', size: 18),
+        const SizedBox(height: 20),
+        for (final jar in jars)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _JarCard(jar, onTap: () => onOpen(jar.id)),
+          ),
+      ],
+    );
+  }
 }
 
-class _SavingsScreenState extends State<SavingsScreen>
-    with TickerProviderStateMixin {
+class _JarCard extends StatelessWidget {
+  const _JarCard(this.jar, {required this.onTap});
+  final Jar jar;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final saved = scope.data.book.saved(jar);
+    return Tap(
+      onTap: onTap,
+      colour: p.card,
+      padding: const EdgeInsets.fromLTRB(14, 12, 20, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            height: 72,
+            child: CustomPaint(
+              painter: _JarPainter(
+                p.back,
+                p.mine,
+                p.ink,
+                level: _level(jar, saved),
+                stroke: 16,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  jar.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Quiet(_toGo(jar, saved)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(amount(saved), style: big(23)),
+        ],
+      ),
+    );
+  }
+}
+
+/// One jar, with its water.
+class _JarView extends StatefulWidget {
+  const _JarView(this.jar, {super.key, this.onBack, this.onAdd});
+  final Jar jar;
+  final VoidCallback? onBack, onAdd;
+  @override
+  State<_JarView> createState() => _JarViewState();
+}
+
+class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
   late final _wave = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 4),
@@ -47,38 +182,12 @@ class _SavingsScreenState extends State<SavingsScreen>
     super.dispose();
   }
 
-  double _level(Jar jar, int saved) =>
-      jar.target == 0 ? 0 : (saved / jar.target).clamp(0.0, 1.0);
-
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
     final data = scope.data;
-    final jar = data.book.jar;
-    if (jar == null) {
-      return Screen(
-        bottom: BigButton(
-          'Start a savings jar',
-          colour: p.theirs,
-          ink: p.onTheirs,
-          onTap: () => openSheet(context, const JarSheet()),
-        ),
-        children: [
-          Text('What are you saving for?', style: big(34)),
-          const SizedBox(height: 10),
-          const Quiet(
-            'Pick a goal and pour money in when you can. Money in the jar is '
-            'set aside, not spent.',
-            size: 17,
-          ),
-          SizedBox(
-            height: 380,
-            child: CustomPaint(painter: _JarPainter(p.card, p.mine, p.ink)),
-          ),
-        ],
-      );
-    }
+    final jar = widget.jar;
     final saved = data.book.saved(jar);
     final left = jar.target - saved;
 
@@ -117,6 +226,12 @@ class _SavingsScreenState extends State<SavingsScreen>
         children: [
           Row(
             children: [
+              if (widget.onBack != null)
+                IconButton(
+                  tooltip: 'All jars',
+                  onPressed: widget.onBack,
+                  icon: Icon(Icons.arrow_back_rounded, color: p.ink),
+                ),
               Expanded(
                 child: Text(
                   jar.name,
@@ -127,14 +242,11 @@ class _SavingsScreenState extends State<SavingsScreen>
               ),
               LinkButton(
                 'Edit goal',
-                onTap: () => openSheet(context, const JarSheet()),
+                onTap: () => openSheet(context, JarSheet(edit: jar)),
               ),
             ],
           ),
-          Quiet(
-            left > 0 ? '${rm(left)} to go' : 'You reached your goal!',
-            size: 18,
-          ),
+          Quiet(_toGo(jar, saved), size: 18),
           Expanded(
             child: AnimatedBuilder(
               animation: Listenable.merge([_wave, _pour]),
@@ -184,20 +296,26 @@ class _SavingsScreenState extends State<SavingsScreen>
             )
           else
             BigButton(
-              'Start a new goal',
+              'Empty the jar',
               colour: p.theirs,
               ink: p.onTheirs,
               onTap: saved > 0
                   ? () => _takeOut(context, jar, saved, finish: true)
                   : () => data.finishJar(jar),
             ),
-          if (saved > 0 && left > 0)
-            Center(
-              child: LinkButton(
-                'Take money out',
-                onTap: () => _takeOut(context, jar, saved),
-              ),
-            ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 20,
+            children: [
+              if (saved > 0 && left > 0)
+                LinkButton(
+                  'Take money out',
+                  onTap: () => _takeOut(context, jar, saved),
+                ),
+              if (widget.onAdd case final add?)
+                LinkButton('Add another jar', onTap: add),
+            ],
+          ),
         ],
       ),
     );
@@ -241,7 +359,8 @@ class _SavingsScreenState extends State<SavingsScreen>
 }
 
 class JarSheet extends StatefulWidget {
-  const JarSheet({super.key});
+  const JarSheet({super.key, this.edit});
+  final Jar? edit;
   @override
   State<JarSheet> createState() => _JarSheetState();
 }
@@ -253,8 +372,7 @@ class _JarSheetState extends State<JarSheet> {
   @override
   void initState() {
     super.initState();
-    final jar = context.getInheritedWidgetOfExactType<Scope>()!.data.book.jar;
-    if (jar != null) {
+    if (widget.edit case final jar?) {
       _name.text = jar.name;
       _target.text = amount(jar.target);
     }
@@ -274,6 +392,7 @@ class _JarSheetState extends State<JarSheet> {
     final scope = Scope.of(context);
     final p = scope.palette;
     final sen = parseSen(_target.text) ?? 0;
+    final edit = widget.edit;
     return SheetFrame(
       title: 'Your goal',
       children: [
@@ -281,7 +400,7 @@ class _JarSheetState extends State<JarSheet> {
           'What are you saving for?',
           _name,
           hint: 'Langkawi trip',
-          autofocus: true,
+          autofocus: edit == null,
         ),
         Field('How much do you need? (RM)', _target, hint: '0', money: true),
         BigButton(
@@ -291,11 +410,25 @@ class _JarSheetState extends State<JarSheet> {
           onTap: sen == 0 || _name.text.trim().isEmpty
               ? null
               : () {
-                  final undo = scope.data.saveJar(_name.text, sen);
+                  final undo = scope.data.saveJar(_name.text, sen, edit: edit);
                   Navigator.pop(context);
                   scope.notice.show('Goal saved', undo);
                 },
         ),
+        if (edit != null)
+          if (scope.data.book.saved(edit) == 0)
+            Center(
+              child: LinkButton(
+                'Remove this jar',
+                onTap: () {
+                  final undo = scope.data.finishJar(edit);
+                  Navigator.pop(context);
+                  scope.notice.show('Jar removed', undo);
+                },
+              ),
+            )
+          else
+            const Quiet('To remove this jar, take its money out first.'),
       ],
     );
   }
@@ -309,9 +442,10 @@ class _JarPainter extends CustomPainter {
     this.level = 0,
     this.phase = 0,
     this.pouring = false,
+    this.stroke = 7,
   });
   final Color glass, water, line;
-  final double level, phase;
+  final double level, phase, stroke;
   final bool pouring;
 
   @override
@@ -365,7 +499,7 @@ class _JarPainter extends CustomPainter {
         ..color = line
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = 7,
+        ..strokeWidth = stroke,
     );
   }
 

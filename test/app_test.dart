@@ -273,7 +273,7 @@ void main() {
     await shot(tester, '10-win');
     await tap(tester, 'Back');
     final all = data.book.allWallets;
-    await tap(tester, 'Start a new goal');
+    await tap(tester, 'Empty the jar');
     await tap(tester, 'Move it and finish');
     expect(find.text('What are you saving for?'), findsOneWidget);
     expect(data.book.allWallets, all + 10000);
@@ -285,6 +285,92 @@ void main() {
     await tap(tester, 'Remove it');
     expect(data.book.debts.length, 1);
     await rest(tester);
+  });
+
+  testWidgets('several savings jars', (tester) async {
+    await open(tester);
+    await tap(tester, 'Savings');
+    Future<void> goal(String name, String target) async {
+      await type(tester, 0, name);
+      await type(tester, 1, target);
+      await tap(tester, 'Save goal');
+    }
+
+    await tap(tester, 'Start a savings jar');
+    await goal('Langkawi trip', '3000');
+    await tap(tester, 'Pour money in');
+    await type(tester, 0, '1200');
+    await tap(tester, 'Pour');
+    await rest(tester);
+    await shot(tester, '40-one-jar');
+    await tap(tester, 'Add another jar');
+    await goal('New phone', '400');
+    await rest(tester);
+    await tap(tester, 'New phone');
+    await tap(tester, 'Pour money in');
+    await type(tester, 0, '400');
+    await tap(tester, 'Pour');
+    await tap(tester, 'Back');
+    await tap(tester, find.byTooltip('All jars'));
+    await tap(tester, 'Add a jar');
+    await goal('Emergency', '5000');
+    await rest(tester);
+    expect(find.text('RM 1,600'), findsOneWidget);
+    expect(find.text('RM 1,800 to go'), findsOneWidget);
+    expect(find.text('You reached your goal!'), findsOneWidget);
+    await shot(tester, '41-jars');
+
+    // The phone's back button goes to the list first, then home.
+    await tap(tester, 'Langkawi trip');
+    await shot(tester, '42-jar');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Add a jar'), findsOneWidget);
+
+    // Editing changes only the jar that is open.
+    await tap(tester, 'Emergency');
+    await tap(tester, 'Edit goal');
+    await shot(tester, '43-edit');
+    await goal('Rainy day', '6000');
+    await tap(tester, 'Savings');
+    expect(find.text('Langkawi trip'), findsOneWidget);
+    expect(find.text('RM 6,000 to go'), findsOneWidget);
+
+    await tap(tester, 'Rainy day');
+    await tap(tester, 'Edit goal');
+    await tap(tester, 'Remove this jar');
+    expect(find.text('Rainy day'), findsNothing);
+    await tap(tester, 'Undo');
+    expect(find.text('Rainy day'), findsOneWidget);
+    await tap(tester, 'Savings');
+    await tap(tester, 'New phone');
+    await tap(tester, 'Edit goal');
+    expect(find.text('Remove this jar'), findsNothing);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Empty the jar');
+    await tap(tester, 'Move it and finish');
+    expect(find.text('RM 1,200'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('What did you spend?'), findsOneWidget);
+    await rest(tester);
+    data.set('mode', 'dark');
+    await tap(tester, 'Savings');
+    await shot(tester, '44-jars-dark');
+
+    for (final (size, text) in [
+      (const Size(320, 568), 1.0),
+      (const Size(360, 640), 1.6),
+      (const Size(1280, 800), 1.0),
+      (const Size(844, 390), 1.0),
+    ]) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      await tap(tester, 'Savings');
+      await shot(tester, '45-${size.width.toInt()}-jars');
+      await tap(tester, 'Langkawi trip');
+      await shot(tester, '45-${size.width.toInt()}-jar');
+    }
   });
 
   testWidgets('settings: look, backup, restore and erase', (tester) async {
