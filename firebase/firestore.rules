@@ -1,0 +1,160 @@
+rules_version = '2';
+
+// Everything a family shares is encrypted on the phone. These rules decide who
+// may read and write the locked records.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function memberPath(f) {
+      return /databases/$(db)/documents/families/$(f)/members/$(request.auth.uid);
+    }
+    function isMember(f) {
+      return signedIn() && exists(memberPath(f));
+    }
+    function isOwner(f) {
+      return isMember(f) && get(memberPath(f)).data.owner == true;
+    }
+
+    // Leads from an invite code to its family. The ID can't be guessed, and
+    // these can't be listed.
+    match /doors/{i} {
+      allow get: if signedIn();
+      allow create: if isMember(request.resource.data.f)
+        && request.resource.data.keys().hasOnly(['f', 'expires'])
+        && request.resource.data.expires is timestamp
+        && request.resource.data.expires < request.time + duration.value(25, 'h');
+      allow delete: if isMember(resource.data.f);
+    }
+
+    // Leads from an owner's recovery code to their place in the family.
+    match /recovery/{r} {
+      function mine() {
+        return getAfter(memberPath(request.resource.data.f)).data;
+      }
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['f', 'm', 'c'])
+        && request.resource.data.c is string
+        && request.resource.data.c.size() < 1000
+        && mine().owner == true
+        && mine().m == request.resource.data.m;
+      allow delete: if isOwner(resource.data.f);
+    }
+
+    match /families/{f} {
+      function familyPath() {
+        return /databases/$(db)/documents/families/$(f);
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 't'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.t == request.time
+        && existsAfter(memberPath(f));
+
+      match /members/{u} {
+        function valid() {
+          return request.resource.data.keys().hasOnly(['m', 'owner'])
+            && request.resource.data.m is string
+            && request.resource.data.m.size() == 32
+            && request.resource.data.owner is bool;
+        }
+        // The first member, in the same step as the family itself.
+        function founding() {
+          return request.auth.uid == u
+            && !exists(familyPath())
+            && getAfter(familyPath()).data.by == u
+            && request.resource.data.owner == true;
+        }
+        // An owner coming back with their recovery code.
+        function recovering() {
+          let code = getAfter(/databases/$(db)/documents/families/$(f)/claims/$(u)).data.r;
+          let place = get(/databases/$(db)/documents/recovery/$(code)).data;
+          return request.auth.uid == u
+            && place.f == f
+            && place.m == request.resource.data.m
+            && request.resource.data.owner == true;
+        }
+        allow get: if signedIn() && (request.auth.uid == u || isMember(f));
+        allow list: if isMember(f);
+        allow create: if signedIn() && valid()
+          && (isOwner(f) || founding() || recovering());
+        allow update: if isOwner(f) && valid()
+          && request.resource.data.m == resource.data.m;
+        allow delete: if signedIn() && (request.auth.uid == u || isOwner(f));
+      }
+
+      // Proof that this ID holds a recovery code. Nobody can read these.
+      match /claims/{u} {
+        allow create, update: if signedIn() && request.auth.uid == u
+          && request.resource.data.keys().hasOnly(['r'])
+          && exists(/databases/$(db)/documents/recovery/$(request.resource.data.r));
+        allow delete: if signedIn() && request.auth.uid == u;
+      }
+
+      // Lets owners cancel the recovery code of someone they remove.
+      match /codes/{r} {
+        allow read, delete: if isOwner(f);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['m'])
+          && getAfter(memberPath(f)).data.owner == true
+          && getAfter(memberPath(f)).data.m == request.resource.data.m;
+      }
+
+      match /invites/{i} {
+        allow read, delete: if isMember(f);
+        allow create: if isMember(f)
+          && request.resource.data.keys().hasOnly(['c', 'expires'])
+          && request.resource.data.c is string
+          && request.resource.data.c.size() < 1000;
+      }
+
+      // Someone with an invite asks to come in. It can be asked only once.
+      match /requests/{i} {
+        function door() {
+          return get(/databases/$(db)/documents/doors/$(i)).data;
+        }
+        allow get: if signedIn()
+          && (resource == null || resource.data.uid == request.auth.uid || isMember(f));
+        allow list: if isMember(f);
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'c'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.c is string
+          && request.resource.data.c.size() < 2000
+          && door().f == f
+          && door().expires > request.time;
+        allow update: if isOwner(f)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.keys().hasOnly(['uid', 'c', 'k'])
+          && request.resource.data.k is string
+          && request.resource.data.k.size() < 2000;
+        allow delete: if isOwner(f)
+          || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+
+      // The locked records. "s" marks what everyone may change, such as a
+      // budget. An expense can be changed only by the member who added it.
+      match /items/{i} {
+        function me() {
+          return get(memberPath(f)).data.m;
+        }
+        function valid() {
+          return request.resource.data.keys().hasOnly(['by', 's', 'c', 't'])
+            && request.resource.data.by == me()
+            && request.resource.data.s is bool
+            && request.resource.data.c is string
+            && request.resource.data.c.size() < 8000
+            && request.resource.data.t == request.time;
+        }
+        allow read: if isMember(f);
+        allow create: if isMember(f) && valid();
+        allow update: if isMember(f) && valid()
+          && request.resource.data.s == resource.data.s
+          && (resource.data.s == true || resource.data.by == me());
+      }
+    }
+  }
+}
