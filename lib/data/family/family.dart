@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../book.dart';
 import '../models.dart';
 import '../store.dart';
+import '../version.dart';
 import 'service.dart';
 import 'vault.dart';
 
@@ -58,11 +59,10 @@ class Invite {
 /// The shared side of the app. Everything is kept on this device and works
 /// offline. [sync] exchanges locked changes with the online service.
 class Family extends ChangeNotifier {
-  Family(this._store, this._service);
+  Family(this._store, this._service, {this.version = appVersion});
 
-  /// Raise this when a new kind of record is added. A device that skipped some
-  /// before its update then reads everything again.
-  static const _format = 1;
+  /// The version of this app. Replaceable in tests.
+  final String version;
 
   final Store _store;
   final Service _service;
@@ -89,6 +89,12 @@ class Family extends ChangeNotifier {
   bool get waiting => _link['join'] != null;
   String? get me => _link['me'] as String?;
   bool get owner => _link['owner'] == true;
+
+  /// Someone saved a record that only a newer version of the app can read.
+  bool get behind => _skipped.isNotEmpty;
+
+  /// Which records those are, by document.
+  List<Object?> get _skipped => _link['skipped'] as List<Object?>? ?? const [];
   bool get unsent => _rows.values.any((r) => r.dirty);
 
   Map<String, Object?>? get _join => _link['join'] as Map<String, Object?>?;
@@ -107,10 +113,16 @@ class Family extends ChangeNotifier {
       _rows[_id(row.item)] = row;
     }
     _link = await _store.loadLink();
-    if (inside && _link['format'] != _format) {
-      _link
-        ..remove('cursor')
-        ..['format'] = _format;
+    if (inside && _link['app'] != version) {
+      // This version may know the records that the last one skipped, so read
+      // everything again. Versions before 0.5.0 did not write down if they
+      // skipped any.
+      if (behind || _link['app'] == null) {
+        _link
+          ..remove('cursor')
+          ..remove('skipped');
+      }
+      _link['app'] = version;
     }
     _service
       ..uid = _link['uid'] as String?
@@ -340,16 +352,25 @@ class Family extends ChangeNotifier {
     }
   }
 
+  /// Null for a record that can't be used. One that opens but has unknown
+  /// contents comes from a newer version of the app, and is remembered.
   Future<FamilyRow?> _open(Doc doc) async {
+    final String by;
+    final Map<String, Object?> value;
     try {
-      final by = doc.fields['by']! as String;
-      final value =
+      by = doc.fields['by']! as String;
+      value =
           await Vault.open(
                 _key,
                 doc.fields['c']! as String,
                 about: '$_fid ${doc.id} $by',
               )
               as Map<String, Object?>;
+    } catch (_) {
+      return null; // Damaged.
+    }
+    final gone = value['gone'] == true;
+    try {
       final item = itemFromJson(
         value['table']! as String,
         value['id']! as String,
@@ -361,11 +382,21 @@ class Family extends ChangeNotifier {
           (item is Member && item.id != by)) {
         return null;
       }
-      return FamilyRow(item, by: by, gone: value['gone'] == true);
+      _skip(doc.id, false);
+      return FamilyRow(item, by: by, gone: gone);
     } catch (_) {
-      // Damaged, or from a newer version of the app.
+      _skip(doc.id, !gone);
       return null;
     }
+  }
+
+  void _skip(String id, bool skipped) {
+    if (_skipped.contains(id) == skipped) return;
+    _link['skipped'] = [
+      for (final other in _skipped)
+        if (other != id) other,
+      if (skipped) id,
+    ];
   }
 
   Future<void> _pull() async {
@@ -377,6 +408,7 @@ class Family extends ChangeNotifier {
     while (true) {
       final docs = await _service.changes(_at, 'items', since: since);
       final fresh = <FamilyRow>[];
+      final skipped = _skipped;
       for (final doc in docs) {
         final row = await _open(doc);
         if (row == null) continue;
@@ -390,8 +422,9 @@ class Family extends ChangeNotifier {
         // A batch shares one time and may be split over two pages.
         since = last.subtract(const Duration(microseconds: 1));
       }
-      if (fresh.isNotEmpty) _rebuild();
-      if (fresh.isNotEmpty || docs.isNotEmpty && cursor == null) {
+      final changed = fresh.isNotEmpty || !identical(skipped, _skipped);
+      if (changed) _rebuild();
+      if (changed || docs.isNotEmpty && cursor == null) {
         await _save(rows: fresh);
       }
       if (docs.length < page) return;
@@ -523,7 +556,7 @@ class Family extends ChangeNotifier {
       'me': me,
       'owner': true,
       'recovery': base64Encode(recovery),
-      'format': _format,
+      'app': version,
     };
     places = [Place(uid: uid, member: me, owner: true)];
     await change(
@@ -616,7 +649,7 @@ class Family extends ChangeNotifier {
       'me': me,
       'owner': true,
       'recovery': base64Encode(recovery),
-      'format': _format,
+      'app': version,
     };
     await _save();
     // The lost phone's ID stops working.
@@ -761,7 +794,7 @@ class Family extends ChangeNotifier {
       'key': opened['key'],
       'me': opened['me'],
       'owner': false,
-      'format': _format,
+      'app': version,
     };
     if (opened['back'] == true) {
       await _save();

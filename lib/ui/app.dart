@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/controller.dart';
 import '../data/family/family.dart';
@@ -24,9 +26,14 @@ class BudgetApp extends StatefulWidget {
     super.key,
     required this.data,
     this.files = const BackupFiles(),
+    this.openLink = _browser,
   });
   final Controller data;
   final BackupFiles files;
+  final Future<bool> Function(Uri) openLink;
+
+  static Future<bool> _browser(Uri link) =>
+      launchUrl(link, mode: LaunchMode.externalApplication);
   @override
   State<BudgetApp> createState() => _BudgetAppState();
 }
@@ -44,6 +51,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     widget.data.family.addListener(_watch);
     _watch();
     unawaited(widget.data.family.sync(people: true));
+    unawaited(widget.data.lookForUpdate());
   }
 
   /// Looks for family changes while the app is open, less often when the
@@ -60,6 +68,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
         if (widget.data.familySpace || _ticks++ % 4 == 0) {
           unawaited(family.sync());
         }
+        unawaited(widget.data.lookForUpdate());
       });
     }
   }
@@ -109,6 +118,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
         dark: dark,
         notice: _notice,
         files: widget.files,
+        openLink: widget.openLink,
         child: MaterialApp(
           title: 'Budget Tracker',
           debugShowCheckedModeBanner: false,
@@ -164,6 +174,83 @@ String? _status(Family family) => switch (family.trouble) {
   Trouble.offline => 'Offline. You may not see the latest.',
   _ => 'Sharing is not working right now.',
 };
+
+/// Says that this app is older than the family's, or that a newer one is out.
+class _NewVersion extends StatefulWidget {
+  const _NewVersion();
+  @override
+  State<_NewVersion> createState() => _NewVersionState();
+}
+
+class _NewVersionState extends State<_NewVersion> {
+  /// The download that was put away, until the app is opened again.
+  Uri? _later;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final behind = scope.data.family.behind;
+    final apk = scope.data.updates.found;
+    if (!behind && (apk == null || apk == _later)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+        constraints: const BoxConstraints(minHeight: 52),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  !behind
+                      ? 'New version available'
+                      : 'Your family added something this version can’t show, '
+                            'so amounts may be off. ${apk != null
+                                ? ''
+                                : kIsWeb
+                                ? 'Close the app and open it again to update.'
+                                : 'It will show after the next update.'}',
+                ),
+              ),
+            ),
+            if (apk != null)
+              LinkButton(
+                'Download',
+                onTap: () async {
+                  final notice = scope.notice;
+                  var opened = false;
+                  try {
+                    opened = await scope.openLink(apk);
+                  } catch (_) {}
+                  notice.show(
+                    opened
+                        ? 'Open the downloaded file to update. Your records '
+                              'stay.'
+                        : 'The download could not be opened.',
+                  );
+                },
+              ),
+            if (!behind)
+              IconButton(
+                tooltip: 'Not now',
+                onPressed: () => setState(() => _later = apk),
+                icon: Icon(Icons.close_rounded, color: p.ink),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _SpaceSwitch extends StatelessWidget {
   const _SpaceSwitch({required this.family, required this.onPick});
@@ -337,6 +424,7 @@ class _ShellState extends State<Shell> {
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
               child: Quiet(_status(family)!, align: TextAlign.center),
             ),
+          if (shared) const _NewVersion(),
           Expanded(
             child: intro
                 ? const FamilyIntro()

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:budget_tracker/data/family/config.dart';
@@ -7,6 +8,7 @@ import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/models.dart';
 import 'package:budget_tracker/data/book.dart';
 import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/data/version.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,23 +28,34 @@ const config = ServiceConfig(
 class Line extends http.BaseClient {
   final _inner = IOClient(HttpClient()..findProxy = (_) => 'DIRECT');
   var cut = false;
+
+  /// What GitHub says about the newest release. Null when there is none.
+  String? release;
   final sent = <String>[];
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
     if (cut) throw const SocketException('No connection');
+    if (request.url.host == 'api.github.com') {
+      return Future.value(
+        http.StreamedResponse(
+          Stream.value(utf8.encode(release ?? '{}')),
+          release == null ? 404 : 200,
+        ),
+      );
+    }
     if (request is http.Request) sent.add(request.body);
     return _inner.send(request);
   }
 }
 
 class Phone {
-  Phone(this.store) {
+  Phone(this.store, {String version = appVersion}) {
     service = Service(
       config,
       client: line,
       onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
     );
-    family = Family(store, service);
+    family = Family(store, service, version: version);
   }
   final Store store;
   final line = Line();
@@ -61,6 +74,32 @@ Entry spend(String id, int sen, {String label = 'Rice'}) => Entry(
   budget: 'groceries',
 );
 
+/// Saves a kind of record that this version does not know.
+Future<void> fromNewer(
+  Family family,
+  Store store,
+  Service service, {
+  bool gone = false,
+}) async {
+  await family.saved;
+  final link = await store.loadLink();
+  final fid = link['fid']! as String, me = link['me']! as String;
+  final key = base64Decode(link['key']! as String);
+  final id = Vault.hex(await Vault.derive(key, 'item goal g1', length: 16));
+  await service.commit([
+    Write.set('families/$fid/items/$id', {
+      'by': me,
+      's': true,
+      'c': await Vault.seal(key, {
+        'table': 'goal',
+        'id': 'g1',
+        if (gone) 'gone': true,
+        'data': {'name': 'Trip'},
+      }, about: '$fid $id $me'),
+    }, stamp: 't'),
+  ]);
+}
+
 Matcher problem(String text) => throwsA(
   isA<FamilyProblem>().having((p) => p.message, 'message', contains(text)),
 );
@@ -73,8 +112,8 @@ void main() {
   }
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  Future<Phone> phone([Store? store]) async {
-    final p = Phone(store ?? Store(NativeDatabase.memory()));
+  Future<Phone> phone([Store? store, String version = appVersion]) async {
+    final p = Phone(store ?? Store(NativeDatabase.memory()), version: version);
     await p.family.load();
     return p;
   }
@@ -330,6 +369,58 @@ void main() {
     await a.family.sync();
     final b = await join(a, 'Aina');
     expect(b.family.book.entries, hasLength(750));
+  });
+
+  test('a record from a newer version is noticed, not lost', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    expect(b.family.behind, isFalse);
+    await fromNewer(a.family, a.store, a.service);
+    await a.family.change(put: [spend('e1', 100)]);
+    await a.family.sync();
+    await b.family.sync();
+    expect(b.family.behind, isTrue);
+    expect(left(b), 89900, reason: 'the others still arrive');
+    await b.family.saved;
+    expect((await phone(b.store)).family.behind, isTrue);
+
+    await fromNewer(a.family, a.store, a.service, gone: true);
+    await b.family.sync();
+    expect(b.family.behind, isFalse, reason: 'it was removed');
+  });
+
+  test('an update fetches what the last version skipped', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    await a.family.change(put: [spend('e1', 100)]);
+    await a.family.sync();
+    // As if this phone went past e1 without being able to read it.
+    final past = {
+      ...await b.store.loadLink(),
+      'cursor': DateTime.now()
+          .toUtc()
+          .add(const Duration(hours: 1))
+          .toIso8601String(),
+    };
+    Future<int> after(Map<String, Object?> link, String version) async {
+      final store = Store(NativeDatabase.memory());
+      await store.writeFamily(rows: await b.store.loadFamily(), link: link);
+      final p = await phone(store, version);
+      await p.family.sync();
+      expect(p.family.trouble, isNull);
+      return p.family.book.entries.length;
+    }
+
+    final skipped = {
+      ...past,
+      'skipped': ['some record'],
+    };
+    expect(await after(skipped, appVersion), 0);
+    expect(await after(skipped, '99.0.0'), 1);
+    expect(await after(past, '99.0.0'), 0, reason: 'nothing was skipped');
+    expect(
+      await after({...past}..remove('app'), appVersion),
+      1,
+      reason: 'versions before 0.5.0 did not say if they skipped any',
+    );
   });
 
   test('codes', () async {

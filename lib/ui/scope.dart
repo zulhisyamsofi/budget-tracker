@@ -43,6 +43,7 @@ class Scope extends InheritedWidget {
     required this.dark,
     required this.notice,
     required this.files,
+    required this.openLink,
     required super.child,
   });
   final Controller data;
@@ -50,6 +51,9 @@ class Scope extends InheritedWidget {
   final bool dark;
   final Notice notice;
   final BackupFiles files;
+
+  /// Opens a link in the browser. False when that did not work.
+  final Future<bool> Function(Uri) openLink;
 
   static Scope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Scope>()!;

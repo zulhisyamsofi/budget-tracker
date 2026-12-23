@@ -77,6 +77,10 @@ flutter test
 
 ### Family sharing
 
+Members can have different versions of the app. A record that a version can't read is skipped with a
+message, and fetched after the update (`Family.behind`). So give a new kind of record a new table or
+`Kind` name, and never change what an existing field means.
+
 `firebase/firestore.rules` decides who may read and write. After a change, paste it into the Firebase
 console (Firestore Database, Rules, Publish). The project's web `apiKey` and `projectId` go in
 `lib/data/family/config.dart`. They are public by design. Never add a service account key.
@@ -90,12 +94,14 @@ npx firebase-tools@15.40.0 emulators:exec --project demo-budget "cd .. && flutte
 
 ## Releasing
 
-Raise `version` in `pubspec.yaml` first. The number after `+` must go up each time.
+Raise `version` in `pubspec.yaml` and `appVersion` in `lib/data/version.dart` first. The number after
+`+` must go up each time.
 
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
-Then add the `.apk` to a new release, tagged with the version, such as `v0.4.1`.
+Then add the `.apk` to a new release, tagged with the version, such as `v0.5.0`. Phones in a family look
+there once an hour while the app is open, and offer a newer version. They need exactly that kind of tag.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).

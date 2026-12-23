@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/family/service.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/widgets.dart';
@@ -13,7 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'family_test.dart' show Line, config;
+import 'family_test.dart' show Line, config, fromNewer;
 
 /// The family screens on one phone, with a partner on another.
 /// The chat's reply about [budget] that says [money].
@@ -332,6 +333,85 @@ void main() {
     expect(find.text('One budget for all of you'), findsOneWidget);
     expect(find.textContaining('no longer in the family'), findsOneWidget);
     expect(data.personal.balance(data.wallets.single.id), 95200);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
+  testWidgets('says when a newer version is needed or out', (tester) async {
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const apk =
+        'https://github.com/zulhisyamsofi/budget-tracker/releases/download/'
+        'v99.0.0/budget-tracker-99.0.0.apk';
+    final store = Store(NativeDatabase.memory());
+    final opened = <Uri>[];
+    var hour = 10;
+    await tester.runAsync(() async {
+      line = Line();
+      data = Controller(
+        store,
+        clock: () => DateTime(2026, 12, 23, hour),
+        config: config,
+        client: line,
+      );
+      await data.load();
+      data.setUp([(name: 'Maybank', sen: 100000)]);
+      await data.startFamily('Hisyam');
+      data.set('space', 'family');
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(
+          data: data,
+          openLink: (link) async {
+            opened.add(link);
+            return true;
+          },
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.text('Download'), findsNothing, reason: 'no release yet');
+
+    line.release = jsonEncode({
+      'tag_name': 'v99.0.0',
+      'assets': [
+        {'state': 'uploaded', 'browser_download_url': apk},
+      ],
+    });
+    hour += 2;
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(find.text('New version available'), findsOneWidget);
+    await shot(tester, '60-new-version');
+    await tap(tester, 'Personal');
+    expect(find.text('Download'), findsNothing);
+    await tap(tester, 'Family');
+    await tap(tester, 'Download');
+    expect(opened, [Uri.parse(apk)]);
+    expect(find.textContaining('Open the downloaded file'), findsOneWidget);
+    await tap(tester, find.byTooltip('Not now'));
+    expect(find.text('Download'), findsNothing);
+
+    // It comes back when this version is too old for the family.
+    final service = Service(
+      config,
+      client: line,
+      uid: data.family.places.single.uid,
+      refresh: (await tester.runAsync(store.loadLink))!['refresh'] as String?,
+      onSignIn: (_, _) async {},
+    );
+    await tester.runAsync(() => fromNewer(data.family, store, service));
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
+    expect(find.textContaining('this version can’t show'), findsOneWidget);
+    expect(find.text('Download'), findsOneWidget);
+    expect(find.byTooltip('Not now'), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await shot(tester, '61-behind');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });

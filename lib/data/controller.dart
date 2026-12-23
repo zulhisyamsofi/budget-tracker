@@ -9,6 +9,7 @@ import 'family/family.dart';
 import 'family/service.dart';
 import 'models.dart';
 import 'store.dart';
+import 'updates.dart';
 
 typedef Undo = void Function();
 
@@ -29,6 +30,8 @@ class Controller extends ChangeNotifier {
         onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
       ),
     )..addListener(_familyChanged);
+    updates = Updates(client: client, clock: clock)
+      ..addListener(notifyListeners);
   }
 
   final Store _store;
@@ -38,6 +41,13 @@ class Controller extends ChangeNotifier {
   /// The person's own records. Wallets and settings are only here.
   Book personal = Book(const []);
   late final Family family;
+  late final Updates updates;
+
+  /// Someone who uses the app alone stays offline, so only a phone in a family
+  /// looks for a newer version.
+  Future<void> lookForUpdate() async {
+    if (family.inside) await updates.check();
+  }
 
   /// The family space was chosen. Before joining, it shows how to start.
   bool get familySpace => settings['space'] == 'family' && family.available;
@@ -378,6 +388,7 @@ class Controller extends ChangeNotifier {
   @override
   void dispose() {
     family.dispose();
+    updates.dispose();
     super.dispose();
   }
 
