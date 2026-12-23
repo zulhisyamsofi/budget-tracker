@@ -95,7 +95,7 @@ Raise `version` in `pubspec.yaml` first. The number after `+` must go up each ti
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
-Then add the `.apk` to a new release, tagged with the version, such as `v0.3.0`.
+Then add the `.apk` to a new release, tagged with the version, such as `v0.4.0`.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).

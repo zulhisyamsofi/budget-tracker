@@ -333,12 +333,15 @@ void main() {
   });
 
   test('codes', () async {
+    var mixedUp = 0;
     for (var i = 0; i < 50; i++) {
       final secret = Vault.random(16);
       final code = await Code.write(CodeType.invite, secret);
       expect(await Code.read(CodeType.invite, code), secret);
-      expect(await Code.read(CodeType.recovery, code), isNull);
+      if (await Code.read(CodeType.recovery, code) != null) mixedUp++;
     }
+    // The check is one byte, so 1 in 256 passes for the other type by chance.
+    expect(mixedUp, lessThan(6));
     expect(await Code.read(CodeType.invite, 'hello there'), isNull);
   });
 }
