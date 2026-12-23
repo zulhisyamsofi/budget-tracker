@@ -99,7 +99,9 @@ class Service {
     } catch (e) {
       throw ServiceError(Trouble.offline, '$e');
     }
-    if (reply.statusCode == 200) return jsonDecode(utf8.decode(reply.bodyBytes));
+    if (reply.statusCode == 200) {
+      return jsonDecode(utf8.decode(reply.bodyBytes));
+    }
     throw ServiceError(switch (reply.statusCode) {
       401 => Trouble.signedOut,
       403 => Trouble.denied,

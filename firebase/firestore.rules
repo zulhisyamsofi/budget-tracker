@@ -154,6 +154,8 @@ service cloud.firestore {
         allow update: if isMember(f) && valid()
           && request.resource.data.s == resource.data.s
           && (resource.data.s == true || resource.data.by == me());
+        // Only used when the last member leaves and the family is erased.
+        allow delete: if isOwner(f);
       }
     }
   }

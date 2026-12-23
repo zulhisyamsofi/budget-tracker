@@ -103,7 +103,12 @@ enum Kind {
 
   /// Into and out of a savings jar.
   save(-1),
-  unsave(1);
+  unsave(1),
+
+  /// My side of a family record: what it took from or gave to my wallet.
+  /// The family never sees these.
+  toFamily(-1),
+  fromFamily(1);
 
   const Kind(this.sign);
 
@@ -119,12 +124,13 @@ class Entry extends Item {
     required this.sen,
     required this.day,
     required this.at,
-    required this.wallet,
+    this.wallet = '',
     this.label = '',
     this.budget,
     this.bill,
     this.debt,
     this.jar,
+    this.by,
   });
   final Kind kind;
   final int sen;
@@ -132,9 +138,15 @@ class Entry extends Item {
 
   /// When it was written, in milliseconds. Orders entries within a day.
   final int at;
+
+  /// Empty on a family record: whose wallet paid stays on their phone.
   final String wallet;
   final String label;
   final String? budget, bill, debt, jar;
+
+  /// The family member who added it. Filled in from the signed record, so it
+  /// is not part of [toJson].
+  final String? by;
 
   @override
   String get table => 'entry';
@@ -144,7 +156,7 @@ class Entry extends Item {
     'sen': sen,
     'day': day,
     'at': at,
-    'wallet': wallet,
+    if (wallet.isNotEmpty) 'wallet': wallet,
     if (label.isNotEmpty) 'label': label,
     if (budget != null) 'budget': budget,
     if (bill != null) 'bill': bill,
@@ -163,7 +175,22 @@ class Setting extends Item {
   Map<String, Object?> toJson() => {'value': value};
 }
 
-Item itemFromJson(String table, String id, Map<String, Object?> j) {
+/// Someone in the family, under the name they chose.
+class Member extends Item {
+  const Member(super.id, {required this.name});
+  final String name;
+  @override
+  String get table => 'member';
+  @override
+  Map<String, Object?> toJson() => {'name': name};
+}
+
+Item itemFromJson(
+  String table,
+  String id,
+  Map<String, Object?> j, {
+  String? by,
+}) {
   T get<T>(String key) => switch (j[key]) {
     final T value => value,
     _ => throw FormatException('Bad $table $key'),
@@ -192,6 +219,7 @@ Item itemFromJson(String table, String id, Map<String, Object?> j) {
       target: money('target'),
       done: get('done'),
     ),
+    'member' => Member(id, name: get('name')),
     'setting' => Setting(id, get('value')),
     'entry' => Entry(
       id,
@@ -201,12 +229,13 @@ Item itemFromJson(String table, String id, Map<String, Object?> j) {
       sen: money('sen'),
       day: dayKey(parseDay(get('day'))),
       at: get('at'),
-      wallet: get('wallet'),
+      wallet: get<String?>('wallet') ?? '',
       label: get<String?>('label') ?? '',
       budget: get('budget'),
       bill: get('bill'),
       debt: get('debt'),
       jar: get('jar'),
+      by: by,
     ),
     _ => throw FormatException('Unknown $table'),
   };

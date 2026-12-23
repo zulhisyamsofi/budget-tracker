@@ -19,6 +19,8 @@ class Book {
           jars.add(item);
         case Entry():
           entries.add(item);
+        case Member():
+          members.add(item);
         case Setting():
           settings[item.id] = item.value;
       }
@@ -34,6 +36,7 @@ class Book {
   final bills = <Bill>[];
   final debts = <Debt>[];
   final jars = <Jar>[];
+  final members = <Member>[];
   final settings = <String, String>{};
 
   /// Oldest first.
@@ -46,11 +49,14 @@ class Book {
     ...debts,
     ...jars,
     ...entries,
+    ...members,
     for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
   ];
 
   Budget? budget(String? id) => budgets.where((b) => b.id == id).firstOrNull;
   Wallet? wallet(String? id) => wallets.where((w) => w.id == id).firstOrNull;
+
+  Member? member(String? id) => members.where((m) => m.id == id).firstOrNull;
 
   int balance(String wallet) => entries
       .where((e) => e.wallet == wallet)

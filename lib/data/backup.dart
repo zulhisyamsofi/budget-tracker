@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'models.dart';
 
 const _app = 'budget-tracker';
-const _version = 1;
+
+/// 2 added the wallet side of family records.
+const _version = 2;
 
 String encodeBackup(Iterable<Item> items, DateTime now) =>
     const JsonEncoder.withIndent(' ').convert({
@@ -62,6 +64,7 @@ List<Item> decodeBackup(String text) {
   final ok =
       known.length == items.length &&
       items.whereType<Wallet>().isNotEmpty &&
+      items.whereType<Member>().isEmpty &&
       items.whereType<Entry>().every(
         (e) =>
             has('wallet', e.wallet) &&

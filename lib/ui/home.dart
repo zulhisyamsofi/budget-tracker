@@ -392,6 +392,8 @@ String describe(Book book, Entry e) {
     Kind.payBack => 'You paid $who back $money',
     Kind.save => '$money saved for $goal',
     Kind.unsave => '$money taken out of $goal',
+    Kind.toFamily => '$money for the family, ${e.label}',
+    Kind.fromFamily => '$money back from the family, ${e.label}',
   };
 }
 

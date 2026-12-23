@@ -11,9 +11,8 @@ abstract final class Vault {
   static final _x25519 = X25519();
   static final _random = Random.secure();
 
-  static Uint8List random(int length) => Uint8List.fromList(
-    List.generate(length, (_) => _random.nextInt(256)),
-  );
+  static Uint8List random(int length) =>
+      Uint8List.fromList(List.generate(length, (_) => _random.nextInt(256)));
 
   /// [about] is not secret. Opening fails unless it is the same, so a locked
   /// record can't be passed off as another one.
@@ -93,9 +92,8 @@ abstract final class Vault {
     return value.toString().padLeft(4, '0');
   }
 
-  static String hex(List<int> bytes) => [
-    for (final b in bytes) b.toRadixString(16).padLeft(2, '0'),
-  ].join();
+  static String hex(List<int> bytes) =>
+      [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
 }
 
 enum CodeType { invite, recovery }

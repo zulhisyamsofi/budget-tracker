@@ -1,0 +1,309 @@
+@Tags(['service'])
+library;
+
+import 'dart:io';
+
+import 'package:budget_tracker/data/family/config.dart';
+import 'package:budget_tracker/data/family/family.dart';
+import 'package:budget_tracker/data/family/service.dart';
+import 'package:budget_tracker/data/family/vault.dart';
+import 'package:budget_tracker/data/models.dart';
+import 'package:budget_tracker/data/book.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
+
+/// These run against the Firebase emulators, with the real access rules:
+/// `firebase emulators:start --project demo-budget` in the firebase folder.
+const config = ServiceConfig(
+  project: 'demo-budget',
+  apiKey: 'test',
+  firestore: 'http://127.0.0.1:8085',
+  identity: 'http://127.0.0.1:9099/identitytoolkit.googleapis.com',
+  token: 'http://127.0.0.1:9099/securetoken.googleapis.com',
+);
+
+class Line extends http.BaseClient {
+  final _inner = IOClient(HttpClient()..findProxy = (_) => 'DIRECT');
+  var cut = false;
+  final sent = <String>[];
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    if (cut) throw const SocketException('No connection');
+    if (request is http.Request) sent.add(request.body);
+    return _inner.send(request);
+  }
+}
+
+class Phone {
+  Phone(this.store) {
+    service = Service(
+      config,
+      client: line,
+      onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
+    );
+    family = Family(store, service);
+  }
+  final Store store;
+  final line = Line();
+  late final Service service;
+  late final Family family;
+}
+
+const groceries = Budget('groceries', name: 'Groceries', monthly: 90000);
+Entry spend(String id, int sen, {String label = 'Rice'}) => Entry(
+  id,
+  kind: Kind.spend,
+  sen: sen,
+  day: '2026-12-23',
+  at: 1,
+  label: label,
+  budget: 'groceries',
+);
+
+Matcher problem(String text) => throwsA(
+  isA<FamilyProblem>().having((p) => p.message, 'message', contains(text)),
+);
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  Future<Phone> phone([Store? store]) async {
+    final p = Phone(store ?? Store(NativeDatabase.memory()));
+    await p.family.load();
+    return p;
+  }
+
+  Future<Phone> join(Phone owner, String name, {String? back}) async {
+    final p = await phone();
+    await p.family.ask(await owner.family.invite(back: back), name);
+    await owner.family.sync(people: true);
+    final asking = owner.family.asking.single;
+    expect(asking.name, name);
+    expect(asking.number, p.family.waitingNumber);
+    await owner.family.approve(asking);
+    await p.family.sync(people: true);
+    expect(p.family.inside, isTrue);
+    await owner.family.sync(people: true);
+    return p;
+  }
+
+  Future<Phone> start([String name = 'Hisyam']) async {
+    final p = await phone();
+    await p.family.create(name, const [groceries]);
+    await p.family.sync(people: true);
+    expect(p.family.trouble, isNull);
+    expect(p.family.unsent, isFalse);
+    return p;
+  }
+
+  int left(Phone p) => p.family.book.left(
+    p.family.book.budget('groceries')!,
+    '2026-12',
+  );
+
+  test('two phones share, and the service sees only locked text', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    expect(b.family.owner, isFalse);
+    expect(b.family.book.members.map((m) => m.name), {'Hisyam', 'Aina'});
+    expect(left(b), 90000);
+
+    await a.family.change(put: [spend('e1', 8000)]);
+    await a.family.sync();
+    await b.family.change(put: [spend('e2', 500, label: 'Secret snack')]);
+    await b.family.sync();
+    await a.family.sync();
+    expect(left(a), 81500);
+    expect(left(b), 81500);
+    final e = a.family.book.entries.firstWhere((e) => e.id == 'e2');
+    expect(a.family.nameOf(e.by), 'Aina');
+
+    final all = [...a.line.sent, ...b.line.sent].join();
+    for (final word in ['Rice', 'snack', 'Aina', 'Hisyam', 'Groceries', '8000']) {
+      expect(all, isNot(contains(word)));
+    }
+
+    // Remove, and it stays removed.
+    await a.family.change(remove: [spend('e1', 8000)]);
+    await a.family.sync();
+    await b.family.sync();
+    expect(left(b), 89500);
+  });
+
+  test('offline changes are sent later, and survive a restart', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    a.line.cut = true;
+    await a.family.change(put: [spend('off', 1000)]);
+    await a.family.sync();
+    expect(a.family.trouble, Trouble.offline);
+    expect(a.family.unsent, isTrue);
+    await b.family.change(
+      put: [const Budget('groceries', name: 'Food', monthly: 80000)],
+    );
+    await b.family.sync();
+
+    final again = await phone(a.store);
+    expect(again.family.unsent, isTrue);
+    await again.family.sync();
+    await b.family.sync();
+    expect(left(b), 79000);
+    expect(left(again), 79000);
+    expect(again.family.trouble, isNull);
+  });
+
+  test('nobody can change what another member spent', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    await a.family.change(put: [spend('mine', 5000)]);
+    await a.family.sync();
+    await b.family.sync();
+    await b.family.change(put: [spend('mine', 1), spend('ok', 100)]);
+    await b.family.sync();
+    expect(b.family.trouble, isNull);
+    expect(left(b), 84900, reason: 'the refused change is taken back');
+    await a.family.sync();
+    expect(left(a), 84900);
+  });
+
+  test('an invite works once, and only an owner lets people in', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    final code = await b.family.invite();
+    final c = await phone(), d = await phone();
+    await c.family.ask('Join me! ${code.toLowerCase()} see you', 'Dan');
+    await expectLater(d.family.ask(code, 'Eve'), problem('already used'));
+    await b.family.sync(people: true);
+    expect(b.family.asking, isEmpty);
+    await a.family.sync(people: true);
+    await a.family.decline(a.family.asking.single);
+    await c.family.sync();
+    expect(c.family.inside, isFalse);
+    expect(c.family.waiting, isFalse);
+    await expectLater(d.family.ask(code, 'Eve'), problem('already used'));
+    await expectLater(b.family.invite(back: a.family.me), problem('owner'));
+
+    // The rules, not only the app, stop a member from approving or promoting.
+    final fid = b.store.loadLink().then((l) => l['fid']);
+    final uid = b.service.uid;
+    for (final (path, owner) in [
+      ('members/$uid', true),
+      ('members/${d.service.uid}', false),
+    ]) {
+      await expectLater(
+        b.service.commit([
+          Write.set('families/${await fid}/$path', {
+            'm': newId(),
+            'owner': owner,
+          }),
+        ]),
+        throwsA(isA<ServiceError>()),
+      );
+    }
+    // Strangers see nothing.
+    await expectLater(
+      d.service.list('families/${await fid}/items'),
+      throwsA(isA<ServiceError>()),
+    );
+    await expectLater(
+      d.service.list('families/${await fid}/members'),
+      throwsA(isA<ServiceError>()),
+    );
+    await expectLater(
+      d.service.commit([
+        Write.set('families/${await fid}/members/${d.service.uid}', {
+          'm': newId(),
+          'owner': true,
+        }),
+      ]),
+      throwsA(isA<ServiceError>()),
+    );
+  });
+
+  test('a lost phone: invited back with the same name and history', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    final aina = b.family.me!;
+    await b.family.change(put: [spend('old', 700)]);
+    await b.family.sync();
+    final again = await join(a, 'Aina (new phone)', back: aina);
+    expect(again.family.me, aina);
+    expect(again.family.nameOf(aina), 'Aina');
+    expect(left(again), 89300);
+    await again.family.change(put: [spend('old', 800)]);
+    await again.family.sync();
+    expect(left(again), 89200, reason: 'old expenses are still theirs');
+
+    await b.family.sync();
+    expect(b.family.inside, isFalse);
+    expect(b.family.news, contains('no longer in the family'));
+    expect(b.family.book.entries, isEmpty);
+  });
+
+  test('an owner returns with the recovery code', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    final code = (await a.family.recoveryCode())!;
+    expect(code, matches(RegExp(r'^([0-9A-Z]{4}-){6}[0-9A-Z]{4}$')));
+    final again = await phone();
+    final wrong = code.replaceRange(0, 1, code[0] == '2' ? '3' : '2');
+    await expectLater(again.family.recover(wrong), problem('not a recovery'));
+    await expectLater(again.family.ask(code, 'X'), problem('not an invite'));
+    await again.family.recover(code);
+    expect(again.family.owner, isTrue);
+    expect(again.family.me, a.family.me);
+    expect(again.family.book.members, hasLength(2));
+    await a.family.sync();
+    expect(a.family.inside, isFalse);
+    expect(await again.family.recoveryCode(), code);
+
+    // A second owner removes the first, whose code then stops working.
+    await again.family.sync(people: true);
+    await again.family.makeOwner(
+      again.family.places.firstWhere((p) => p.member == b.family.me),
+    );
+    await b.family.sync(people: true);
+    expect(b.family.owner, isTrue);
+    expect(await b.family.recoveryCode(), isNotNull);
+    await b.family.remove(
+      b.family.places.firstWhere((p) => p.member == again.family.me),
+    );
+    await again.family.sync();
+    expect(again.family.inside, isFalse);
+    final third = await phone();
+    await expectLater(third.family.recover(code), problem('no longer works'));
+  });
+
+  test('names are unique, leaving needs another owner', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    await expectLater(a.family.rename(' aina '), problem('already a'));
+    final c = await phone();
+    await c.family.ask(await a.family.invite(), 'AINA');
+    await a.family.sync(people: true);
+    await expectLater(
+      a.family.approve(a.family.asking.single),
+      problem('Invite back'),
+    );
+    await expectLater(a.family.leave(), problem('only owner'));
+    await b.family.leave();
+    expect(b.family.inside, isFalse);
+    await a.family.leave();
+    expect(a.family.inside, isFalse);
+  });
+
+  test('a long history arrives whole', () async {
+    final a = await start();
+    await a.family.change(put: [for (var i = 0; i < 750; i++) spend('x$i', 1)]);
+    await a.family.sync();
+    final b = await join(a, 'Aina');
+    expect(b.family.book.entries, hasLength(750));
+  });
+
+  test('codes', () async {
+    for (var i = 0; i < 50; i++) {
+      final secret = Vault.random(16);
+      final code = await Code.write(CodeType.invite, secret);
+      expect(await Code.read(CodeType.invite, code), secret);
+      expect(await Code.read(CodeType.recovery, code), isNull);
+    }
+    expect(await Code.read(CodeType.invite, 'hello there'), isNull);
+  });
+}
