@@ -4,11 +4,15 @@ import '../data/models.dart';
 import '../data/money.dart';
 import '../data/spend_parser.dart';
 import 'budget_sheets.dart';
+import 'home.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
 /// Stands for the chip that adds a budget.
-const _newBudget = '';
+const _newBudget = '+';
+
+/// Stands for the chip that shows every budget.
+const _allBudgets = '';
 
 /// Adds a spend from a message, or changes one that was sent.
 class SpendSheet extends StatefulWidget {
@@ -31,6 +35,9 @@ class _SpendSheetState extends State<SpendSheet> {
   late String? _picked = widget.edit?.budget;
   late String _name = _read().name;
   String? _wallet;
+
+  /// Every budget is on show, not only the ones used most.
+  var _all = false;
   late String? _day = widget.edit?.day;
 
   @override
@@ -97,6 +104,14 @@ class _SpendSheetState extends State<SpendSheet> {
         ? 'Which bill is it?'
         : '${rm(sen)} for $name, in ${budget.name}';
 
+    final shown = _all
+        ? book.budgets
+        : book.mostUsed(shortList, data.now, also: budget?.id);
+    void pick(String id) => setState(() {
+      _picked = id;
+      _all = false;
+    });
+
     void send() {
       if (!ready) return;
       final undo = data.spend(
@@ -145,16 +160,18 @@ class _SpendSheetState extends State<SpendSheet> {
         Labelled(
           'Budget',
           Chips(
-            {for (final b in book.budgets) b.id: b.name, _newBudget: '+ New'},
+            {
+              for (final b in shown) b.id: b.name,
+              if (shown.length < book.budgets.length)
+                _allBudgets: 'See all ${book.budgets.length}',
+              _newBudget: '+ New',
+            },
             budget?.id,
-            (id) => id == _newBudget
-                ? openSheet(
-                    context,
-                    NewBudgetSheet(
-                      onAdded: (id) => setState(() => _picked = id),
-                    ),
-                  )
-                : setState(() => _picked = id),
+            (id) => switch (id) {
+              _allBudgets => setState(() => _all = true),
+              _newBudget => openSheet(context, NewBudgetSheet(onAdded: pick)),
+              _ => pick(id),
+            },
           ),
         ),
         if (book.bills.isNotEmpty &&

@@ -328,15 +328,82 @@ void main() {
     expect(find.text('Remove this category'), findsNothing);
     await shot(tester, '64-used');
     await tap(tester, find.byTooltip('Close'));
+    // Pets has never been used, so it is behind "See all".
+    expect(find.text('Pets'), findsNothing);
+    await tap(tester, 'See all 8 categories');
     await tap(tester, 'Pets');
     await tap(tester, 'Remove this category');
     expect(find.text('Pets'), findsNothing);
-    await tap(tester, 'Undo');
-    expect(find.text('Pets'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    expect(data.book.budgets, hasLength(7));
 
-    for (var i = 1; i <= 12; i++) {
-      data.addBudget('Extra $i');
+    // An older spend keeps its answer, and changing it corrects the next.
+    final bank = data.book.wallets.first.id;
+    data.spend(sen: 1800, name: 'Lunch', budget: 'eating', wallet: bank);
+    data.spend(sen: 3200, name: 'Dinner', budget: 'eating', wallet: bank);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('RM 482 left.'), findsOneWidget);
+    expect(find.textContaining('RM 450 left.'), findsOneWidget);
+    await shot(tester, '66-replies');
+    await tap(tester, 'Lunch');
+    await type(tester, 0, 'Lunch 28');
+    await tap(tester, 'Save');
+    expect(find.textContaining('RM 472 left.'), findsOneWidget);
+    expect(find.textContaining('RM 440 left.'), findsOneWidget);
+    await rest(tester);
+
+    for (final name in [
+      'Pets',
+      'Petrol',
+      'Clothes',
+      'Kids',
+      'School',
+      'Parents',
+      'Travel',
+      'Hobbies',
+      'Coffee',
+      'Home',
+      'Garden',
+      'Repairs',
+      'Insurance',
+      'Tax',
+      'Charity',
+      'Beauty',
+      'Sports',
+      'Music',
+      'Books',
+      'Phone',
+      'Parking',
+      'Snacks',
+      'Other',
+    ]) {
+      data.addBudget(name, sen: 10000);
     }
+    expect(data.book.budgets, hasLength(30));
+    data.spend(
+      sen: 2500,
+      name: 'Cat food',
+      budget: data.book.budgets[7].id,
+      wallet: bank,
+    );
+    await tester.pumpAndSettle();
+    await shot(tester, '70-chat-30');
+    await tap(tester, 'See all 30 categories');
+    await shot(tester, '71-all-30');
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'What did you spend?');
+    await type(tester, 0, 'Shirt 60');
+    await shot(tester, '72-spend-30');
+    await tap(tester, 'See all 30');
+    await shot(tester, '73-spend-all-30');
+    await tap(tester, 'Clothes');
+    expect(find.text('RM 60 for Shirt, in Clothes'), findsOneWidget);
+    expect(find.text('Snacks'), findsNothing);
+    await tap(tester, 'Send');
+    await rest(tester);
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await shot(tester, '74-settings-30');
+    await tap(tester, 'Chat');
     for (final (size, text) in [
       (const Size(390, 844), 1.0),
       (const Size(320, 568), 1.0),

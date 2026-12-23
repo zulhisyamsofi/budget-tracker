@@ -4,6 +4,7 @@ import '../data/backup.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
+import 'home.dart';
 import 'palette.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -62,7 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ],
         _Heading(data.shared ? 'Family budgets each month' : 'Monthly budgets'),
-        for (final b in data.book.budgets)
+        for (final b in data.book.mostUsed(shortList, data.now))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: RowCard(
@@ -75,9 +76,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           alignment: Alignment.centerLeft,
           child: Padding(
             padding: const EdgeInsets.only(left: 16),
-            child: LinkButton(
-              'Add a category',
-              onTap: () => openSheet(context, const NewBudgetSheet()),
+            child: Wrap(
+              spacing: 24,
+              children: [
+                if (data.book.budgets.length > shortList) const SeeAll(),
+                LinkButton(
+                  'Add a category',
+                  onTap: () => openSheet(context, const NewBudgetSheet()),
+                ),
+              ],
             ),
           ),
         ),

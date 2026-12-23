@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/book.dart';
@@ -17,6 +19,91 @@ class HomeScreen extends StatelessWidget {
       Scope.of(context).data.settings['layout'] == 'grid'
       ? const _Grid()
       : const _Chat();
+}
+
+/// How many budgets are on show before the rest move behind "See all".
+const shortList = 6;
+
+class SeeAll extends StatelessWidget {
+  const SeeAll({super.key});
+  @override
+  Widget build(BuildContext context) => LinkButton(
+    'See all ${Scope.of(context).data.book.budgets.length} categories',
+    onTap: () => openSheet(context, const EveryBudgetSheet()),
+  );
+}
+
+/// Every budget at a glance.
+class EveryBudgetSheet extends StatelessWidget {
+  const EveryBudgetSheet({super.key});
+  @override
+  Widget build(BuildContext context) => SheetFrame(
+    title: 'All categories',
+    children: [
+      BudgetTiles(Scope.of(context).data.book.budgets),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: LinkButton(
+          'Add a category',
+          onTap: () => openSheet(context, const NewBudgetSheet()),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Budgets three to a row, each with what is left.
+class BudgetTiles extends StatelessWidget {
+  const BudgetTiles(this.budgets, {super.key});
+  final List<Budget> budgets;
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final book = scope.data.book;
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final b in budgets)
+            SizedBox(
+              width: (box.maxWidth - 12.01) / 3,
+              child: Tap(
+                onTap: () => openSheet(context, BudgetSheet(b)),
+                colour: p.card,
+                radius: 16,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      b.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: p.quiet),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        leftText(book, b, scope.data.month),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 String leftText(Book book, Budget budget, String month) {
@@ -88,47 +175,13 @@ class _Chat extends StatelessWidget {
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
     final win = book.weekWin(today);
-    final top = LayoutBuilder(
-      builder: (context, box) => Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final b in book.budgets)
-            SizedBox(
-              width: (box.maxWidth - 12.01) / 3,
-              child: Tap(
-                onTap: () => openSheet(context, BudgetSheet(b)),
-                colour: p.card,
-                radius: 16,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      b.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: p.quiet),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        leftText(book, b, scope.data.month),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+    final shown = book.mostUsed(shortList, today);
+    final top = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        BudgetTiles(shown),
+        if (shown.length < book.budgets.length) const SeeAll(),
+      ],
     );
     return LayoutBuilder(
       builder: (context, screen) => Column(
@@ -150,7 +203,7 @@ class _Chat extends StatelessWidget {
               ],
             ),
           ),
-          // Many budgets scroll here, so the messages always have room.
+          // On a low screen these scroll, so the messages always have room.
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: screen.maxHeight * 0.4),
             child: SingleChildScrollView(
@@ -207,7 +260,7 @@ class _Chat extends StatelessWidget {
                           align: TextAlign.center,
                         ),
                       ),
-                    _EntryView(entry, latest: i == 1),
+                    _EntryView(entry),
                   ],
                 );
               },
@@ -324,9 +377,8 @@ class _Bubble extends StatelessWidget {
 }
 
 class _EntryView extends StatelessWidget {
-  const _EntryView(this.entry, {required this.latest});
+  const _EntryView(this.entry);
   final Entry entry;
-  final bool latest;
 
   @override
   Widget build(BuildContext context) {
@@ -375,14 +427,11 @@ class _EntryView extends StatelessWidget {
                 '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
             onTap: open,
           ),
-          // Only the newest spend is answered, so an answer is never stale.
-          if (latest &&
-              budget != null &&
-              entry.day.startsWith(scope.data.month))
+          if (entry.kind == Kind.spend && budget != null)
             _Bubble(
               mine: false,
               title: budget.name,
-              text: _answer(book, budget, scope.data.now),
+              text: _answer(book, budget, entry),
               onTap: () => openSheet(context, BudgetSheet(budget)),
             ),
         ],
@@ -390,20 +439,19 @@ class _EntryView extends StatelessWidget {
     );
   }
 
-  static String _answer(Book book, Budget b, DateTime today) {
-    final month = Book.monthOf(today);
-    final left = book.left(b, month);
+  /// How the budget stood right after this spend.
+  static String _answer(Book book, Budget b, Entry entry) {
+    final spent = book.spentAfter(entry);
+    final left = b.monthly - spent;
     final bills = b.id == billsBudget;
-    if (bills && book.allBillsPaid(month) && (b.monthly == 0 || left >= 0)) {
+    if (bills && book.paidLastBill(entry) && (b.monthly == 0 || left >= 0)) {
       return 'That was the last one. All paid!';
     }
-    if (b.monthly == 0) {
-      return '${rm(book.spent(b.id, month))} so far this month.';
-    }
+    if (b.monthly == 0) return '${rm(spent)} so far this month.';
     if (left < 0) return '${rm(-left)} over budget.';
     if (left == 0) return 'Nothing left in this budget.';
     if (bills) return '${rm(left)} left for bills.';
-    final days = daysLeft(today);
+    final days = daysLeft(parseDay(entry.day));
     if (days == 0) return '${rm(left)} left on the last day.';
     final perDay = left ~/ days ~/ 100;
     return perDay == 0
@@ -445,8 +493,17 @@ class _Grid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final extra = book.planned.isEmpty || win != null ? 76.0 : 0.0;
-        final height = ((box.maxHeight - 126 - extra) / book.budgets.length - 8)
-            .clamp(68.0, 116.0);
+        // As many as fit without scrolling. "See all" takes one place.
+        final room = box.maxHeight - 126 - extra;
+        final fits = room ~/ 76;
+        final shown = book.budgets.length <= fits
+            ? book.budgets
+            : book.mostUsed(max(shortList, fits - 1), today);
+        final all = shown.length == book.budgets.length;
+        final height = (room / (shown.length + (all ? 0 : 1)) - 8).clamp(
+          68.0,
+          116.0,
+        );
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
           children: [
@@ -522,10 +579,15 @@ class _Grid extends StatelessWidget {
                   onTap: () => showWeek(context, win),
                 ),
               ),
-            for (final b in book.budgets)
+            for (final b in shown)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _GridRow(b, height),
+              ),
+            if (!all)
+              const Padding(
+                padding: EdgeInsets.only(left: 14),
+                child: Align(alignment: Alignment.centerLeft, child: SeeAll()),
               ),
           ],
         );

@@ -119,6 +119,10 @@ void main() {
     await tap(tester, 'Start a family');
     await type(tester, 0, 'Hisyam');
     await tap(tester, 'Start');
+    // The first request to a service that just started can take seconds.
+    for (var i = 0; i < 10 && !data.family.inside; i++) {
+      await settle(tester);
+    }
     expect(find.text('Keep this code safe'), findsOneWidget);
     await shot(tester, '41-recovery');
     await tap(tester, 'I have written it down');
@@ -178,6 +182,9 @@ void main() {
     expect(find.text('Maybank'), findsOneWidget);
     await tap(tester, 'Send');
     expect(data.personal.balance(data.wallets.single.id), 98200);
+    // Both spends keep their answer, whoever added them.
+    expect(find.textContaining('RM 820 left.'), findsOneWidget);
+    expect(find.textContaining('RM 482 left.'), findsOneWidget);
     await shot(tester, '47-family-chat');
 
     // Mine can be changed, theirs can't.
@@ -221,6 +228,7 @@ void main() {
     await settle(tester);
     expect(data.family.book.budgets.last.name, 'Pets');
     expect(data.personal.budgets, hasLength(6));
+    await tap(tester, 'See all 7 categories');
     await tap(tester, 'Pets');
     await tester.runAsync(() async {
       partner.removeBudget(partner.family.book.budgets.last);
@@ -230,6 +238,7 @@ void main() {
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
     expect(data.family.book.budgets, hasLength(6));
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
 
     // Personal keeps its own budget. The wallet shows what family cost.

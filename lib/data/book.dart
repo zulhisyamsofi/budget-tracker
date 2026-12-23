@@ -77,6 +77,55 @@ class Book {
 
   int left(Budget b, String month) => b.monthly - spent(b.id, month);
 
+  /// The [count] budgets used most in the last 90 days, in their usual order.
+  /// [also] is always one of them.
+  List<Budget> mostUsed(int count, DateTime today, {String? also}) {
+    if (budgets.length <= count) return budgets;
+    final from = dayKey(DateTime(today.year, today.month, today.day - 90));
+    final uses = <String?, int>{};
+    for (final e in entries) {
+      if (e.kind == Kind.spend && e.day.compareTo(from) >= 0) {
+        uses[e.budget] = (uses[e.budget] ?? 0) + 1;
+      }
+    }
+    int rank(int i) =>
+        budgets[i].id == also ? 1 << 40 : uses[budgets[i].id] ?? 0;
+    final order = [for (var i = 0; i < budgets.length; i++) i]
+      ..sort((a, b) {
+        final use = rank(b).compareTo(rank(a));
+        return use != 0 ? use : a.compareTo(b);
+      });
+    return [for (final i in order.take(count).toList()..sort()) budgets[i]];
+  }
+
+  /// Spends in the month of [entry], up to and including it. Worked out from
+  /// the records, so an answer stays true when an older one changes.
+  Iterable<Entry> _until(Entry entry) sync* {
+    final month = entry.day.substring(0, 7);
+    for (final e in entries) {
+      if (e.kind == Kind.spend && e.day.startsWith(month)) yield e;
+      if (e.id == entry.id) return;
+    }
+  }
+
+  /// What [entry]'s budget had been used for right after it.
+  int spentAfter(Entry entry) => _until(
+    entry,
+  ).where((e) => e.budget == entry.budget).fold(0, (sum, e) => sum + e.sen);
+
+  /// True when [entry] paid the month's last usual bill.
+  bool paidLastBill(Entry entry) {
+    if (entry.bill == null) return false;
+    final usual = _usualBills(entry.day.substring(0, 7));
+    final paid = {
+      for (final e in _until(entry))
+        if (e.id != entry.id) e.bill,
+    };
+    return usual.contains(entry.bill) &&
+        !paid.contains(entry.bill) &&
+        usual.every((b) => b == entry.bill || paid.contains(b));
+  }
+
   /// Budgets without an amount don't count, or every spend would look over.
   Iterable<Budget> get planned => budgets.where((b) => b.monthly > 0);
   int planTotal() => planned.fold(0, (sum, b) => sum + b.monthly);
@@ -88,12 +137,23 @@ class Book {
 
   /// True once every bill paid in an earlier month is paid this month too.
   bool allBillsPaid(String month) {
-    final usual = bills.where(
-      (b) => entries.any(
-        (e) => e.bill == b.id && e.day.substring(0, 7).compareTo(month) < 0,
-      ),
-    );
-    return usual.isNotEmpty && usual.every((b) => billPaid(b, month));
+    final usual = _usualBills(month);
+    return usual.isNotEmpty &&
+        bills
+            .where((b) => usual.contains(b.id))
+            .every((b) => billPaid(b, month));
+  }
+
+  /// Ids of the bills paid in a month before [month].
+  Set<String> _usualBills(String month) {
+    final before = {
+      for (final e in entries)
+        if (e.day.substring(0, 7).compareTo(month) < 0) e.bill,
+    };
+    return {
+      for (final b in bills)
+        if (before.contains(b.id)) b.id,
+    };
   }
 
   /// What this bill cost last time.

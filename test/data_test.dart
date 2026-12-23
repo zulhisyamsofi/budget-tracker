@@ -145,6 +145,76 @@ void main() {
     expect(c.book.spent('bills', c.month), 17600);
   });
 
+  test('each spend keeps its own answer', () {
+    c.saveBudgets({'eating': 50000});
+    void eat(String name, int sen, {String? day, String budget = 'eating'}) =>
+        c.spend(sen: sen, name: name, budget: budget, wallet: bank(), day: day);
+    Entry named(String name) =>
+        c.book.entries.firstWhere((e) => e.label == name);
+    int after(String name) => c.book.spentAfter(named(name));
+    eat('First', 1000);
+    c = c..spend(sen: 700, name: 'Bus', budget: 'transport', wallet: bank());
+    eat('Second', 2000);
+    expect([after('First'), after('Bus'), after('Second')], [1000, 700, 3000]);
+    // An earlier day, written later, takes its place in the count.
+    final day = dayKey(DateTime(c.now.year, c.now.month, 1));
+    eat('Early', 500, day: day);
+    if (day != c.today) {
+      expect(
+        [after('Early'), after('First'), after('Second')],
+        [500, 1500, 3500],
+      );
+    }
+    // Changing or removing one corrects the ones after it.
+    c.spend(
+      sen: 1500,
+      name: 'First',
+      budget: 'eating',
+      wallet: bank(),
+      edit: named('First'),
+    );
+    expect(after('Second'), 4000);
+    c.removeEntry(named('First'));
+    expect(after('Second'), 2500);
+    // Another month counts on its own.
+    eat('Before', 900, day: '2020-01-05');
+    expect([after('Before'), after('Second')], [900, 2500]);
+  });
+
+  test('only the last bill says that all are paid', () {
+    void pay(String name, String day) => c.spend(
+      sen: 100,
+      name: name,
+      budget: billsBudget,
+      wallet: bank(),
+      day: day,
+    );
+    pay('Rent', '2020-01-02');
+    pay('Phone', '2020-01-03');
+    pay('Rent', '2020-02-02');
+    pay('Phone', '2020-02-03');
+    pay('Phone', '2020-02-04');
+    expect(c.book.entries.map(c.book.paidLastBill), [
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  test('the budgets used most, in their usual order', () {
+    final pets = c.addBudget('Pets').id;
+    expect(c.book.mostUsed(7, c.now), hasLength(7));
+    c.spend(sen: 100, name: 'Food', budget: pets, wallet: bank());
+    final ids = c.book.mostUsed(6, c.now).map((b) => b.id);
+    expect(ids, ['groceries', 'eating', 'transport', 'bills', 'fun', pets]);
+    expect(
+      c.book.mostUsed(6, c.now, also: 'health').map((b) => b.id),
+      containsAll([pets, 'health']),
+    );
+  });
+
   test('own categories: add, spend, back up, remove', () {
     expect(c.budgetNameTaken(' groceries '), isTrue);
     expect(c.budgetNameTaken('Pets'), isFalse);
