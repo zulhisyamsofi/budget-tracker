@@ -418,26 +418,25 @@ class SheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
-    final top = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
+    final heading = Row(
       children: [
-        Row(
-          children: [
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(title, style: big(28).copyWith(color: p.ink)),
-            ),
-            IconButton(
-              tooltip: 'Close',
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(Icons.close_rounded, color: p.ink),
-            ),
-          ],
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(title, style: big(28).copyWith(color: p.ink)),
         ),
-        ?pinned,
+        IconButton(
+          tooltip: 'Close',
+          onPressed: () => Navigator.pop(context),
+          icon: Icon(Icons.close_rounded, color: p.ink),
+        ),
       ],
     );
+    final text = MediaQuery.textScalerOf(context);
+    // Not by the room left over the keyboard: moving things into the scrolling
+    // part pushes the field being typed in out of sight, and an iPhone field
+    // then loses the keyboard.
+    final pin =
+        pinned != null && MediaQuery.sizeOf(context).height >= text.scale(540);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Material(
@@ -446,25 +445,25 @@ class SheetFrame extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: LayoutBuilder(
           builder: (context, room) {
-            final pin =
-                pinned != null &&
-                room.maxHeight >= MediaQuery.textScalerOf(context).scale(420);
-            // Both places are always there. The keyboard can change which one
-            // is used, and the field being typed in must not be rebuilt.
+            // With little room over the keyboard, only the heading goes.
+            final tight = room.maxHeight < text.scale(420);
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Padding(
-                  padding: pin
-                      ? const EdgeInsets.fromLTRB(18, 16, 18, 8)
-                      : EdgeInsets.zero,
-                  child: pin ? top : null,
-                ),
+                if (pin)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 14,
+                      children: [if (!tight) heading, pinned!],
+                    ),
+                  ),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
                       18,
-                      pin ? 0 : 16,
+                      pin ? 6 : 16,
                       18,
                       20 + MediaQuery.paddingOf(context).bottom,
                     ),
@@ -473,7 +472,7 @@ class SheetFrame extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 14,
                       children: [
-                        SizedBox(child: pin ? null : top),
+                        if (!pin) ...[heading, ?pinned],
                         ...children,
                       ],
                     ),

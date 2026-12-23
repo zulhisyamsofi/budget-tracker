@@ -540,13 +540,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(line('RM 300 more than you have now').hitTestable(), findsOneWidget);
     await shot(tester, '81-over-keyboard');
-    // On a small phone it scrolls away instead of covering the fields.
+    // On a small phone too, where the heading makes room for it.
     tester.view.physicalSize = const Size(320, 568);
     tester.view.viewInsets = const FakeViewPadding(bottom: 216);
     await tester.pumpAndSettle();
     tester.testTextInput.enterText('6001');
     await tester.pumpAndSettle();
-    expect(line('RM 301 more than you have now'), findsOneWidget);
+    expect(line('RM 301 more than you have now').hitTestable(), findsOneWidget);
+    expect(find.byType(TextField).at(5).hitTestable(), findsOneWidget);
+    expect(find.text('Your budgets'), findsNothing);
     await shot(tester, '82-small');
     tester.view.physicalSize = const Size(390, 844);
     tester.view.viewInsets = FakeViewPadding.zero;

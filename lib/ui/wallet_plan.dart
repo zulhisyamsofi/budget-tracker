@@ -56,11 +56,11 @@ class WalletPlan extends StatelessWidget {
           ),
         ],
       ),
-      style: TextStyle(fontSize: 16, color: p.ink),
+      style: TextStyle(fontSize: 15, color: p.ink),
     );
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         color: p.card,
         borderRadius: BorderRadius.circular(24),
