@@ -88,9 +88,9 @@ void main() {
     await tester.runAsync(() async {
       final box =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final png = await (await box.toImage()).toByteData(
-        format: ui.ImageByteFormat.png,
-      );
+      final png = await (await box.toImage(
+        pixelRatio: 2,
+      )).toByteData(format: ui.ImageByteFormat.png);
       File('$shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
@@ -100,6 +100,13 @@ void main() {
     await tester.ensureVisible(found.last);
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(found.last);
+    await settle(tester);
+  }
+
+  Future<void> hold(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text).last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.longPress(find.text(text).last);
     await settle(tester);
   }
 
@@ -225,8 +232,9 @@ void main() {
     await tap(tester, find.byTooltip('Back'));
 
     // A reaction to theirs, with one for mine coming back.
-    expect(find.byTooltip('React'), findsOneWidget);
-    await tap(tester, find.byTooltip('React'));
+    expect(find.byTooltip('React'), findsNothing);
+    expect(find.text('Hold the message to react'), findsOneWidget);
+    await hold(tester, 'Market');
     // Above its message, which stays in view.
     expect(
       tester.getRect(find.bySemanticsLabel('Funny')).bottom,
@@ -235,6 +243,7 @@ void main() {
     await shot(tester, '47b-react');
     await tap(tester, find.bySemanticsLabel('Funny'));
     expect(find.text('You'), findsOneWidget);
+    expect(find.text('Hold the message to react'), findsNothing);
     // Right under its message, not apart like the next one.
     Finder surface(String text) =>
         find.ancestor(of: find.text(text), matching: find.byType(Tap)).first;
@@ -274,9 +283,9 @@ void main() {
         await tester.runAsync(() async {
           final box =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-          final png = await (await box.toImage()).toByteData(
-            format: ui.ImageByteFormat.png,
-          );
+          final png = await (await box.toImage(
+            pixelRatio: 2,
+          )).toByteData(format: ui.ImageByteFormat.png);
           Directory('$film/react').createSync(recursive: true);
           File(
             '$film/react/${'${frame++}'.padLeft(4, '0')}.png',
@@ -288,7 +297,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures();
     await run(200);
-    await tester.tap(find.byTooltip('React'));
+    await tester.longPress(find.text('Market').last);
     await run(600);
     final face = find.byWidgetPredicate(
       (w) => w is EmojiText && w.emoji == '😂',
@@ -313,7 +322,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(tester, find.byTooltip('React'));
+    await hold(tester, 'Market');
     await tester.runAsync(loadEmojis);
     await tap(tester, find.bySemanticsLabel('More emojis'));
     await shot(tester, '47d-emojis');

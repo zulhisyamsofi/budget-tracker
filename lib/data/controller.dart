@@ -160,6 +160,13 @@ class Controller extends ChangeNotifier {
   bool canReact(Entry entry) =>
       shared && entry.kind == Kind.spend && !canChange(entry);
 
+  /// Holding a message is easy to miss, so the newest one that can be reacted
+  /// to says so, until the person's first reaction.
+  bool showsHowToReact(Entry entry) =>
+      canReact(entry) &&
+      !book.reactions.any((r) => r.by == family.me) &&
+      book.entries.lastWhere(canReact).id == entry.id;
+
   /// Reacts to [entry]. The same emoji again takes it back.
   void react(Entry entry, String emoji) {
     if (!canReact(entry)) return;

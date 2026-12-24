@@ -939,7 +939,6 @@ class _Bubble extends StatelessWidget {
     this.value,
     this.onTap,
     this.onHold,
-    this.beside,
     this.place,
   });
   final bool mine;
@@ -948,9 +947,6 @@ class _Bubble extends StatelessWidget {
   final bool other;
   final String? title, text, value;
   final VoidCallback? onTap, onHold;
-
-  /// A small button next to it.
-  final Widget? beside;
 
   /// To find the bubble itself on the screen.
   final Key? place;
@@ -999,7 +995,12 @@ class _Bubble extends StatelessWidget {
                   if (text != null)
                     Words(
                       text!,
-                      style: TextStyle(fontSize: mine || other ? 14 : 17),
+                      style: mine || other
+                          ? const TextStyle(fontSize: 14)
+                          : TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
                     ),
                 ],
               ),
@@ -1014,15 +1015,7 @@ class _Bubble extends StatelessWidget {
     );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: beside == null
-          ? bubble
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: bubble),
-                beside!,
-              ],
-            ),
+      child: bubble,
     );
   }
 }
@@ -1098,28 +1091,23 @@ class _EntryViewState extends State<_EntryView> {
         ? scope.data.walletSide(entry)?.wallet
         : entry.wallet;
     final from = scope.data.personal.wallet(wallet)?.name;
-    Widget bubble({
-      Key? place,
-      VoidCallback? onTap,
-      VoidCallback? onHold,
-      Widget? beside,
-    }) => _Bubble(
-      place: place,
-      onTap: onTap,
-      onHold: onHold,
-      beside: beside,
-      mine: other == null,
-      other: other != null,
-      title: entry.kind == Kind.income ? 'Money in' : entry.label,
-      text: entry.kind == Kind.income
-          ? from
-          : other != null
-          ? [other, ?budget?.name].join(', ')
-          : from == null
-          ? null
-          : 'From $from',
-      value: '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
-    );
+    Widget bubble({Key? place, VoidCallback? onTap, VoidCallback? onHold}) =>
+        _Bubble(
+          place: place,
+          onTap: onTap,
+          onHold: onHold,
+          mine: other == null,
+          other: other != null,
+          title: entry.kind == Kind.income ? 'Money in' : entry.label,
+          text: entry.kind == Kind.income
+              ? from
+              : other != null
+              ? [other, ?budget?.name].join(', ')
+              : from == null
+              ? null
+              : 'From $from',
+          value: '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
+        );
     Future<void> pick() async {
       await showReactions(
         context,
@@ -1158,17 +1146,6 @@ class _EntryViewState extends State<_EntryView> {
                     place: _place,
                     onTap: open,
                     onHold: scope.data.canReact(entry) ? pick : open,
-                    beside: scope.data.canReact(entry)
-                        ? IconButton(
-                            tooltip: 'React',
-                            onPressed: pick,
-                            icon: Icon(
-                              Icons.add_reaction_outlined,
-                              size: 22,
-                              color: scope.palette.quiet,
-                            ),
-                          )
-                        : null,
                   ),
                 ),
               ),
@@ -1178,6 +1155,11 @@ class _EntryViewState extends State<_EntryView> {
                   end: other == null,
                   onTap: pick,
                   fresh: _newReactions,
+                ),
+              if (scope.data.showsHowToReact(entry))
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(6, 3, 0, 0),
+                  child: Quiet('Hold the message to react', size: 14),
                 ),
             ],
           ),
