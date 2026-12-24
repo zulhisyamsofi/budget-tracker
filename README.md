@@ -30,6 +30,7 @@ budgets answer.
 - **Savings jars** that fill up as you pour money in.
 - **Automatic backup**, if you turn it on: a locked copy online, and a code that brings everything back
   on a new phone.
+- **English or Malay**, for each phone, so a family can mix.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
 
 <table>
@@ -51,7 +52,7 @@ budgets answer.
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screens/chat-dark.png" width="250" alt="The chat home screen in dark mode"><br><b>Chat, dark</b><br>Or let it follow your phone.</td>
-    <td align="center" width="33%"><img src="docs/screens/grid-dark.png" width="250" alt="The grid home screen in dark mode"><br><b>Grid, dark</b><br>Each budget keeps its colour.</td>
+    <td align="center" width="33%"><img src="docs/screens/malay.png" width="250" alt="The chat in Malay, answering spends such as Nasi lemak 8"><br><b>Bahasa Melayu</b><br>Switch language in Settings.</td>
     <td align="center" width="33%"><img src="docs/screens/appearance.png" width="250" alt="Appearance settings with layout, light or dark, and seven colour pairs"><br><b>Appearance</b><br>Pick the look you like.</td>
   </tr>
 </table>
