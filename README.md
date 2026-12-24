@@ -115,6 +115,25 @@ to `backups/{id}` in Firestore, with up to seven copies in `copies`: one for eac
 changes. After a restore the backup belongs to the new device, and the rules refuse the old one. The copy of
 a family owner also holds their family recovery code.
 
+### Analytics and admin page
+
+`lib/data/usage.dart` counts phones, for the page in `web/admin/`, live at `/admin/` next to the web app.
+Once a day a phone writes one record to `phones/{random number}`, without signing in, so it can't be
+linked to a family or a backup. It is on by default, from the moment the
+first wallets are set up. Settings, Analytics turns it off and deletes the record. Only release builds count. Anything new it sends must first be in the
+privacy note, and in the rules, which refuse every other field.
+
+Anyone can open the admin page, but only accounts listed in `admins` can read numbers. In the Firebase
+console, once:
+
+1. Authentication, Sign-in method: turn on Google.
+2. Authentication, Settings, Authorised domains: add `zulhisyamsofi.github.io`.
+3. Firestore, Rules: publish `firebase/firestore.rules`.
+4. Sign in on the admin page. It shows the ID of the account. In Firestore, add a collection `admins`
+   with a document that has this ID.
+
+Anyone could send made-up counts, as with any count without accounts. They can't read or change others'.
+
 ### Family sharing
 
 Members can have different versions of the app. A record that a version can't read is skipped with a

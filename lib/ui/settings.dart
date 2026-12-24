@@ -11,6 +11,7 @@ import 'home.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
+import 'usage.dart';
 import 'widgets.dart';
 
 const modes = {'light': 'Light', 'dark': 'Dark', 'auto': 'Auto'};
@@ -125,6 +126,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const AboutSheet()),
         ),
+        if (data.usage.available) ...[
+          const SizedBox(height: 8),
+          RowCard(
+            tr('Analytics'),
+            sub: data.usage.on
+                ? tr('On, without your name or records')
+                : tr('Off'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const UsageSheet()),
+          ),
+        ],
         const SizedBox(height: 16),
         Center(
           child: LinkButton(

@@ -43,8 +43,8 @@ const privacy = <Note>[
     title: 'In short',
     text:
         'Your records stay on your device unless you turn on family sharing '
-        'or automatic backup. There are no accounts, ads or trackers, and '
-        'nothing is sold.',
+        'or automatic backup. There are no accounts or ads, and nothing is '
+        'sold. The app sends anonymous analytics, which you can turn off.',
   ),
   (
     title: 'On your device',
@@ -61,6 +61,16 @@ const privacy = <Note>[
         'Firebase in Singapore. What is not locked: random IDs, who is an '
         'owner, which ID added a record, and the number, size and time of '
         'records.',
+  ),
+  (
+    title: 'Analytics',
+    text:
+        'So that the developer knows how many people use the app, it sends '
+        'Google Firebase a random number once a day, with the days it was '
+        'opened, its version and language, the kind of device, whether family '
+        'sharing and backup are on, and how many errors happened. Never your '
+        'name, spending or messages. This is on by default. Turning it off in '
+        'Settings, under Analytics, also deletes what was sent.',
   ),
   (
     title: 'What your family sees',
@@ -85,8 +95,9 @@ const privacy = <Note>[
         'Erasing or removing the app clears this device only. To delete the '
         'online backup, turn off automatic backup first. If you leave a '
         'family, your family spends stay with the others. A spend you delete '
-        'there stays online as a locked copy. When the last person leaves '
-        'in the app, all the family’s records are deleted. A few random IDs can remain.',
+        'there stays online as a locked copy. When the last person leaves in '
+        'the app, all the family’s records are deleted. A few random IDs can '
+        'remain.',
   ),
   (
     title: 'Keep your codes',

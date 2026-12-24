@@ -13,6 +13,7 @@ import 'family/service.dart';
 import 'models.dart';
 import 'store.dart';
 import 'updates.dart';
+import 'usage.dart';
 
 typedef Undo = void Function();
 
@@ -40,6 +41,15 @@ class Controller extends ChangeNotifier {
     )..addListener(_backupChanged);
     updates = Updates(client: client, clock: clock)
       ..addListener(notifyListeners);
+    usage = Usage(
+      _store,
+      config,
+      client: client,
+      now: _clock,
+      ready: () => ready,
+      about: () =>
+          (language: speaks.name, family: family.inside, backup: backup.on),
+    )..addListener(notifyListeners);
   }
 
   final Store _store;
@@ -52,6 +62,7 @@ class Controller extends ChangeNotifier {
   late final CloudBackup backup;
   Object? _recoveryKey;
   late final Updates updates;
+  late final Usage usage;
 
   /// The family space was chosen. Before joining, it shows how to start.
   bool get familySpace => settings['space'] == 'family' && family.available;
@@ -89,6 +100,7 @@ class Controller extends ChangeNotifier {
     await family.load();
     _recoveryKey = family.recoveryKey;
     await backup.load();
+    await usage.load();
     notifyListeners();
   }
 
@@ -221,15 +233,18 @@ class Controller extends ChangeNotifier {
     });
   }
 
-  void setUp(List<({String name, int sen})> wallets) => _commit(
-    put: [
-      for (final w in wallets) Wallet(newId(), name: w.name, opening: w.sen),
-      for (final MapEntry(:key, :value) in starterBudgets.entries)
-        Budget(key, name: value),
-      const Setting('ready', '1'),
-      Setting('language', speaks.name),
-    ],
-  );
+  void setUp(List<({String name, int sen})> wallets) {
+    _commit(
+      put: [
+        for (final w in wallets) Wallet(newId(), name: w.name, opening: w.sen),
+        for (final MapEntry(:key, :value) in starterBudgets.entries)
+          Budget(key, name: value),
+        const Setting('ready', '1'),
+        Setting('language', speaks.name),
+      ],
+    );
+    unawaited(usage.check());
+  }
 
   void set(String key, String value) => _commit(put: [Setting(key, value)]);
 
@@ -541,6 +556,7 @@ class Controller extends ChangeNotifier {
     backup.dispose();
     family.dispose();
     updates.dispose();
+    usage.dispose();
     super.dispose();
   }
 
@@ -555,6 +571,7 @@ class Controller extends ChangeNotifier {
     await _store.write(put: items, clear: true);
     personal = Book(items);
     backup.touch();
+    unawaited(usage.check());
     notifyListeners();
   }
 

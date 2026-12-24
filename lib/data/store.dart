@@ -122,6 +122,21 @@ class Store {
     [jsonEncode(state)],
   );
 
+  /// The usage count of this device. Never in a backup.
+  Future<Map<String, Object?>> loadUsage() async {
+    final row = await _db
+        .customSelect('SELECT json FROM link WHERE id = 3')
+        .getSingleOrNull();
+    return row == null
+        ? {}
+        : jsonDecode(row.read<String>('json')) as Map<String, Object?>;
+  }
+
+  Future<void> writeUsage(Map<String, Object?> state) => _db.customStatement(
+    'INSERT OR REPLACE INTO link (id, json) VALUES (3, ?)',
+    [jsonEncode(state)],
+  );
+
   Future<void> close() => _db.close();
 }
 

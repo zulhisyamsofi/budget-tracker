@@ -760,8 +760,8 @@ const malay = <String, String>{
   'As far as the law allows, the developer is not responsible for any loss that comes from using the app or not being able to use it, such as wrong amounts, lost records or missed bills. This does not take away rights that the law says you always have.':
       'Setakat yang dibenarkan undang-undang, pembangun tidak bertanggungjawab atas sebarang kerugian akibat menggunakan aplikasi ini atau tidak dapat menggunakannya, seperti jumlah yang salah, rekod yang hilang atau bil yang terlepas. Ini tidak menghapuskan hak yang sentiasa anda miliki di sisi undang-undang.',
   'In short': 'Ringkasnya',
-  'Your records stay on your device unless you turn on family sharing or automatic backup. There are no accounts, ads or trackers, and nothing is sold.':
-      'Rekod anda kekal dalam peranti anda melainkan anda hidupkan perkongsian keluarga atau sandaran automatik. Tiada akaun, iklan atau penjejak, dan tiada apa yang dijual.',
+  'Your records stay on your device unless you turn on family sharing or automatic backup. There are no accounts or ads, and nothing is sold. The app sends anonymous analytics, which you can turn off.':
+      'Rekod anda kekal dalam peranti anda melainkan anda hidupkan perkongsian keluarga atau sandaran automatik. Tiada akaun atau iklan, dan tiada apa yang dijual. Aplikasi ini menghantar analitik tanpa nama, yang anda boleh tutup.',
   'On your device': 'Dalam peranti anda',
   'Your wallets, spending, debts, savings and settings are kept here. The app does not add a lock of its own, so use the lock on your phone. A backup file that you save is not locked either.':
       'Dompet, belanja, hutang, tabung dan tetapan anda disimpan di sini. Aplikasi ini tiada kunci sendiri, jadi gunakan kunci telefon anda. Fail sandaran yang anda simpan juga tidak dikunci.',
@@ -769,6 +769,16 @@ const malay = <String, String>{
       'Jika anda berkongsi atau buat sandaran dalam talian',
   'Records are locked (encrypted) on your device before they are sent, and the developer does not have the key. They are kept with Google Firebase in Singapore. What is not locked: random IDs, who is an owner, which ID added a record, and the number, size and time of records.':
       'Rekod dikunci (disulitkan) dalam peranti anda sebelum dihantar, dan pembangun tidak mempunyai kuncinya. Rekod disimpan di Google Firebase di Singapura. Yang tidak dikunci: ID rawak, siapa pemilik, ID mana yang menambah sesuatu rekod, serta bilangan, saiz dan masa rekod.',
+  'Turn off': 'Tutup',
+  'Off': 'Tutup',
+  'On, without your name or records': 'Hidup, tanpa nama atau rekod anda',
+  'Analytics': 'Analitik',
+  'So that the developer knows how many people use the app, it sends Google Firebase a random number once a day, with the days it was opened, its version and language, the kind of device, whether family sharing and backup are on, and how many errors happened. Never your name, spending or messages. This is on by default. Turning it off in Settings, under Analytics, also deletes what was sent.':
+      'Supaya pembangun tahu berapa ramai yang guna aplikasi ini, ia menghantar nombor rawak ke Google Firebase sekali sehari, bersama hari ia dibuka, versi dan bahasanya, jenis peranti, sama ada perkongsian keluarga dan sandaran dihidupkan, dan berapa banyak ralat berlaku. Nama, belanja dan mesej anda tidak sekali-kali dihantar. Ini memang sudah dihidupkan. Jika anda menutupnya dalam Tetapan, di bawah Analitik, apa yang telah dihantar turut dipadam.',
+  'Analytics is off': 'Analitik dah ditutup',
+  'Analytics is on': 'Analitik dah dihidupkan',
+  'Once a day the app sends its version, the kind of phone, the language, whether sharing and backup are on, and how many errors happened. Never your name, spending or messages.':
+      'Sekali sehari, aplikasi hantar versinya, jenis telefon, bahasa, sama ada perkongsian dan sandaran dihidupkan, dan berapa banyak ralat berlaku. Nama, belanja dan mesej anda tak dihantar.',
   'What your family sees': 'Apa yang keluarga anda nampak',
   'Your name in the family, and the spends, budgets, bills, savings and reactions on the family side. Never your wallets or your personal records.':
       'Nama anda dalam keluarga, serta belanja, bajet, bil, tabung dan reaksi di bahagian Keluarga. Dompet dan rekod peribadi anda tidak sekali-kali ditunjukkan.',

@@ -17,6 +17,39 @@ service cloud.firestore {
       return isMember(f) && get(memberPath(f)).data.owner == true;
     }
 
+    // The page in web/admin. To let someone in, add a document with their user
+    // ID as its name to "admins" in the Firebase console. The app can't.
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+
+    // How the app is used: one record for each phone, under a random number.
+    // Sent without signing in, so that it can't be linked to a family.
+    match /phones/{p} {
+      allow create, update: if p.matches('[0-9a-f]{32}')
+        && request.resource.data.keys().hasOnly(['since', 'days', 'version',
+          'kind', 'language', 'family', 'backup', 'errors', 't'])
+        && request.resource.data.since.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.days.size() < 2100
+        && request.resource.data.days
+          .matches('[0-9]{4}-[0-9]{2}-[0-9]{2}(,[0-9]{4}-[0-9]{2}-[0-9]{2})*')
+        && request.resource.data.version
+          .matches('[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,4}')
+        && request.resource.data.kind in ['android', 'iphone', 'web']
+        && request.resource.data.language.matches('[a-z]{2,3}')
+        && request.resource.data.family is bool
+        && request.resource.data.backup is bool
+        && request.resource.data.errors is int
+        && request.resource.data.errors >= 0
+        && request.resource.data.errors < 1000
+        && request.resource.data.t == request.time;
+      // Whoever knows the number may take it back.
+      allow delete: if p.matches('[0-9a-f]{32}');
+      allow get, list: if isAdmin();
+    }
+
     // Leads from an invite code to its family. The ID can't be guessed, and
     // these can't be listed.
     match /doors/{i} {
@@ -70,6 +103,9 @@ service cloud.firestore {
     }
 
     match /families/{f} {
+      // Only when each family started, for the number of families.
+      allow list: if isAdmin();
+
       function familyPath() {
         return /databases/$(db)/documents/families/$(f);
       }

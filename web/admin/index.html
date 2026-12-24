@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget Tracker admin</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Onest;font-weight:400;src:url(../assets/assets/fonts/Onest-400.ttf)}
+@font-face{font-family:Onest;font-weight:600;src:url(../assets/assets/fonts/Onest-600.ttf)}
+@font-face{font-family:Onest;font-weight:700;src:url(../assets/assets/fonts/Onest-700.ttf)}
+@font-face{font-family:Onest;font-weight:800;src:url(../assets/assets/fonts/Onest-800.ttf)}
+</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4F5F0,#0E1730);--ink:light-dark(#12204A,#F3F6FF);--quiet:light-dark(#56607C,#B3C0E2);--card:light-dark(#fff,#1D2A50);--track:light-dark(#E8EBF3,#2C3B68);--bar:light-dark(#2450E0,#7C99FF);--late:light-dark(#E08A00,#D28E05);--bad:light-dark(#B91C1C,#FFA99F);--top:light-dark(#2450E0,#1B3BB0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto;padding:0 18px}
+header{background:var(--top);color:#fff;padding:22px 0 26px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.bar b{font-weight:800;letter-spacing:-.02em}
+.pick{display:flex;gap:4px;background:#0003;border-radius:99px;padding:4px}
+.pick button{font:600 15px Onest,system-ui,sans-serif;color:#fff;background:none;border:0;border-radius:99px;min-height:44px;padding:0 16px;cursor:pointer}
+.pick button[aria-pressed=true]{background:#FFD84A;color:#12204A}
+:focus-visible{outline:3px solid #FFD84A;outline-offset:2px}
+main :focus-visible{outline-color:var(--bar)}
+h1{font-size:clamp(32px,5.4vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.045em;margin:26px 0 20px;max-width:17em;text-wrap:balance}
+.key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0 0 26px}
+.key dt{font-size:15px;color:#fffd}.key dd{margin:0;font-size:36px;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+.key small{display:block;font-size:14px;font-weight:400;letter-spacing:0;color:#fffd;margin-top:4px}
+#days{display:flex;align-items:flex-end;height:190px;border-bottom:1px solid #fff6;position:relative}
+#days button{flex:1;height:100%;border:0;background:none;padding:0 1px;display:flex;align-items:flex-end;justify-content:center;cursor:default}
+#days i{display:block;width:100%;max-width:24px;background:#FFD84A;border-radius:4px 4px 0 0}
+#days button:is(:hover,:focus-visible) i{background:#fff}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:#fffd;margin-top:6px;gap:12px}
+#say{font-weight:600;color:#fff;text-align:center}
+main.in{padding-block:22px 40px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+section{background:var(--card);border-radius:28px;padding:24px;grid-column:span 3}
+section.third{grid-column:span 2}
+h2{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.035em;margin:0 0 4px}
+p{margin:0;color:var(--quiet);font-size:15px}
+.rows{margin-top:16px;display:grid;gap:13px}
+.row div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:16px}
+.row span:last-child{font-weight:700;white-space:nowrap}
+.track{height:10px;border-radius:5px;background:var(--track);margin-top:5px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--bar)}.late i{background:var(--late)}
+.plain .row{border-top:1px solid var(--track);padding-top:11px}
+a{color:var(--bar);font-weight:600}
+.more{margin-top:16px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 28px 5px 0;border-bottom:1px solid var(--track)}
+[hidden]{display:none!important}
+#door{min-height:100vh;min-height:100svh;display:grid;align-content:center;justify-items:center;padding:24px 18px;background:var(--top);color:#fff}
+#door>div{width:100%;max-width:560px}#door p{color:#fff;font-size:17px;margin:0 0 24px;white-space:pre-line;overflow-wrap:anywhere;user-select:text}
+#door button,#out{font:700 17px Onest,system-ui,sans-serif;background:#FFD84A;color:#12204A;border:0;border-radius:99px;min-height:52px;padding:0 26px;cursor:pointer}
+#door .link,#out{background:none;color:#fff;font-size:15px;min-height:44px;padding:0 10px}.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:820px){section,section.third{grid-column:span 6}.key{grid-template-columns:repeat(2,minmax(0,1fr))}#days{height:140px}}
+</style></head><body>
+<div id="door"><div><h1 id="doorTitle">Budget Tracker admin</h1><p id="doorText">Opening…</p><button id="signIn" hidden>Sign in with Google</button><button id="retry" hidden>Try again</button><button id="leave" class="link" hidden>Use another account</button></div></div>
+<div id="page" hidden>
+<header><div class="in">
+<div class="bar"><b>Budget Tracker admin</b><div class="tools"><div class="pick" role="group" aria-label="Period"><button id="p7" data-n="7">7 days</button><button id="p30" data-n="30">30 days</button><button id="p90" data-n="90">90 days</button></div><button id="out">Sign out</button></div></div>
+<h1 id="head"></h1><dl class="key" id="key"></dl>
+<div id="days" role="group" aria-label="Phones that opened the app, per day"></div>
+<div class="ends"><span id="from"></span><span id="say" aria-live="polite"></span><span>Today</span></div>
+</div></header>
+<main class="in"><div class="grid">
+<section><h2>Do they come back?</h2><p>Phones by the week they started, and how many opened the app in the last 7 days.</p><div class="rows" id="back"></div></section>
+<section><h2>Which version they have</h2><p id="behind"></p><div class="rows" id="version"></div></section>
+<section class="third"><h2>What they use</h2><p>Counted by phone or browser.</p><div class="rows" id="kind"></div></section>
+<section class="third"><h2>What they turned on</h2><p>Out of the active phones.</p><div class="rows" id="on"></div></section>
+<section class="third"><h2>Something went wrong</h2><p>Errors inside the app, counted without any details of what was typed.</p><div class="rows plain" id="bad"></div></section>
+<section><h2>Families</h2><p>What they share is locked. This is only how many there are.</p><div class="rows plain" id="online"></div><p class="more"><a href="https://console.firebase.google.com/project/budget-tracaker-495ca/usage">See free limits in Firebase</a></p></section>
+<section><h2>Downloads from GitHub</h2><p>Android files, by version. One phone can download many times.</p><div class="rows" id="down"></div></section>
+</div>
+<details><summary>Daily numbers as a table</summary><table><thead><tr><th>Day</th><th>Active phones</th><th>New phones</th></tr></thead><tbody id="tab"></tbody></table></details>
+</main></div>
+<script type="module">
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const FB='https://www.gstatic.com/firebasejs/13.5.1/';
+const config={projectId:'budget-tracaker-495ca',authDomain:'budget-tracaker-495ca.firebaseapp.com',apiKey:'AIzaSyBKjL-ecOfk2f0zcyAH96ZQSx2W-MjZ79A'};
+const kinds={android:'Android',iphone:'iPhone',web:'Other browser'};
+const versions=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+let phones=[],families=[],downloads=null,LATEST='',N=30;
+const now=new Date(),noon=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+const ago=key=>{const n=Math.round((noon-Date.parse(key+'T00:00:00Z'))/864e5);return n===-1?0:n}; // A phone further east may be a day ahead.
+const day=n=>new Date(noon-n*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const rows=(id,list,max)=>$(id).replaceChildren(...list.map(([name,n,text,late])=>{const w=el('div',null,'row'),a=el('div');a.append(el('span',name),el('span',text??n));w.append(a);if(max!=null){const t=el('div',null,'track'+(late?' late':'')),b=el('i');b.style.width=(max?n/max*100:0)+'%';t.append(b);w.append(t)}return w}));
+const count=(list,f)=>{const m={};list.forEach(p=>m[f(p)]=(m[f(p)]||0)+1);return m};
+const within=(a,b)=>phones.filter(p=>p.days.some(d=>d>=a&&d<b));
+function draw(){
+ document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==N));
+ const on=within(0,N),T=on.length,perDay=Array.from({length:N},(_,i)=>{const d=N-1-i;return[d,phones.filter(p=>p.days.includes(d)).length,phones.filter(p=>p.since===d).length]});
+ const before=within(N,2*N).length,fresh=phones.filter(p=>p.since<N).length;
+ $('head').textContent=`${T} ${T===1?'phone':'phones'} used the app in the last ${N} days`;
+ $('key').replaceChildren(...[['Today',perDay[N-1][1],`${perDay[N-2][1]} yesterday`],['Typical day',(a=>a<10?Math.round(a*10)/10:Math.round(a))(perDay.reduce((a,x)=>a+x[1],0)/N),'average per day'],['New phones',fresh,`in ${N} days`],['Change',(T>=before?'+':'−')+Math.abs(T-before),`from ${before} in the ${N} days before`]].map(([a,b,c])=>{const w=el('div'),d=el('dd',b);d.append(el('small',c));w.append(el('dt',a),d);return w}));
+ const max=Math.max(...perDay.map(x=>x[1]),1),rest=`Busiest day: ${max}`;
+ $('say').textContent=rest;$('from').textContent=day(N-1);
+ $('days').replaceChildren(...perDay.map(([d,n,f])=>{const b=el('button'),i=el('i'),t=`${day(d)}: ${n} active, ${f} new`;b.setAttribute('aria-label',t);i.style.height=n/max*100+'%';b.append(i);b.onpointerenter=b.onfocus=()=>$('say').textContent=t;b.onpointerleave=b.onblur=()=>$('say').textContent=rest;return b}));
+ $('tab').replaceChildren(...[...perDay].reverse().map(x=>{const t=el('tr');t.append(el('td',day(x[0])),el('td',x[1]),el('td',x[2]));return t}));
+ const weeks=[1,2,3,4,5].map(w=>{const g=phones.filter(p=>p.since>=w*7&&p.since<w*7+7),k=g.filter(p=>p.days.some(d=>d<7)).length;return[`${day(w*7+6)} to ${day(w*7)}`,g.length?k/g.length:0,g.length?`${k} of ${g.length}`:'None started']});
+ rows('back',weeks,1);
+ const v=Object.entries(count(on,p=>p.version)).sort((a,b)=>versions(b[0],a[0])),old=T-(count(on,p=>p.version)[LATEST]||0);
+ $('behind').textContent=T?`${old} of ${T} are behind the newest, ${LATEST}.`:'Nothing counted yet.';
+ rows('version',v.map(([a,n])=>[a,n,null,a!==LATEST]),T);
+ rows('kind',Object.entries(count(on,p=>kinds[p.kind]||'Other browser')).sort((a,b)=>b[1]-a[1]),T);
+ rows('on',[['Automatic backup','backup'],['Family sharing','family'],['Malay','malay']].map(([a,k])=>{const n=on.filter(p=>p[k]).length;return[a,n,`${n} of ${T}`]}),T);
+ const bad=on.filter(p=>p.errors),by={};bad.forEach(p=>by[p.version]=(by[p.version]||0)+p.errors);
+ rows('bad',bad.length?[['Phones with an error',bad.length],...Object.entries(by).sort((a,b)=>versions(b[0],a[0])).map(([a,n])=>[`Errors in ${a}`,n])]:[['No errors',0]]);
+}
+function drawRest(){
+ rows('online',[['Families now',families.length],...[7,30].map(n=>[`Started in the last ${n} days`,families.filter(t=>t>Date.now()-n*864e5).length])]);
+ if(!downloads){rows('down',[['GitHub did not answer. Open the page again later.',0,'']]);return}
+ const top=downloads.slice(0,5),rest=downloads.slice(5),sum=l=>l.reduce((a,x)=>a+x[1],0);
+ rows('down',rest.length?[...top,['Older versions',sum(rest)]]:top,sum(downloads));
+}
+async function github(){
+ try{
+  const reply=await fetch('https://api.github.com/repos/zulhisyamsofi/budget-tracker/releases?per_page=100');
+  if(!reply.ok)return null;
+  return (await reply.json()).filter(r=>!r.draft&&!r.prerelease).map(r=>[r.tag_name.replace(/^v/,''),r.assets.reduce((a,x)=>a+x.download_count,0)]).sort((a,b)=>versions(b[0],a[0]));
+ }catch{return null}
+}
+function door(title,text,...buttons){
+ $('page').hidden=true;$('door').hidden=false;$('doorTitle').textContent=title;$('doorText').textContent=text;
+ for(const b of ['signIn','retry','leave'])$(b).hidden=!buttons.includes(b);
+}
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{N=+b.dataset.n;draw()});
+$('retry').onclick=()=>location.reload();
+
+try{
+ const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore-lite'].map(x=>import(`${FB}firebase-${x}.js`)));
+ // For trying it out: ?emulator uses the local Firebase, and never the real one.
+ const local=location.hostname==='127.0.0.1'&&location.search==='?emulator';
+ const app=initializeApp(local?{...config,projectId:'demo-budget'}:config),auth=A.getAuth(app),db=F.getFirestore(app);
+ if(local){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8085)}
+ $('signIn').onclick=async()=>{
+  try{await A.signInWithPopup(auth,new A.GoogleAuthProvider())}
+  catch(e){if(!/popup-closed|cancelled-popup/.test(e.code))door('Sign-in did not work',`${e.code||e}`,'signIn')}
+ };
+ $('out').onclick=$('leave').onclick=()=>A.signOut(auth);
+ async function show(user){
+  door('Budget Tracker admin','Reading the counts…');
+  let docs,fams;
+  try{[docs,fams,downloads]=await Promise.all([F.getDocs(F.collection(db,'phones')),F.getDocs(F.collection(db,'families')),github()])}
+  catch(e){
+   if(auth.currentUser!==user)return;
+   if(e.code==='permission-denied')door('This account has no access',`To let it in, add a document to “admins” in the Firebase console, with this as its ID:\n\n${user.uid}`,'retry','leave');
+   else door('The counts could not be read',`${e.code||e}`,'retry','leave');
+   return;
+  }
+  if(auth.currentUser!==user)return;
+  const old=docs.docs.filter(d=>d.data().t.toMillis()<Date.now()-365*864e5);
+  phones=docs.docs.filter(d=>!old.includes(d)).map(d=>{const x=d.data();return{...x,malay:x.language==='ms',since:ago(x.since),days:x.days.split(',').map(ago)}});
+  families=fams.docs.map(d=>d.data().t.toMillis());
+  LATEST=[...phones.map(p=>p.version),...(downloads||[]).slice(0,1).map(d=>d[0])].sort(versions).at(-1)||'';
+  $('door').hidden=true;$('page').hidden=false;draw();drawRest();
+  // The privacy note says that these go after a year.
+  for(const d of old)F.deleteDoc(d.ref).catch(()=>{});
+ }
+ A.onAuthStateChanged(auth,user=>user?show(user):door('Budget Tracker admin','Only the developer can open this page.','signIn'));
+}catch(e){door('The page could not load','Check your connection and try again.','retry')}
+</script></body></html>

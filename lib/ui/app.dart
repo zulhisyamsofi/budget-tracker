@@ -60,6 +60,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     unawaited(widget.data.family.sync(people: true));
     unawaited(widget.data.backup.send());
     unawaited(widget.data.updates.check());
+    unawaited(widget.data.usage.check());
   }
 
   /// Looks for family changes while the app is open, less often when the
@@ -101,6 +102,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
       setState(() {});
       widget.data.keepPlan();
       unawaited(widget.data.updates.check());
+      unawaited(widget.data.usage.check());
     }
     if (back && _away) unawaited(widget.data.family.sync(people: true));
     final away =

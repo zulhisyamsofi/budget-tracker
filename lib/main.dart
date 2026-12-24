@@ -19,6 +19,20 @@ Future<void> main() async {
   runApp(const Opening());
 }
 
+/// Errors still go where they went before.
+void _countErrors(Controller data) {
+  final screen = FlutterError.onError;
+  FlutterError.onError = (details) {
+    data.usage.failed(details.exception);
+    screen?.call(details);
+  };
+  final rest = PlatformDispatcher.instance.onError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    data.usage.failed(error);
+    return rest?.call(error, stack) ?? false;
+  };
+}
+
 /// Opens the saved data, and says so plainly when it can't.
 class Opening extends StatefulWidget {
   const Opening({super.key});
@@ -32,6 +46,7 @@ class _OpeningState extends State<Opening> {
   Future<Controller> _open() async {
     final data = Controller(Store(await openExecutor()));
     await data.load();
+    _countErrors(data);
     return data;
   }
 
