@@ -210,6 +210,19 @@ void main() {
     expect(reply('Eating out', '482'), findsOneWidget);
     await shot(tester, '47-family-chat');
 
+    // The history says who, and only my own can be changed there.
+    await tap(tester, find.byIcon(Icons.history_rounded));
+    expect(find.text('RM 98'), findsOneWidget);
+    expect(find.text('Groceries, Aina'), findsOneWidget);
+    await shot(tester, '47a-history');
+    await tap(tester, 'Market');
+    expect(find.text('Only Aina can change this.'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Lunch');
+    expect(find.text('Change this'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byTooltip('Back'));
+
     // A reaction to theirs, with one for mine coming back.
     expect(find.byTooltip('React'), findsOneWidget);
     await tap(tester, find.byTooltip('React'));
