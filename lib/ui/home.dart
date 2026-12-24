@@ -3,13 +3,16 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/bills.dart';
 import '../data/book.dart';
 import '../data/chat.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/nudges.dart';
+import '../data/recap.dart';
 import '../data/replies.dart';
+import 'bills.dart';
 import 'budget_sheets.dart';
 import 'chat_motion.dart';
 import 'emoji_text.dart';
@@ -20,6 +23,7 @@ import 'motion.dart';
 import 'nudges.dart';
 import 'palette.dart';
 import 'reactions.dart';
+import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
 import 'widgets.dart';
@@ -198,6 +202,50 @@ class _SetBudgets extends StatelessWidget {
   );
 }
 
+/// Closes a month in the talk.
+class _RecapView extends StatelessWidget {
+  const _RecapView(this.recap);
+  final Recap recap;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    final name = monthName(recap.month);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          _Bubble(
+            mine: false,
+            text: recapText(
+              recap,
+              name,
+              nextMonthName(recap.month),
+            ).replaceAll('RM ', 'RM\u00a0'),
+            onTap: () => showRecap(context, recap),
+          ),
+          if (recap.month == Scope.of(context).data.lastMonth)
+            Tap(
+              onTap: () => showRecap(context, recap),
+              colour: p.mine,
+              ink: p.onMine,
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(
+                'See your $name',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Chat extends StatefulWidget {
   const _Chat();
   @override
@@ -333,7 +381,11 @@ class _ChatState extends State<_Chat> {
     final today = scope.data.now;
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
-    final win = book.weekWin(today);
+    final bills = scope.data.billsToPay;
+    // The bills and the month come before last week.
+    final win = bills.isEmpty && scope.data.newRecap == null
+        ? book.weekWin(today)
+        : null;
     final waiting = scope.data.waiting;
     final back = scope.palette.back;
     _look(scope.data, entries, waiting);
@@ -389,6 +441,25 @@ class _ChatState extends State<_Chat> {
                             padding: EdgeInsets.only(top: 8, bottom: 8),
                             child: _SetBudgets(),
                           ),
+                        if (bills.isNotEmpty && waiting.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 8,
+                              children: [
+                                _Bubble(
+                                  mine: false,
+                                  text:
+                                      'Still to pay this month. Tap one when '
+                                      'it’s paid, or type the new price, like '
+                                      '“${bills.last.bill.name} '
+                                      '${amount(bills.last.sen + 500)}”.',
+                                ),
+                                const BillChips(),
+                              ],
+                            ),
+                          ),
                         if (win != null)
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -418,6 +489,13 @@ class _ChatState extends State<_Chat> {
                   final first =
                       i == entries.length || entries[i].day != entry.day;
                   final arrival = _arrivals[entry.id];
+                  final month = entry.day.substring(0, 7);
+                  final ends =
+                      month !=
+                      (i == 1
+                          ? scope.data.month
+                          : entries[i - 2].day.substring(0, 7));
+                  final recap = ends ? scope.data.recap(month) : null;
                   return Grow(
                     key: ValueKey(entry.id),
                     arrival: arrival,
@@ -433,6 +511,7 @@ class _ChatState extends State<_Chat> {
                             ),
                           ),
                         _EntryView(entry, arrival),
+                        if (recap != null) _RecapView(recap),
                       ],
                     ),
                   );
@@ -1115,13 +1194,22 @@ class _Grid extends StatelessWidget {
     final today = scope.data.now;
     final month = scope.data.month;
     final head = headline(book, today);
-    final win = book.weekWin(today);
+    final bills = scope.data.billsToPay;
+    final recap = scope.data.newRecap;
+    // One card at a time, so that the budgets stay in view.
+    final win = recap == null && bills.isEmpty ? book.weekWin(today) : null;
     final plan = book.planTotal();
     final used = plan == 0 ? 0.0 : (plan - book.leftTotal(month)) / plan;
     final nearlyOut = (used * 100).round() >= 90;
     return LayoutBuilder(
       builder: (context, box) {
-        final extra = book.planned.isEmpty || win != null ? 76.0 : 0.0;
+        final extra =
+            book.planned.isEmpty ||
+                recap != null ||
+                bills.isNotEmpty ||
+                win != null
+            ? 76.0
+            : 0.0;
         // As many as fit without scrolling, with the link under them.
         final room = box.maxHeight - 126 - 48 - extra;
         final shown = book.mostUsed(max(shortList, room ~/ 76), today);
@@ -1188,6 +1276,28 @@ class _Grid extends StatelessWidget {
               const Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: _SetBudgets(),
+              )
+            else if (recap != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: RowCard(
+                  '${monthName(recap.month)} is wrapped up!',
+                  sub: 'See how it went',
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () => showRecap(context, recap),
+                ),
+              )
+            else if (bills.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: RowCard(
+                  bills.length == 1
+                      ? '1 bill still to pay'
+                      : '${bills.length} bills still to pay',
+                  sub: bills.map((b) => b.bill.name).join(', '),
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () => openSheet(context, const BillsSheet()),
+                ),
               )
             else if (win != null)
               Padding(

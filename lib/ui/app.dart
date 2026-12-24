@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
+import '../data/recap.dart';
 import 'backup_files.dart';
 import 'emoji_text.dart';
 import 'family.dart';
@@ -52,6 +53,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.data.family.addListener(_watch);
     _watch();
+    widget.data.keepPlan();
     unawaited(widget.data.family.sync(people: true));
     unawaited(widget.data.lookForUpdate());
   }
@@ -91,7 +93,10 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final back = state == AppLifecycleState.resumed;
-    if (back) setState(() {});
+    if (back) {
+      setState(() {});
+      widget.data.keepPlan();
+    }
     if (back && _away) unawaited(widget.data.family.sync(people: true));
     _away =
         state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
@@ -327,7 +332,9 @@ class _ShellState extends State<Shell> {
   void _space(String space) {
     final data = Scope.of(context).data;
     if (data.settings['space'] == space) return;
-    data.set('space', space);
+    data
+      ..set('space', space)
+      ..keepPlan();
     _go(Tabs.home, way: space == 'family' ? 1 : -1);
     unawaited(data.family.sync());
   }

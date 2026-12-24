@@ -1,6 +1,7 @@
 import 'book.dart';
 import 'models.dart';
 import 'money.dart';
+import 'recap.dart';
 
 /// Answers a message that is not about a spend.
 const notASpend =
@@ -106,4 +107,16 @@ const _faces = {
     mood: mood,
     text: '${said[turn % said.length]} ${faces[turn % faces.length]}',
   );
+}
+
+/// Tells how a finished month went. [name] is the month's, [next] the one after.
+String recapText(Recap recap, String name, String next) {
+  final spent = '$name is wrapped up! You spent ${rm(recap.spent)}';
+  if (recap.plan == 0) return '$spent in all. 👌';
+  final under = recap.plan - recap.spent;
+  return under < 0
+      ? '$spent, ${rm(-under)} over plan. $next is a fresh start. 🍀'
+      : under == 0
+      ? '$spent, exactly your plan. 🎉'
+      : '$spent, ${rm(under)} under plan. 🎉';
 }

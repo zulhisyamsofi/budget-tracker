@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/recap.dart';
 import 'home.dart';
 import 'reactions.dart';
 import 'scope.dart';
@@ -136,6 +137,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
           onTap: sen == null || _name.text.trim().isEmpty
               ? null
               : () {
+                  scope.data.keepPlan();
                   final undo = scope.data.saveBudget(
                     b,
                     name: _name.text,
@@ -337,6 +339,7 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
           onTap: total == 0 || amounts.containsValue(null)
               ? null
               : () {
+                  scope.data.keepPlan();
                   scope.data.saveBudgets({
                     for (final MapEntry(:key, :value) in amounts.entries)
                       key: value!,
