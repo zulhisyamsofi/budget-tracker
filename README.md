@@ -21,7 +21,9 @@ budgets answer.
 - **A recap** when each month ends, with what you spent and which budgets you kept.
 - **History** of every month, with a search.
 - **Bill reminders** for the bills you pay each month, recorded with one tap.
-- **Wallets** for your bank accounts and cash.
+- **Wallets** for your bank accounts and cash, and moving money between them.
+- **More than spends in the chat:** write `Salary 5000`, `Lent Ali 50` or `Withdrew 200`, in English or
+  Malay.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
@@ -84,6 +86,8 @@ flutter test
 
 - `lib/data/`: money rules, storage and backup. Amounts are whole sen, and every balance is
   worked out from the list of entries, never stored.
+  `money_parser.dart` reads money in, loans and moves from a chat message, before `spend_parser.dart`
+  takes the rest as spends. In the family space these never leave the person's own records.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
   `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked
   their phone for less motion.
