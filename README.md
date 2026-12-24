@@ -18,6 +18,8 @@ budgets answer.
 
 - **Budgets** for each month, with what is left and a reminder when one runs low.
   Add your own categories. The six used most stay in front.
+- **A recap** when each month ends, with what you spent and which budgets you kept.
+- **Bill reminders** for the bills you pay each month, recorded with one tap.
 - **Wallets** for your bank accounts and cash.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
@@ -30,6 +32,14 @@ budgets answer.
     <td align="center" width="33%"><img src="docs/screens/ask.png" width="250" alt="The chat asks which category to take Flowers 40 from, with a button for each one"><br><b>Not sure?</b><br>The chat asks you.</td>
     <td align="center" width="33%"><img src="docs/screens/owed.png" width="250" alt="Debts: Farid and Mei owe you, and you owe Dan"><br><b>Owed</b><br>Tap when a debt is paid.</td>
     <td align="center" width="33%"><img src="docs/screens/jar.png" width="250" alt="A savings jar for a Langkawi trip, filled to RM 1,800 of 3,000"><br><b>Savings</b><br>Watch the jar fill up.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/month-end.png" width="250" alt="The chat says December is wrapped up, then lists the bills still to pay"><br><b>New month</b><br>The chat closes the old one.</td>
+    <td align="center" width="33%"><img src="docs/screens/recap.png" width="250" alt="December recap: RM 3,210 spent, RM 670 under plan, 5 of 6 budgets kept"><br><b>Recap</b><br>See which budgets you kept.</td>
+    <td align="center" width="33%"><img src="docs/screens/bills.png" width="250" alt="Bills still to pay: Rent and Electricity, with Claude ticked as paid"><br><b>Bills</b><br>Tap one when you have paid it.</td>
   </tr>
 </table>
 
