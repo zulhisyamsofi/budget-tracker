@@ -31,6 +31,7 @@ void main() {
       onest.addFont(read('assets/fonts/Onest-$w.ttf'));
     }
     await onest.load();
+    await (FontLoader('Emoji')..addFont(read('assets/fonts/Emoji.ttf'))).load();
     final icons = File(
       '${Platform.environment['FLUTTER_ROOT']}'
       '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
