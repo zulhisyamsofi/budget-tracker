@@ -12,8 +12,10 @@ import '../data/replies.dart';
 import 'budget_sheets.dart';
 import 'chat_motion.dart';
 import 'emoji_text.dart';
+import 'grid_motion.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'reactions.dart';
 import 'scope.dart';
@@ -905,6 +907,25 @@ class _EntryViewState extends State<_EntryView> {
   /// The popup shows the message, so the one under it stays out of sight.
   var _lifted = false;
 
+  /// Reactions that were there the last time, and those that came since.
+  Set<String>? _reactions;
+  final _newReactions = <String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final now = {
+      for (final r in Scope.of(context).data.book.reactionsTo(widget.entry))
+        reactionKey(r),
+    };
+    if (_reactions case final last?) {
+      _newReactions
+        ..retainAll(now)
+        ..addAll(now.difference(last));
+    }
+    _reactions = now;
+  }
+
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
@@ -1016,7 +1037,12 @@ class _EntryViewState extends State<_EntryView> {
                 ),
               ),
               if (book.reactionsTo(entry).isNotEmpty)
-                Reactions(entry, end: other == null, onTap: pick),
+                Reactions(
+                  entry,
+                  end: other == null,
+                  onTap: pick,
+                  fresh: _newReactions,
+                ),
             ],
           ),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
@@ -1071,8 +1097,7 @@ class _Grid extends StatelessWidget {
     final win = book.weekWin(today);
     final plan = book.planTotal();
     final used = plan == 0 ? 0.0 : (plan - book.leftTotal(month)) / plan;
-    final percent = (used * 100).round();
-    final nearlyOut = percent >= 90;
+    final nearlyOut = (used * 100).round() >= 90;
     return LayoutBuilder(
       builder: (context, box) {
         final extra = book.planned.isEmpty || win != null ? 76.0 : 0.0;
@@ -1103,35 +1128,33 @@ class _Grid extends StatelessWidget {
                   if (plan > 0)
                     SizedBox.square(
                       dimension: 76,
-                      child: CustomPaint(
-                        painter: _Ring(
-                          used,
-                          nearlyOut ? scope.palette.down : scope.palette.mine,
-                          scope.palette.card,
-                        ),
-                        child: Center(
-                          child: Text.rich(
-                            TextSpan(
-                              text: '$percent%',
-                              style: TextStyle(
-                                color: nearlyOut ? scope.palette.down : null,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                                height: 1.15,
-                              ),
-                              children: const [
-                                TextSpan(
-                                  text: '\nspent',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w400,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
+                      child: SpentRing(
+                        // Only a spend moves it.
+                        key: ValueKey((scope.data.shared, month, plan)),
+                        used,
+                        nearlyOut ? scope.palette.down : scope.palette.mine,
+                        scope.palette.card,
+                        label: (percent) => Text.rich(
+                          TextSpan(
+                            text: '$percent%',
+                            style: TextStyle(
+                              color: nearlyOut ? scope.palette.down : null,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              height: 1.15,
                             ),
-                            textAlign: TextAlign.center,
-                            textScaler: TextScaler.noScaling,
+                            children: const [
+                              TextSpan(
+                                text: '\nspent',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w400,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
+                          textAlign: TextAlign.center,
+                          textScaler: TextScaler.noScaling,
                         ),
                       ),
                     ),
@@ -1158,7 +1181,11 @@ class _Grid extends StatelessWidget {
             for (final b in shown)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: _GridRow(b, height),
+                child: _GridRow(
+                  key: ValueKey((scope.data.shared, month, b.id, b.monthly)),
+                  b,
+                  height,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.only(left: 14),
@@ -1175,7 +1202,7 @@ class _Grid extends StatelessWidget {
 }
 
 class _GridRow extends StatelessWidget {
-  const _GridRow(this.budget, this.height);
+  const _GridRow(this.budget, this.height, {super.key});
   final Budget budget;
   final double height;
   @override
@@ -1194,113 +1221,87 @@ class _GridRow extends StatelessWidget {
         : (book.left(budget, month) * 8 / budget.monthly).ceil().clamp(0, 8);
     final ink = scope.dark ? p.ink : rowInk;
     final bar = scope.dark ? colour : rowInk;
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: height),
-      child: IntrinsicHeight(
-        child: Material(
-          color: scope.dark ? p.card : colour,
-          borderRadius: BorderRadius.circular(22),
-          clipBehavior: Clip.antiAlias,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Tap(
-                  onTap: () => openSheet(context, BudgetSheet(budget)),
-                  radius: 0,
-                  ink: ink,
-                  padding: const EdgeInsets.fromLTRB(18, 8, 14, 8),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 9,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        spacing: 8,
-                        children: [
-                          Expanded(
-                            child: Words(budget.name, lines: 1, style: big(23)),
-                          ),
-                          Text(
-                            text,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        spacing: 4,
-                        children: [
-                          for (var i = 0; i < 8; i++)
+    return Hop(
+      book.spent(budget.id, month),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height),
+        child: IntrinsicHeight(
+          child: Material(
+            color: scope.dark ? p.card : colour,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Tap(
+                    onTap: () => openSheet(context, BudgetSheet(budget)),
+                    radius: 0,
+                    ink: ink,
+                    padding: const EdgeInsets.fromLTRB(18, 8, 14, 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 9,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          spacing: 8,
+                          children: [
                             Expanded(
-                              child: Container(
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: bar.withValues(
-                                    alpha: i < full ? 1 : 0.22,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
+                              child: Words(
+                                budget.name,
+                                lines: 1,
+                                style: big(23),
                               ),
                             ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
-                child: Tap(
-                  onTap: () =>
-                      openSheet(context, SpendSheet(budget: budget.id)),
-                  label: 'Add to ${budget.name}',
-                  colour: scope.dark ? colour : Colors.white,
-                  ink: rowInk,
-                  radius: 16,
-                  child: SizedBox(
-                    width: 58,
-                    child: Icon(
-                      paid ? Icons.check_rounded : Icons.add_rounded,
-                      size: 30,
+                            SwapText(
+                              text,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Blocks(full, bar),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+                  child: Tap(
+                    onTap: () =>
+                        openSheet(context, SpendSheet(budget: budget.id)),
+                    label: 'Add to ${budget.name}',
+                    colour: scope.dark ? colour : Colors.white,
+                    ink: rowInk,
+                    radius: 16,
+                    child: SizedBox(
+                      width: 58,
+                      child: AnimatedSwitcher(
+                        duration: isStill(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 600),
+                        switchInCurve: const Interval(0.5, 1, curve: spring),
+                        switchOutCurve: const Interval(0.5, 1),
+                        transitionBuilder: (child, turn) =>
+                            ScaleTransition(scale: turn, child: child),
+                        child: Icon(
+                          paid ? Icons.check_rounded : Icons.add_rounded,
+                          key: ValueKey(paid),
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-class _Ring extends CustomPainter {
-  _Ring(this.used, this.on, this.off);
-  final double used;
-  final Color on, off;
-  @override
-  void paint(Canvas canvas, Size size) {
-    const turn = 6.283185307179586;
-    final full = (used * 8).round().clamp(0, 8);
-    for (var i = 0; i < 8; i++) {
-      canvas.drawArc(
-        (Offset.zero & size).deflate(6),
-        -turn / 4 + turn * i / 8 + 0.05,
-        turn / 8 - 0.1,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 9
-          ..color = i < full ? on : off,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Ring old) =>
-      old.used != used || old.on != on || old.off != off;
 }

@@ -1,18 +1,51 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
 import 'money_sheet.dart';
+import 'motion.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
-class OwedScreen extends StatelessWidget {
+class OwedScreen extends StatefulWidget {
   const OwedScreen({super.key});
+  @override
+  State<OwedScreen> createState() => _OwedScreenState();
+}
+
+class _OwedScreenState extends State<OwedScreen> {
+  /// What was owed the last time, by debt.
+  var _last = <String, int>{};
+
+  /// Debts that were just settled, and what was still owed. They stay in the
+  /// list until they have left it for everyone to see.
+  final _leaving = <String, int>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final book = Scope.of(context).data.book;
+    final now = {for (final d in book.openDebts) d.id: book.owed(d)};
+    _leaving.removeWhere((id, _) => now.containsKey(id));
+    if (!isStill(context)) {
+      for (final MapEntry(:key, :value) in _last.entries) {
+        if (!now.containsKey(key)) _leaving[key] = value;
+      }
+    }
+    _last = now;
+  }
+
   @override
   Widget build(BuildContext context) {
     final book = Scope.of(context).data.book;
-    final debts = book.openDebts.toList();
+    final debts = [
+      for (final d in book.debts)
+        if (_last.containsKey(d.id) || _leaving.containsKey(d.id)) d,
+    ];
     return Screen(
       bottom: BigButton(
         'Add a debt',
@@ -41,28 +74,161 @@ class OwedScreen extends StatelessWidget {
             ),
           ),
         for (final d in debts)
-          Padding(padding: const EdgeInsets.only(bottom: 10), child: _Debt(d)),
+          if (_leaving[d.id] case final owed?)
+            _Settling(
+              key: ValueKey('${d.id} settled'),
+              onDone: () => setState(() => _leaving.remove(d.id)),
+              child: _Debt(d, owed, settled: true),
+            )
+          else
+            Padding(
+              key: ValueKey(d.id),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _Debt(d, book.owed(d)),
+            ),
       ],
     );
   }
 }
 
+/// Stamps a paid debt, throws it off the screen and closes the gap.
+class _Settling extends StatefulWidget {
+  const _Settling({super.key, required this.onDone, required this.child});
+  final VoidCallback onDone;
+  final _Debt child;
+  @override
+  State<_Settling> createState() => _SettlingState();
+}
+
+class _SettlingState extends State<_Settling>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1900),
+  );
+  var _hit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _run
+      ..addListener(() {
+        if (_hit || _run.value < 0.28) return;
+        _hit = true;
+        HapticFeedback.mediumImpact();
+      })
+      ..forward().whenComplete(() {
+        if (mounted) widget.onDone();
+      });
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  double _at(double begin, double end, [Curve curve = Curves.linear]) =>
+      Interval(begin, end, curve: curve).transform(_run.value);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    final toMe = widget.child.debt.owedToMe;
+    final ink = toMe ? p.onTheirs : p.onMine;
+    final back = toMe ? p.theirs : p.mine;
+    final stamp = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: back,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ink, width: 4),
+      ),
+      child: Text('Settled', style: big(32).copyWith(color: ink)),
+    );
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _run,
+          child: widget.child,
+          builder: (context, child) {
+            // The panel closes, the stamp comes down, and the card is thrown.
+            final down = _at(0.16, 0.28, Curves.easeInCubic);
+            final shake = _at(0.28, 0.44);
+            final gone = _at(0.6, 0.82, Curves.easeInCubic);
+            final wind = sin(pi * _at(0.5, 0.64));
+            return Align(
+              alignment: Alignment.topCenter,
+              heightFactor: 1 - _at(0.78, 1, Curves.easeInOutCubic),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Transform.translate(
+                  offset: Offset(
+                    5 * (1 - shake) * sin(5 * pi * shake) -
+                        16 * wind +
+                        620 * gone,
+                    -30 * gone,
+                  ),
+                  child: Transform.rotate(
+                    angle: -0.03 * wind + 0.28 * gone,
+                    child: Stack(
+                      alignment: toMe
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      children: [
+                        child!,
+                        if (down > 0)
+                          SizedBox(
+                            width: _Debt.width,
+                            child: Center(
+                              child: Transform.rotate(
+                                angle: -0.14 - 0.2 * (1 - down),
+                                child: Transform.scale(
+                                  scale:
+                                      1 +
+                                      2 * (1 - down) -
+                                      0.08 * sin(pi * _at(0.28, 0.38)),
+                                  child: Opacity(
+                                    opacity: min(1, down * 3),
+                                    child: stamp,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _Debt extends StatelessWidget {
-  const _Debt(this.debt);
+  const _Debt(this.debt, this.owed, {this.settled = false});
+  static const width = 312.0;
   final Debt debt;
+  final int owed;
+
+  /// The stamp goes where the button's text was.
+  final bool settled;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
     final toMe = debt.owedToMe;
-    final owed = scope.data.book.owed(debt);
     final colour = toMe ? p.theirs : p.mine;
     final ink = toMe ? p.onTheirs : p.onMine;
     const round = Radius.circular(30), sharp = Radius.circular(8);
     return Align(
       alignment: toMe ? Alignment.centerLeft : Alignment.centerRight,
       child: Container(
-        width: 312,
+        width: width,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: colour,
@@ -120,10 +286,13 @@ class _Debt extends StatelessWidget {
                   ),
                 ),
               ),
-              child: const Text(
-                'Debt paid',
+              child: Text(
+                settled ? '' : 'Debt paid',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

@@ -250,6 +250,49 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Funny'));
     expect(find.text('You'), findsNothing);
 
+    // With motion, it flies from where it was picked. FILM saves the frames.
+    final film = Platform.environment['FILM'];
+    var frame = 0;
+    Future<void> run(int milliseconds) async {
+      for (var t = 0; t < milliseconds; t += 40) {
+        await tester.pump(const Duration(milliseconds: 40));
+        if (film == null) continue;
+        await tester.runAsync(() async {
+          final box =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final png = await (await box.toImage()).toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          Directory('$film/react').createSync(recursive: true);
+          File(
+            '$film/react/${'${frame++}'.padLeft(4, '0')}.png',
+          ).writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
+    }
+
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    await run(200);
+    await tester.tap(find.byTooltip('React'));
+    await run(600);
+    final face = find.byWidgetPredicate(
+      (w) => w is EmojiText && w.emoji == '😂',
+    );
+    await tester.tap(find.bySemanticsLabel('Funny'));
+    await run(480);
+    expect(face, findsNWidgets(2), reason: 'one on its way, one to land on');
+    await run(400);
+    expect(face, findsNWidgets(10), reason: 'the burst');
+    await run(1000);
+    expect(face, findsOneWidget);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    await settle(tester);
+    await tap(tester, 'You');
+    await tap(tester, find.bySemanticsLabel('Funny'));
+    expect(find.text('You'), findsNothing);
+
     // Any other emoji, which then has a place in the row.
     Future<void> search(String text) async {
       await tester.enterText(find.byType(TextField).last, text);

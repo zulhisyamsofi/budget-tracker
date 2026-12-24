@@ -161,8 +161,16 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 1900),
     value: 1,
   );
-  double _from = 0;
   var _still = false;
+
+  /// What is in the jar, and what was in it before the last change.
+  int? _saved;
+  var _before = 0;
+
+  /// Set when the last pour filled it, to celebrate once it is in.
+  var _filled = false;
+
+  bool get _out => _before > (_saved ?? 0);
 
   @override
   void didChangeDependencies() {
@@ -172,6 +180,23 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
       _wave.stop();
     } else if (!_wave.isAnimating) {
       _wave.repeat();
+    }
+    final now = Scope.of(context).data.book.saved(widget.jar);
+    final last = _saved;
+    _saved = now;
+    if (last == null || last == now) return;
+    _before = last;
+    void done() {
+      if (!mounted || !_filled) return;
+      _filled = false;
+      showGoal(context, widget.jar.name);
+    }
+
+    if (_still) {
+      _pour.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => done());
+    } else {
+      _pour.forward(from: 0).then((_) => done());
     }
   }
 
@@ -201,19 +226,8 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
         note:
             'It is set aside for your goal, so it does not count as spending.',
         onSave: (sen, wallet) {
-          _from = _level(jar, saved);
+          _filled = saved < jar.target && saved + sen >= jar.target;
           final undo = data.pour(jar, sen, wallet);
-          final filled = saved < jar.target && saved + sen >= jar.target;
-          void done() {
-            if (!mounted) return;
-            if (filled) showGoal(this.context, jar.name);
-          }
-
-          if (_still) {
-            WidgetsBinding.instance.addPostFrameCallback((_) => done());
-          } else {
-            _pour.forward(from: 0).then((_) => done());
-          }
           return (text: '${rm(sen)} poured in', undo: undo);
         },
       ),
@@ -251,16 +265,33 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
             child: AnimatedBuilder(
               animation: Listenable.merge([_wave, _pour]),
               builder: (context, _) {
-                final to = _level(jar, saved);
-                final t = Curves.easeInOut.transform(_pour.value);
+                final moving = _pour.isAnimating;
+                final run = _pour.value;
+                final t = !moving
+                    ? 1.0
+                    : _out
+                    // The panel closes first.
+                    ? const Interval(
+                        0.12,
+                        0.6,
+                        curve: Curves.easeInOut,
+                      ).transform(run)
+                    : Curves.easeInOut.transform(run);
+                final from = _level(jar, _before), to = _level(jar, saved);
+                // Whole ringgit on the way, so the cents don't flicker.
+                final shown = t == 1
+                    ? saved
+                    : (_before + (saved - _before) * t) ~/ 100 * 100;
                 return CustomPaint(
                   painter: _JarPainter(
                     p.card,
                     p.mine,
                     p.ink,
-                    level: _pour.isAnimating ? _from + (to - _from) * t : to,
+                    level: from + (to - from) * t,
                     phase: _still ? 0 : _wave.value,
-                    pouring: _pour.isAnimating && _pour.value < 0.9,
+                    pouring: moving && !_out && run < 0.9,
+                    out: moving && _out ? run : null,
+                    coin: p.theirs,
                   ),
                   child: Align(
                     alignment: const Alignment(0, 0.35),
@@ -276,7 +307,11 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(rm(saved), style: big(32)),
+                          Text(
+                            rm(shown),
+                            semanticsLabel: rm(saved),
+                            style: big(32),
+                          ),
                           Text('of ${amount(jar.target)}'),
                         ],
                       ),
@@ -443,8 +478,14 @@ class _JarPainter extends CustomPainter {
     this.phase = 0,
     this.pouring = false,
     this.stroke = 7,
+    this.out,
+    this.coin,
   });
   final Color glass, water, line;
+
+  /// How far taking money out is, from 0 to 1, and the colour of its coins.
+  final double? out;
+  final Color? coin;
   final double level, phase, stroke;
   final bool pouring;
 
@@ -476,8 +517,15 @@ class _JarPainter extends CustomPainter {
       final top = 478 - 345 * level;
       if (pouring) canvas.drawRect(Rect.fromLTRB(167, 0, 187, top + 8), fill);
       final surface = Path()..moveTo(0, 500);
+      // It sloshes from side to side, less and less.
+      final tilt = out == null
+          ? 0.0
+          : 26 * min(1, out! * 5) * (1 - out!) * sin(out! * 5 * pi);
       for (var x = 0.0; x <= 354; x += 4) {
-        surface.lineTo(x, top + 7 * sin((x / 130 + phase) * 2 * pi));
+        surface.lineTo(
+          x,
+          top + 7 * sin((x / 130 + phase) * 2 * pi) + tilt * (x - 177) / 141,
+        );
       }
       canvas.drawPath(
         surface
@@ -501,6 +549,40 @@ class _JarPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeWidth = stroke,
     );
+    if (out != null) _coins(canvas, out!);
+  }
+
+  /// One after the other they jump out of the water and over the rim.
+  void _coins(Canvas canvas, double t) {
+    for (var i = 0; i < 8; i++) {
+      final own = ((t - 0.1 - i * 0.055) / 0.42).clamp(0.0, 1.0);
+      if (own == 0 || own == 1) continue;
+      final start = Offset(177 + (i % 3 - 1) * 34, 470 - 345 * level);
+      final side = (i.isEven ? 1 : -1) * (26 + i * 11.0);
+      // Straight up through the neck, and to the side once it is out.
+      final aside = max(0, own - 0.35) / 0.65;
+      final at = Offset(
+        start.dx + side * aside,
+        start.dy +
+            (20 - start.dy) * sin(pi * min(own, 0.75) / 1.5) +
+            260 * pow(max(0, own - 0.6), 2),
+      );
+      final face = Rect.fromCenter(
+        center: at,
+        width: 34 * (0.3 + 0.7 * cos(own * 8 + i).abs()),
+        height: 34,
+      );
+      final fade = min(1.0, min(own * 8, (1 - own) * 4));
+      canvas
+        ..drawOval(face, Paint()..color = coin!.withValues(alpha: fade))
+        ..drawOval(
+          face,
+          Paint()
+            ..color = line.withValues(alpha: fade)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5,
+        );
+    }
   }
 
   @override
@@ -508,6 +590,7 @@ class _JarPainter extends CustomPainter {
       old.level != level ||
       old.phase != phase ||
       old.pouring != pouring ||
+      old.out != out ||
       old.glass != glass ||
       old.water != water ||
       old.line != line;

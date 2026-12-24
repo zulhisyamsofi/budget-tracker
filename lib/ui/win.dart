@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/book.dart';
 import '../data/money.dart';
+import 'motion.dart';
+import 'palette.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -21,7 +25,6 @@ void _show(BuildContext context, String title, String text) {
     MaterialPageRoute<void>(
       fullscreenDialog: true,
       builder: (context) {
-        final p = Scope.of(context).palette;
         return Scaffold(
           body: SafeArea(
             child: Center(
@@ -29,21 +32,7 @@ void _show(BuildContext context, String title, String text) {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Padding(
                   padding: const EdgeInsets.all(22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: CustomPaint(
-                          painter: _Win(p.theirs, p.mine, p.onMine),
-                        ),
-                      ),
-                      Text(title, style: big(46).copyWith(color: p.ink)),
-                      const SizedBox(height: 14),
-                      Quiet(text, size: 18),
-                      const SizedBox(height: 24),
-                      BigButton('Back', onTap: () => Navigator.pop(context)),
-                    ],
-                  ),
+                  child: _Win(title, text),
                 ),
               ),
             ),
@@ -54,31 +43,125 @@ void _show(BuildContext context, String title, String text) {
   );
 }
 
-class _Win extends CustomPainter {
-  _Win(this.back, this.front, this.tick);
-  final Color back, front, tick;
+/// Two circles roll in and bump, the tick draws itself, and coins burst out.
+class _Win extends StatefulWidget {
+  const _Win(this.title, this.text);
+  final String title, text;
+  @override
+  State<_Win> createState() => _WinState();
+}
+
+class _WinState extends State<_Win> with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (isStill(context)) {
+      _run.value = 1;
+    } else if (_run.isDismissed) {
+      _run.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _run.dispose();
+    super.dispose();
+  }
+
+  /// Springs up at [begin].
+  Widget _rise(double begin, Widget child) => AnimatedBuilder(
+    animation: _run,
+    builder: (context, child) {
+      final t = Interval(begin, begin + 0.18).transform(_run.value);
+      return Opacity(
+        opacity: min(1, t * 3),
+        alwaysIncludeSemantics: true,
+        child: Transform.translate(
+          offset: Offset(0, 36 * (1 - spring.transform(t))),
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _WinPainter(_run, p)),
+          ),
+        ),
+        _rise(0.44, Text(widget.title, style: big(46).copyWith(color: p.ink))),
+        const SizedBox(height: 14),
+        _rise(0.5, Quiet(widget.text, size: 18)),
+        const SizedBox(height: 24),
+        BigButton('Back', onTap: () => Navigator.pop(context)),
+      ],
+    );
+  }
+}
+
+class _WinPainter extends CustomPainter {
+  _WinPainter(this.run, this.p) : super(repaint: run);
+  final Animation<double> run;
+  final Palette p;
+
+  double _at(double begin, double end, [Curve curve = Curves.linear]) =>
+      Interval(begin, end, curve: curve).transform(run.value);
+
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.shortestSide * 0.33;
     final c = size.center(Offset.zero);
+    final first = c - Offset(r * 0.56, r * 0.3);
     final second = c + Offset(r * 0.56, r * 0.3);
+    // They come in from both sides, a little too far, and settle.
+    final away =
+        (1 - _at(0.1, 0.38, const Cubic(0.3, 1.25, 0.5, 1))) *
+        (size.width / 2 + r * 2);
+    final front = second + Offset(away, 0);
+    final hop = 1 + 0.09 * sin(pi * _at(0.42, 0.56));
     canvas
-      ..drawCircle(c - Offset(r * 0.56, r * 0.3), r, Paint()..color = back)
-      ..drawCircle(second, r, Paint()..color = front)
-      ..drawPath(
-        Path()
-          ..moveTo(second.dx - r * 0.42, second.dy + r * 0.02)
-          ..lineTo(second.dx - r * 0.1, second.dy + r * 0.34)
-          ..lineTo(second.dx + r * 0.46, second.dy - r * 0.3),
+      ..drawCircle(first - Offset(away, 0), r, Paint()..color = p.theirs)
+      ..save()
+      ..translate(front.dx, front.dy)
+      ..scale(hop)
+      ..drawCircle(Offset.zero, r, Paint()..color = p.mine);
+    final drawn = _at(0.33, 0.45, Curves.easeOut);
+    if (drawn > 0) {
+      final tick = Path()
+        ..moveTo(-r * 0.42, r * 0.02)
+        ..lineTo(-r * 0.1, r * 0.34)
+        ..lineTo(r * 0.46, -r * 0.3);
+      final line = tick.computeMetrics().first;
+      canvas.drawPath(
+        line.extractPath(0, line.length * drawn),
         Paint()
-          ..color = tick
+          ..color = p.onMine
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = r * 0.18,
       );
+    }
+    canvas.restore();
+    paintCoins(canvas, second, r * 2, _at(0.42, 1), [
+      p.theirs,
+      p.mine,
+      const Color(0xFFFF8A5C),
+    ]);
   }
 
   @override
-  bool shouldRepaint(_Win old) => old.back != back || old.front != front;
+  bool shouldRepaint(_WinPainter old) => old.p != p;
 }

@@ -66,10 +66,13 @@ flutter test
 
 `SHOTS=/some/folder flutter test test/app_test.dart` also saves a picture of each screen
 (set `FLUTTER_ROOT` to see the icons).
+`FILM=/some/folder flutter test test/motion_test.dart` saves every frame of the animations.
 
 - `lib/data/`: money rules, storage and backup. Amounts are whole sen, and every balance is
   worked out from the list of entries, never stored.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
+  `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked
+  their phone for less motion.
 - `lib/data/family/`: family sharing. Records are encrypted on the phone, then kept in Firebase.
   Each phone signs in anonymously. There are no accounts.
 - `web/sqlite3.wasm` belongs to the `sqlite3` package version in `pubspec.lock`. Update both together.

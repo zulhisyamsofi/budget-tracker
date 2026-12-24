@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
+import 'motion.dart';
 import 'scope.dart';
 
 const months = [
@@ -38,7 +39,7 @@ TextStyle big(double size) => TextStyle(
 );
 
 /// A coloured, rounded surface that can be tapped.
-class Tap extends StatelessWidget {
+class Tap extends StatefulWidget {
   const Tap({
     super.key,
     required this.child,
@@ -60,27 +61,43 @@ class Tap extends StatelessWidget {
   final EdgeInsets padding;
   final String? label;
   final bool? selected;
+  @override
+  State<Tap> createState() => _TapState();
+}
+
+class _TapState extends State<Tap> {
+  final _squash = GlobalKey<SquashState>();
 
   @override
   Widget build(BuildContext context) {
-    final shape = corners ?? BorderRadius.circular(radius);
-    final colourInk = ink ?? Scope.of(context).palette.ink;
+    final shape = widget.corners ?? BorderRadius.circular(widget.radius);
+    final colourInk = widget.ink ?? Scope.of(context).palette.ink;
     return Semantics(
-      button: onTap != null,
-      selected: selected,
-      label: label,
-      child: Material(
-        color: colour ?? Colors.transparent,
-        borderRadius: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onHold,
-          child: IconTheme.merge(
-            data: IconThemeData(color: colourInk),
-            child: DefaultTextStyle.merge(
-              style: TextStyle(color: colourInk),
-              child: Padding(padding: padding, child: child),
+      button: widget.onTap != null,
+      selected: widget.selected,
+      label: widget.label,
+      child: Squash(
+        key: _squash,
+        child: Material(
+          color: widget.colour ?? Colors.transparent,
+          borderRadius: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            onLongPress: widget.onHold,
+            onTapDown: widget.onTap == null
+                ? null
+                : (_) => _squash.currentState?.press(),
+            onTapUp: widget.onTap == null
+                ? null
+                : (_) => _squash.currentState?.release(),
+            onTapCancel: () => _squash.currentState?.release(),
+            child: IconTheme.merge(
+              data: IconThemeData(color: colourInk),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: colourInk),
+                child: Padding(padding: widget.padding, child: widget.child),
+              ),
             ),
           ),
         ),

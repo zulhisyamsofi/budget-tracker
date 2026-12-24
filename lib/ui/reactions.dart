@@ -7,6 +7,7 @@ import '../data/controller.dart';
 import '../data/models.dart';
 import 'emoji_picker.dart';
 import 'emoji_text.dart';
+import 'motion.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -241,48 +242,213 @@ class ReactionPicker extends StatelessWidget {
   }
 }
 
+/// One person's emoji on one message. Another emoji is another reaction.
+String reactionKey(Reaction r) => '${r.by} ${r.emoji}';
+
 /// The reactions to [entry], each with who it is from.
 class Reactions extends StatelessWidget {
-  const Reactions(this.entry, {super.key, required this.end, this.onTap});
+  const Reactions(
+    this.entry, {
+    super.key,
+    required this.end,
+    this.onTap,
+    this.fresh = const {},
+  });
   final Entry entry;
 
   /// On the right, under a message of my own.
   final bool end;
   final VoidCallback? onTap;
+
+  /// Those that just came in, by [reactionKey].
+  final Set<String> fresh;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: end ? WrapAlignment.end : WrapAlignment.start,
+    spacing: 4,
+    runSpacing: 4,
+    children: [
+      for (final r in Scope.of(context).data.book.reactionsTo(entry))
+        _Landed(
+          key: ValueKey(reactionKey(r)),
+          r,
+          fresh: fresh.contains(reactionKey(r)),
+          onTap: onTap,
+        ),
+    ],
+  );
+}
+
+/// A reaction under a message. A new one of my own flies here from where I
+/// picked it. Every new one pops in with a burst.
+class _Landed extends StatefulWidget {
+  const _Landed(this.reaction, {super.key, required this.fresh, this.onTap});
+  final Reaction reaction;
+  final bool fresh;
+  final VoidCallback? onTap;
+  @override
+  State<_Landed> createState() => _LandedState();
+}
+
+class _LandedState extends State<_Landed> with SingleTickerProviderStateMixin {
+  /// The part of the run in which it flies.
+  static const _flown = 0.5;
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1350),
+    value: 1,
+  );
+  final _face = GlobalKey();
+  final _from = lastTouch;
+  OverlayEntry? _over;
+
+  bool get _mine => widget.reaction.by == Scope.of(context).data.family.me;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.fresh) return;
+    _run.value = 0;
+    // The place to land on is known after this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Under a panel nobody sees it.
+      if (isStill(context) || !(ModalRoute.isCurrentOf(context) ?? true)) {
+        _run.value = 1;
+        return;
+      }
+      _over = OverlayEntry(builder: _flight);
+      Overlay.of(context, rootOverlay: true).insert(_over!);
+      _run.forward(from: _mine ? 0 : _flown).whenComplete(_clear);
+    });
+  }
+
+  void _clear() {
+    _over
+      ?..remove()
+      ..dispose();
+    _over = null;
+  }
+
+  @override
+  void dispose() {
+    _clear();
+    _run.dispose();
+    super.dispose();
+  }
+
+  double _at(double begin, double end, [Curve curve = Curves.linear]) =>
+      Interval(begin, end, curve: curve).transform(_run.value);
+
+  /// The emoji on its way and its burst, over everything else.
+  Widget _flight(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: Material(
+        type: MaterialType.transparency,
+        child: AnimatedBuilder(
+          animation: _run,
+          builder: (context, _) {
+            final face = _face.currentContext?.findRenderObject();
+            if (face is! RenderBox || !face.hasSize) {
+              return const SizedBox.shrink();
+            }
+            final to = face.localToGlobal(face.size.center(Offset.zero));
+            return Stack(
+              children: [
+                if (_run.value < _flown)
+                  _emoji(
+                    Offset.lerp(
+                          _from,
+                          to,
+                          _at(0.14, _flown, Curves.easeInOutCubic),
+                        )! -
+                        Offset(0, 50 * sin(pi * _at(0.14, _flown))),
+                    // It swells first, then shrinks to its size there.
+                    1 +
+                        1.1 * _at(0, 0.18, Curves.easeOutBack) -
+                        1.5 * _at(0.24, _flown, Curves.easeInCubic),
+                    turn: 0.4 * sin(2 * pi * _at(0.1, _flown)),
+                  )
+                else
+                  for (var i = 0; i < 9; i++) _spark(i, to),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Widget _spark(int i, Offset middle) {
+    final t = _at(_flown, 1);
+    final way = 2 * pi * i / 9 - pi / 2;
+    final far = (52 + i % 3 * 18) * Curves.easeOutCubic.transform(t);
+    return _emoji(
+      middle + Offset(cos(way) * far, sin(way) * far + 46 * t * t),
+      0.8 * (1 - 0.5 * t),
+      turn: way * t * 0.5,
+      fade: min(1, (1 - t) * 2.5),
+    );
+  }
+
+  Widget _emoji(Offset at, double scale, {double turn = 0, double fade = 1}) =>
+      Positioned(
+        left: at.dx,
+        top: at.dy,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -0.5),
+          child: Transform.rotate(
+            angle: turn,
+            child: Transform.scale(
+              scale: scale,
+              child: Opacity(
+                opacity: fade,
+                child: EmojiText(widget.reaction.emoji, size: 24),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
-    final p = scope.palette;
     final family = scope.data.family;
-    return Wrap(
-      alignment: end ? WrapAlignment.end : WrapAlignment.start,
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        for (final r in scope.data.book.reactionsTo(entry))
-          Tap(
-            onTap: r.by == family.me ? onTap : null,
-            colour: p.card,
-            radius: 16,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                EmojiText(r.emoji, size: 14),
-                Flexible(
-                  child: Text(
-                    r.by == family.me ? 'You' : family.nameOf(r.by),
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    final r = widget.reaction;
+    return AnimatedBuilder(
+      animation: _run,
+      builder: (context, child) {
+        final t = _at(_flown - 0.04, 0.78);
+        return Opacity(
+          opacity: min(1, t * 6),
+          child: Transform.scale(
+            scale: 0.4 + 0.6 * spring.transform(t),
+            child: child,
           ),
-      ],
+        );
+      },
+      child: Tap(
+        onTap: _mine ? widget.onTap : null,
+        colour: scope.palette.card,
+        radius: 16,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            EmojiText(key: _face, r.emoji, size: 14),
+            Flexible(
+              child: Text(
+                _mine ? 'You' : family.nameOf(r.by),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

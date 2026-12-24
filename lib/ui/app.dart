@@ -13,6 +13,7 @@ import 'emoji_text.dart';
 import 'family.dart';
 import 'home.dart';
 import 'iphone_field.dart';
+import 'motion.dart';
 import 'owed.dart';
 import 'palette.dart';
 import 'savings.dart';
@@ -137,7 +138,8 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
               onPrimary: p.onMine,
             ),
           ),
-          builder: (_, child) => IphoneKeyboardRoom(child: child!),
+          builder: (_, child) =>
+              Spread(child: IphoneKeyboardRoom(child: child!)),
           home: AnnotatedRegion(
             value:
                 (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
@@ -267,33 +269,43 @@ class _SpaceSwitch extends StatelessWidget {
         color: p.card,
         borderRadius: BorderRadius.circular(24),
       ),
-      child: Row(
-        children: [
-          for (final (key, name, on) in [
-            ('mine', 'Personal', !family),
-            ('family', 'Family', family),
-          ])
-            Expanded(
-              child: Tap(
-                onTap: () => onPick(key),
-                selected: on,
-                colour: on ? p.mine : null,
-                ink: on ? p.onMine : p.ink,
-                radius: 20,
-                child: Container(
-                  height: 40,
-                  alignment: Alignment.center,
-                  child: Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+      child: LayoutBuilder(
+        builder: (context, box) => SlidingMark(
+          left: family ? box.maxWidth / 2 : 0,
+          width: box.maxWidth / 2,
+          colour: p.mine,
+          radius: 20,
+          child: Row(
+            children: [
+              for (final (key, name, on) in [
+                ('mine', 'Personal', !family),
+                ('family', 'Family', family),
+              ])
+                Expanded(
+                  child: TurningColour(
+                    on ? p.onMine : p.ink,
+                    builder: (ink) => Tap(
+                      onTap: () => onPick(key),
+                      selected: on,
+                      ink: ink,
+                      radius: 20,
+                      child: Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        child: Text(
+                          name,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -307,6 +319,7 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   var _tab = Tabs.home;
+  final _page = GlobalKey<PageSlideState>();
 
   /// The savings jar picked from the list, by id.
   String? _jar;
@@ -315,12 +328,16 @@ class _ShellState extends State<Shell> {
     final data = Scope.of(context).data;
     if (data.settings['space'] == space) return;
     data.set('space', space);
-    _go(Tabs.home);
+    _go(Tabs.home, way: space == 'family' ? 1 : -1);
     unawaited(data.family.sync());
   }
 
-  void _go(Tabs tab) {
+  /// The next page comes from the side its tab is on, or from [way].
+  void _go(Tabs tab, {int? way}) {
     Scope.of(context).notice.clear();
+    _page.currentState?.turn(
+      way ?? (tab == _tab && _jar != null ? -1 : tab.index - _tab.index),
+    );
     setState(() {
       _tab = tab;
       _jar = null;
@@ -344,21 +361,36 @@ class _ShellState extends State<Shell> {
     final notice = scope.data.problem ?? scope.notice.text;
     Widget tab(Tabs tab, Widget child, {String? label}) {
       final on = tab == showTab;
-      return Tap(
-        onTap: () => _go(tab),
-        selected: on,
-        label: label,
-        colour: on ? p.ink : null,
-        ink: on ? p.back : p.ink,
-        radius: 22,
-        child: Container(
-          height: 44,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: child,
+      return TurningColour(
+        on ? p.back : p.ink,
+        builder: (ink) => Tap(
+          onTap: () => _go(tab),
+          selected: on,
+          label: label,
+          ink: ink,
+          radius: 22,
+          child: Container(
+            height: 44,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: child,
+          ),
         ),
       );
     }
+
+    final tabs = [
+      (Tabs.home, grid ? 'Budgets' : 'Chat'),
+      if (!shared) (Tabs.wallets, 'Wallets'),
+      if (!shared) (Tabs.owed, 'Owed'),
+      (Tabs.savings, 'Savings'),
+      if (shared)
+        (
+          Tabs.people,
+          family.asking.isEmpty ? 'People' : 'People (${family.asking.length})',
+        ),
+    ];
+    const last = 44.0;
 
     return PopScope(
       canPop: showTab == Tabs.home,
@@ -381,44 +413,44 @@ class _ShellState extends State<Shell> {
           if (!intro)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
-              child: Row(
-                children: [
-                  for (final (t, name) in [
-                    (Tabs.home, grid ? 'Budgets' : 'Chat'),
-                    if (!shared) (Tabs.wallets, 'Wallets'),
-                    if (!shared) (Tabs.owed, 'Owed'),
-                    (Tabs.savings, 'Savings'),
-                    if (shared)
-                      (
-                        Tabs.people,
-                        family.asking.isEmpty
-                            ? 'People'
-                            : 'People (${family.asking.length})',
-                      ),
-                  ])
-                    Expanded(
-                      child: tab(
-                        t,
-                        FittedBox(
-                          child: Text(
-                            name,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final wide = (box.maxWidth - last) / tabs.length;
+                  final at = tabs.indexWhere((t) => t.$1 == showTab);
+                  return SlidingMark(
+                    left: wide * (at < 0 ? tabs.length : at),
+                    width: at < 0 ? last : wide,
+                    colour: p.ink,
+                    radius: 22,
+                    child: Row(
+                      children: [
+                        for (final (t, name) in tabs)
+                          Expanded(
+                            child: tab(
+                              t,
+                              FittedBox(
+                                child: Text(
+                                  name,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
+                        SizedBox(
+                          width: last,
+                          child: tab(
+                            Tabs.settings,
+                            const Icon(Icons.tune_rounded),
+                            label: 'Settings',
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-                  SizedBox(
-                    width: 44,
-                    child: tab(
-                      Tabs.settings,
-                      const Icon(Icons.tune_rounded),
-                      label: 'Settings',
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           if (shared && _status(family) != null)
@@ -428,59 +460,68 @@ class _ShellState extends State<Shell> {
             ),
           if (shared) const _NewVersion(),
           Expanded(
-            child: intro
-                ? const FamilyIntro()
-                : switch (showTab) {
-                    Tabs.home => const HomeScreen(),
-                    Tabs.wallets => const WalletsScreen(),
-                    Tabs.owed => const OwedScreen(),
-                    Tabs.savings => SavingsScreen(
-                      open: _jar,
-                      onOpen: (id) => setState(() => _jar = id),
-                    ),
-                    Tabs.people => const PeopleScreen(),
-                    Tabs.settings => SettingsScreen(
-                      onDone: () => _go(Tabs.home),
-                    ),
-                  },
+            child: PageSlide(
+              key: _page,
+              child: intro
+                  ? const FamilyIntro()
+                  : switch (showTab) {
+                      Tabs.home => const HomeScreen(),
+                      Tabs.wallets => const WalletsScreen(),
+                      Tabs.owed => const OwedScreen(),
+                      Tabs.savings => SavingsScreen(
+                        open: _jar,
+                        onOpen: (id) {
+                          _page.currentState?.turn(id == null ? -1 : 1);
+                          setState(() => _jar = id);
+                        },
+                      ),
+                      Tabs.people => const PeopleScreen(),
+                      Tabs.settings => SettingsScreen(
+                        onDone: () => _go(Tabs.home),
+                      ),
+                    },
+            ),
           ),
           if (notice != null)
-            Semantics(
-              liveRegion: true,
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-                padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-                constraints: const BoxConstraints(minHeight: 52),
-                decoration: BoxDecoration(
-                  color: p.ink,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(notice, style: TextStyle(color: p.back)),
-                    ),
-                    if (scope.data.problem != null)
-                      TextButton(
-                        onPressed: scope.data.dismissProblem,
-                        child: Text('OK', style: TextStyle(color: p.back)),
-                      )
-                    else if (scope.notice.undo case final undo?)
-                      TextButton(
-                        onPressed: () {
-                          scope.notice.clear();
-                          undo();
-                        },
-                        child: Text(
-                          'Undo',
-                          style: TextStyle(
-                            color: p.back,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+            SpringUp(
+              notice,
+              child: Semantics(
+                liveRegion: true,
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+                  constraints: const BoxConstraints(minHeight: 52),
+                  decoration: BoxDecoration(
+                    color: p.ink,
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(notice, style: TextStyle(color: p.back)),
+                      ),
+                      if (scope.data.problem != null)
+                        TextButton(
+                          onPressed: scope.data.dismissProblem,
+                          child: Text('OK', style: TextStyle(color: p.back)),
+                        )
+                      else if (scope.notice.undo case final undo?)
+                        TextButton(
+                          onPressed: () {
+                            scope.notice.clear();
+                            undo();
+                          },
+                          child: Text(
+                            'Undo',
+                            style: TextStyle(
+                              color: p.back,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

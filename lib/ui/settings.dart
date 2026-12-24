@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
 import 'home.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -336,7 +337,10 @@ class Appearance extends StatelessWidget {
         ),
       );
       return Tap(
-        onTap: () => scope.data.set('colour', key),
+        onTap: () {
+          if (on) return;
+          Spread.show(context, () => scope.data.set('colour', key));
+        },
         selected: on,
         colour: on ? p.ink : p.card,
         ink: on ? p.back : p.ink,
@@ -412,7 +416,10 @@ class Appearance extends StatelessWidget {
         Choice(
           const {'light': 'Light', 'dark': 'Dark', 'auto': 'Auto'},
           s['mode'] ?? 'auto',
-          (mode) => scope.data.set('mode', mode),
+          (mode) {
+            if (mode == (s['mode'] ?? 'auto')) return;
+            Spread.show(context, () => scope.data.set('mode', mode));
+          },
         ),
         const _Heading('Colour'),
         LayoutBuilder(
