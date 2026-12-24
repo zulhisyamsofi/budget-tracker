@@ -12,6 +12,7 @@ import '../data/recap.dart';
 import 'backup_files.dart';
 import 'emoji_text.dart';
 import 'family.dart';
+import 'history.dart';
 import 'home.dart';
 import 'iphone_field.dart';
 import 'motion.dart';
@@ -334,6 +335,9 @@ class _ShellState extends State<Shell> {
   /// The savings jar picked from the list, by id.
   String? _jar;
 
+  /// The history lies over the home page.
+  var _history = false;
+
   void _space(String space) {
     final data = Scope.of(context).data;
     if (data.settings['space'] == space) return;
@@ -348,11 +352,15 @@ class _ShellState extends State<Shell> {
   void _go(Tabs tab, {int? way}) {
     Scope.of(context).notice.clear();
     _page.currentState?.turn(
-      way ?? (tab == _tab && _jar != null ? -1 : tab.index - _tab.index),
+      way ??
+          (tab == _tab && (_jar != null || _history)
+              ? -1
+              : tab.index - _tab.index),
     );
     setState(() {
       _tab = tab;
       _jar = null;
+      _history = false;
     });
   }
 
@@ -405,7 +413,7 @@ class _ShellState extends State<Shell> {
     const last = 44.0;
 
     return PopScope(
-      canPop: showTab == Tabs.home,
+      canPop: showTab == Tabs.home && !_history,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
         final jars = scope.data.book.openJars;
@@ -477,7 +485,16 @@ class _ShellState extends State<Shell> {
               child: intro
                   ? const FamilyIntro()
                   : switch (showTab) {
-                      Tabs.home => const HomeScreen(),
+                      Tabs.home when _history => HistoryScreen(
+                        onBack: () => _go(Tabs.home),
+                      ),
+                      Tabs.home => HomeScreen(
+                        onHistory: () {
+                          scope.notice.clear();
+                          _page.currentState?.turn(1);
+                          setState(() => _history = true);
+                        },
+                      ),
                       Tabs.wallets => const WalletsScreen(),
                       Tabs.owed => const OwedScreen(),
                       Tabs.savings => SavingsScreen(

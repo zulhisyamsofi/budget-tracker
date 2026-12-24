@@ -350,6 +350,7 @@ class Field extends StatelessWidget {
     this.autofocus = false,
     this.code = false,
     this.chat = false,
+    this.search = false,
     this.onDone,
     this.info,
   });
@@ -363,6 +364,9 @@ class Field extends StatelessWidget {
 
   /// The chat bar: no label above it, and the keyboard stays after sending.
   final bool chat;
+
+  /// Round and without a label above it, like the chat bar.
+  final bool search;
   final VoidCallback? onDone;
 
   /// A button right after the label.
@@ -377,7 +381,7 @@ class Field extends StatelessWidget {
         ? 100
         : 60;
     Widget labelled(Widget field) =>
-        chat ? field : Labelled(label, field, info: info);
+        chat || search ? field : Labelled(label, field, info: info);
     // No autofocus here: iOS shows no keyboard until the person taps.
     if (onIphoneWeb) {
       return labelled(
@@ -390,6 +394,7 @@ class Field extends StatelessWidget {
           money: money,
           code: code,
           chat: chat,
+          search: search,
           onDone: onDone,
         ),
       );
@@ -411,7 +416,11 @@ class Field extends StatelessWidget {
           textCapitalization: code
               ? TextCapitalization.characters
               : TextCapitalization.sentences,
-          textInputAction: chat ? TextInputAction.send : TextInputAction.done,
+          textInputAction: chat
+              ? TextInputAction.send
+              : search
+              ? TextInputAction.search
+              : TextInputAction.done,
           onEditingComplete: chat ? () {} : null,
           onSubmitted: (_) => onDone?.call(),
           style: style.copyWith(color: p.ink),
@@ -427,12 +436,12 @@ class Field extends StatelessWidget {
               vertical: 17,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(chat ? 31 : 20),
+              borderRadius: BorderRadius.circular(chat || search ? 31 : 20),
               borderSide: BorderSide.none,
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(chat ? 31 : 20),
-              borderSide: chat
+              borderRadius: BorderRadius.circular(chat || search ? 31 : 20),
+              borderSide: chat || search
                   ? BorderSide.none
                   : BorderSide(color: p.ink, width: 2),
             ),

@@ -26,6 +26,7 @@ class IphoneField extends StatefulWidget {
     this.money = false,
     this.code = false,
     this.chat = false,
+    this.search = false,
     this.onDone,
   });
   final String label;
@@ -33,7 +34,7 @@ class IphoneField extends StatefulWidget {
   final TextEditingController controller;
   final Palette palette;
   final int maxLength;
-  final bool money, code, chat;
+  final bool money, code, chat, search;
   final VoidCallback? onDone;
   @override
   State<IphoneField> createState() => _IphoneFieldState();
@@ -111,14 +112,21 @@ class _IphoneFieldState extends State<IphoneField> {
   void _created(Object element) {
     final e = _element = element as web.HTMLElement;
     e
-      ..className = widget.chat ? 'field chat' : 'field'
+      ..className = widget.chat || widget.search ? 'field chat' : 'field'
       ..setAttribute('aria-label', widget.label)
       ..setAttribute('placeholder', widget.hint ?? '')
       ..setAttribute('maxlength', '${widget.maxLength}')
       ..setAttribute('autocomplete', 'off')
       ..setAttribute('autocorrect', widget.code ? 'off' : 'on')
       ..setAttribute('autocapitalize', widget.code ? 'characters' : 'sentences')
-      ..setAttribute('enterkeyhint', widget.chat ? 'send' : 'done')
+      ..setAttribute(
+        'enterkeyhint',
+        widget.chat
+            ? 'send'
+            : widget.search
+            ? 'search'
+            : 'done',
+      )
       ..setAttribute('inputmode', widget.money ? 'decimal' : 'text');
     if (widget.code) e.setAttribute('spellcheck', 'false');
     _text = widget.controller.text;

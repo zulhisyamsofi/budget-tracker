@@ -31,12 +31,13 @@ import 'widgets.dart';
 import 'win.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.onHistory});
+  final VoidCallback onHistory;
   @override
   Widget build(BuildContext context) =>
       Scope.of(context).data.settings['layout'] == 'grid'
-      ? const _Grid()
-      : const _Chat();
+      ? _Grid(onHistory)
+      : _Chat(onHistory);
 }
 
 /// How many budgets a list shows before the rest move behind "See all".
@@ -166,17 +167,26 @@ String leftText(Book book, Budget budget, String month) {
 }
 
 class _BigNumber extends StatelessWidget {
-  const _BigNumber(this.sen, this.size, this.label, {this.beside = false});
+  const _BigNumber(
+    this.sen,
+    this.size,
+    this.label, {
+    required this.onTap,
+    this.beside = false,
+  });
   final int sen;
   final double size;
   final Widget label;
   final bool beside;
+
+  /// Opens the history.
+  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final data = scope.data;
     final plan = data.book.planTotal();
-    return MoneyText(
+    final number = MoneyText(
       // A new month, another plan or the other space is not a spend.
       key: ValueKey((data.shared, data.month, plan)),
       sen,
@@ -186,6 +196,26 @@ class _BigNumber extends StatelessWidget {
       colour: sen < 0 ? scope.palette.down : null,
       // Without a plan it adds up what was spent, and nothing goes down.
       still: plan == 0,
+      mark: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: scope.palette.card,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Icons.history_rounded,
+          size: 22,
+          semanticLabel: 'History',
+          color: scope.palette.link,
+        ),
+      ),
+    );
+    return Tap(
+      onTap: onTap,
+      radius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: number,
     );
   }
 }
@@ -248,7 +278,8 @@ class _RecapView extends StatelessWidget {
 }
 
 class _Chat extends StatefulWidget {
-  const _Chat();
+  const _Chat(this.onHistory);
+  final VoidCallback onHistory;
   @override
   State<_Chat> createState() => _ChatState();
 }
@@ -402,12 +433,13 @@ class _ChatState extends State<_Chat> {
           // The keyboard takes half the screen. What is left is for the talk.
           if (screen.maxHeight >= 300)
             Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
               child: _BigNumber(
                 head.sen,
                 46,
                 Quiet('${head.over}\n${head.under}', align: TextAlign.end),
                 beside: true,
+                onTap: widget.onHistory,
               ),
             ),
           if (screen.maxHeight >= _roomy) const _AllCategories(),
@@ -1212,7 +1244,8 @@ String describe(Book book, Entry e) {
 }
 
 class _Grid extends StatelessWidget {
-  const _Grid();
+  const _Grid(this.onHistory);
+  final VoidCallback onHistory;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
@@ -1253,7 +1286,6 @@ class _Grid extends StatelessWidget {
               height: 84,
               child: Row(
                 children: [
-                  const SizedBox(width: 6),
                   Expanded(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
@@ -1262,6 +1294,7 @@ class _Grid extends StatelessWidget {
                         head.sen,
                         38,
                         Text('${head.over} ${head.under}'),
+                        onTap: onHistory,
                       ),
                     ),
                   ),
