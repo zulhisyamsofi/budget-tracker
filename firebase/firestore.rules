@@ -43,6 +43,32 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.f);
     }
 
+    // One person's automatic backup, locked on their phone. The ID comes from
+    // their backup code, so it can't be guessed, and nobody can list the IDs.
+    // "d" is the device it belongs to: after a restore, the old one is refused.
+    match /backups/{b} {
+      allow get, delete: if signedIn();
+      allow create, update: if signedIn()
+        && b.matches('[0-9a-f]{32}')
+        && request.resource.data.keys().hasOnly(['d'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() == 32;
+
+      // Seven copies, taken in turns. A long one goes on in 1-1, 1-2 and so on.
+      match /copies/{copy} {
+        allow read, delete: if signedIn();
+        allow create, update: if signedIn()
+          && copy.matches('[1-7](-[1-9])?')
+          && request.resource.data.keys().hasOnly(['c', 'd', 'n', 't'])
+          && request.resource.data.c is string
+          && request.resource.data.c.size() <= 900000
+          && request.resource.data.n is int
+          && request.resource.data.d
+            == getAfter(/databases/$(db)/documents/backups/$(b)).data.d
+          && request.resource.data.t == request.time;
+      }
+    }
+
     match /families/{f} {
       function familyPath() {
         return /databases/$(db)/documents/families/$(f);

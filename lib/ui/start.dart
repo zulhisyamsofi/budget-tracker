@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/money.dart';
+import 'auto_backup.dart';
 import 'scope.dart';
-import 'settings.dart';
 import 'widgets.dart';
 
 class StartScreen extends StatefulWidget {
@@ -128,7 +128,7 @@ class _StartScreenState extends State<StartScreen> {
           Center(
             child: LinkButton(
               'Restore a backup',
-              onTap: () => restoreBackup(context),
+              onTap: () => openSheet(context, const RestoreSheet()),
             ),
           ),
         ],

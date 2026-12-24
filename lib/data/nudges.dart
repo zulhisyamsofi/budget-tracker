@@ -31,4 +31,14 @@ extension Nudges on Controller {
       !personal.entries.any((e) => e.kind == Kind.income);
 
   void dontAskForWallets() => set('noWallets', '1');
+
+  /// Offers the automatic backup once there is something to lose, and until
+  /// the code is kept.
+  bool get asksForBackup =>
+      backup.available &&
+      (backup.on
+          ? !backup.codeKept
+          : settings['noBackup'] != '1' && personal.entries.length >= 5);
+
+  void dontAskForBackup() => set('noBackup', '1');
 }

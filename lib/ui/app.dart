@@ -55,6 +55,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     _watch();
     widget.data.keepPlan();
     unawaited(widget.data.family.sync(people: true));
+    unawaited(widget.data.backup.send());
     unawaited(widget.data.lookForUpdate());
   }
 
@@ -98,8 +99,11 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
       widget.data.keepPlan();
     }
     if (back && _away) unawaited(widget.data.family.sync(people: true));
-    _away =
+    final away =
         state == AppLifecycleState.paused || state == AppLifecycleState.hidden;
+    // On leaving it may still get through. If not, it goes on coming back.
+    if (back || away && !_away) unawaited(widget.data.backup.send());
+    _away = away;
     _watch();
   }
 

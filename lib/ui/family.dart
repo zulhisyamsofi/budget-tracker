@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/cloud_backup.dart';
 import '../data/family/family.dart';
 import '../data/family/vault.dart';
 import 'scope.dart';
@@ -53,6 +54,8 @@ class _WebButtonState extends State<WebButton> {
     try {
       await widget.action!();
     } on FamilyProblem catch (e) {
+      problem = e.message;
+    } on BackupProblem catch (e) {
       problem = e.message;
     } catch (_) {
       problem = 'That did not work. Please try again.';
@@ -239,7 +242,7 @@ class FamilyIntro extends StatelessWidget {
         for (final (icon, text) in [
           (
             Icons.lock_outline_rounded,
-            'Your own budget, wallets and balances stay on your phone.',
+            'Your family never sees your own budget, wallets and balances.',
           ),
           (
             Icons.cloud_outlined,
@@ -267,7 +270,7 @@ class FamilyIntro extends StatelessWidget {
 }
 
 /// Rebuilds its sheet on every key press.
-mixin _Typing<T extends StatefulWidget> on State<T> {
+mixin Typing<T extends StatefulWidget> on State<T> {
   final _made = <TextEditingController>[];
   TextEditingController typed([String text = '']) {
     final c = TextEditingController(text: text)
@@ -291,7 +294,7 @@ class _StartSheet extends StatefulWidget {
   State<_StartSheet> createState() => _StartSheetState();
 }
 
-class _StartSheetState extends State<_StartSheet> with _Typing {
+class _StartSheetState extends State<_StartSheet> with Typing {
   late final _name = typed();
   @override
   Widget build(BuildContext context) {
@@ -319,7 +322,7 @@ class _JoinSheet extends StatefulWidget {
   State<_JoinSheet> createState() => _JoinSheetState();
 }
 
-class _JoinSheetState extends State<_JoinSheet> with _Typing {
+class _JoinSheetState extends State<_JoinSheet> with Typing {
   late final _name = typed(), _code = typed();
   @override
   Widget build(BuildContext context) {
@@ -327,7 +330,7 @@ class _JoinSheetState extends State<_JoinSheet> with _Typing {
     return SheetFrame(
       title: 'Join your family',
       children: [
-        _CodeField('Invite', _code, type: CodeType.invite),
+        CodeField('Invite', _code, type: CodeType.invite),
         Field('Your name', _name, hint: 'What they call you'),
         WebButton(
           'Ask to join',
@@ -351,7 +354,7 @@ class _RecoverSheet extends StatefulWidget {
   State<_RecoverSheet> createState() => _RecoverSheetState();
 }
 
-class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
+class _RecoverSheetState extends State<_RecoverSheet> with Typing {
   late final _code = typed();
   @override
   Widget build(BuildContext context) {
@@ -359,7 +362,7 @@ class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
     return SheetFrame(
       title: 'Come back as an owner',
       children: [
-        _CodeField('Recovery code', _code, type: CodeType.recovery),
+        CodeField('Recovery code', _code, type: CodeType.recovery),
         const Quiet(
           'Your name and family records come back. Your old phone is taken '
           'out of the family. Your own wallets and records come back only '
@@ -382,16 +385,16 @@ class _RecoverSheetState extends State<_RecoverSheet> with _Typing {
 }
 
 /// A code to type or paste. The whole message around it works too.
-class _CodeField extends StatefulWidget {
-  const _CodeField(this.label, this.controller, {required this.type});
+class CodeField extends StatefulWidget {
+  const CodeField(this.label, this.controller, {super.key, required this.type});
   final String label;
   final TextEditingController controller;
   final CodeType type;
   @override
-  State<_CodeField> createState() => _CodeFieldState();
+  State<CodeField> createState() => _CodeFieldState();
 }
 
-class _CodeFieldState extends State<_CodeField> {
+class _CodeFieldState extends State<CodeField> {
   String? _problem;
 
   @override
@@ -439,6 +442,9 @@ class _CodeFieldState extends State<_CodeField> {
           : widget.type == CodeType.invite
           ? 'What you copied is not an invite. Copy the whole message you '
                 'were sent, then tap Paste.'
+          : widget.type == CodeType.backup
+          ? 'What you copied is not a backup code. Copy it again, then tap '
+                'Paste.'
           : 'What you copied is not a recovery code. Copy it again, then tap '
                 'Paste.',
     );
@@ -473,8 +479,8 @@ class _CodeFieldState extends State<_CodeField> {
 }
 
 /// A code in large letters, with a button to copy [message].
-class _CodeCard extends StatelessWidget {
-  const _CodeCard(this.code);
+class CodeCard extends StatelessWidget {
+  const CodeCard(this.code, {super.key});
   final String code;
   @override
   Widget build(BuildContext context) {
@@ -507,7 +513,7 @@ class _CodeCard extends StatelessWidget {
   }
 }
 
-Future<void> _copy(BuildContext context, String text, String done) async {
+Future<void> copyCode(BuildContext context, String text, String done) async {
   final notice = Scope.of(context).notice;
   await Clipboard.setData(ClipboardData(text: text));
   if (context.mounted) Navigator.pop(context);
@@ -541,14 +547,14 @@ class _RecoverySheetState extends State<RecoverySheet> {
             'manager. Anyone who has it can open the family budget as you.',
             size: 17,
           ),
-          _CodeCard(code.data ?? '····-····-····-····-····-····-····'),
+          CodeCard(code.data ?? '····-····-····-····-····-····-····'),
           BigButton(
             'Copy the code',
             colour: p.mine,
             ink: p.onMine,
             onTap: code.data == null
                 ? null
-                : () => _copy(context, code.data!, 'Copied. Save it now.'),
+                : () => copyCode(context, code.data!, 'Copied. Save it now.'),
           ),
           if (widget.first)
             BigButton(
@@ -599,12 +605,12 @@ class _InviteSheetState extends State<_InviteSheet> {
             'This is a new invite. The one before still works too.',
             size: 17,
           ),
-        _CodeCard(_invite.code),
+        CodeCard(_invite.code),
         BigButton(
           'Copy the invite',
           colour: p.mine,
           ink: p.onMine,
-          onTap: () => _copy(
+          onTap: () => copyCode(
             context,
             'Join our family budget. Open Budget Tracker, go to the family '
                 'side, choose '
@@ -851,7 +857,7 @@ class _MeSheet extends StatefulWidget {
   State<_MeSheet> createState() => _MeSheetState();
 }
 
-class _MeSheetState extends State<_MeSheet> with _Typing {
+class _MeSheetState extends State<_MeSheet> with Typing {
   late final _family = context
       .getInheritedWidgetOfExactType<Scope>()!
       .data

@@ -12,6 +12,7 @@ import '../data/money.dart';
 import '../data/nudges.dart';
 import '../data/recap.dart';
 import '../data/replies.dart';
+import 'auto_backup.dart';
 import 'bills.dart';
 import 'budget_sheets.dart';
 import 'chat_motion.dart';
@@ -382,8 +383,14 @@ class _ChatState extends State<_Chat> {
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
     final bills = scope.data.billsToPay;
-    // The bills and the month come before last week.
-    final win = bills.isEmpty && scope.data.newRecap == null
+    final askBackup =
+        scope.data.asksForBackup &&
+        bills.isEmpty &&
+        scope.data.newRecap == null &&
+        book.planned.isNotEmpty &&
+        !(entries.isNotEmpty && scope.data.asksForBudget(entries.first));
+    // The bills, the month and the backup come before last week.
+    final win = bills.isEmpty && scope.data.newRecap == null && !askBackup
         ? book.weekWin(today)
         : null;
     final waiting = scope.data.waiting;
@@ -460,6 +467,25 @@ class _ChatState extends State<_Chat> {
                               ],
                             ),
                           ),
+                        if (askBackup && waiting.isEmpty) ...[
+                          _Bubble(
+                            mine: false,
+                            title: scope.data.backup.on
+                                ? 'One more step'
+                                : 'Keep your records safe?',
+                            text: scope.data.backup.on
+                                ? 'Keep your backup code somewhere safe. '
+                                      'Without it, I can’t bring your records '
+                                      'back.'
+                                : 'Your own records are only on this phone. '
+                                      'I can keep a locked copy online by '
+                                      'myself, just in case.',
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6, bottom: 8),
+                            child: BackupNudge(),
+                          ),
+                        ],
                         if (win != null)
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -1197,7 +1223,11 @@ class _Grid extends StatelessWidget {
     final bills = scope.data.billsToPay;
     final recap = scope.data.newRecap;
     // One card at a time, so that the budgets stay in view.
-    final win = recap == null && bills.isEmpty ? book.weekWin(today) : null;
+    final askBackup =
+        scope.data.asksForBackup && recap == null && bills.isEmpty;
+    final win = recap == null && bills.isEmpty && !askBackup
+        ? book.weekWin(today)
+        : null;
     final plan = book.planTotal();
     final used = plan == 0 ? 0.0 : (plan - book.leftTotal(month)) / plan;
     final nearlyOut = (used * 100).round() >= 90;
@@ -1207,6 +1237,7 @@ class _Grid extends StatelessWidget {
             book.planned.isEmpty ||
                 recap != null ||
                 bills.isNotEmpty ||
+                askBackup ||
                 win != null
             ? 76.0
             : 0.0;
@@ -1297,6 +1328,20 @@ class _Grid extends StatelessWidget {
                   sub: bills.map((b) => b.bill.name).join(', '),
                   icon: Icons.chevron_right_rounded,
                   onTap: () => openSheet(context, const BillsSheet()),
+                ),
+              )
+            else if (askBackup)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: RowCard(
+                  scope.data.backup.on
+                      ? 'Keep your backup code'
+                      : 'Keep your records safe?',
+                  sub: scope.data.backup.on
+                      ? 'One more step'
+                      : 'Turn on automatic backup',
+                  icon: Icons.chevron_right_rounded,
+                  onTap: () => openBackup(context),
                 ),
               )
             else if (win != null)

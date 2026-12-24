@@ -107,6 +107,21 @@ class Store {
     }
   });
 
+  /// The automatic backup of this device, with its key. Never in a backup.
+  Future<Map<String, Object?>> loadBackup() async {
+    final row = await _db
+        .customSelect('SELECT json FROM link WHERE id = 2')
+        .getSingleOrNull();
+    return row == null
+        ? {}
+        : jsonDecode(row.read<String>('json')) as Map<String, Object?>;
+  }
+
+  Future<void> writeBackup(Map<String, Object?> state) => _db.customStatement(
+    'INSERT OR REPLACE INTO link (id, json) VALUES (2, ?)',
+    [jsonEncode(state)],
+  );
+
   Future<void> close() => _db.close();
 }
 

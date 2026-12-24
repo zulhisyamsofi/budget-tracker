@@ -20,9 +20,15 @@ abstract final class Vault {
     List<int> key,
     Object? value, {
     required String about,
+  }) => sealBytes(key, utf8.encode(jsonEncode(value)), about: about);
+
+  static Future<String> sealBytes(
+    List<int> key,
+    List<int> value, {
+    required String about,
   }) async {
     final box = await _aes.encrypt(
-      utf8.encode(jsonEncode(value)),
+      value,
       secretKey: SecretKey(key),
       aad: utf8.encode(about),
     );
@@ -34,18 +40,24 @@ abstract final class Vault {
     List<int> key,
     String sealed, {
     required String about,
+  }) async =>
+      jsonDecode(utf8.decode(await openBytes(key, sealed, about: about)));
+
+  static Future<List<int>> openBytes(
+    List<int> key,
+    String sealed, {
+    required String about,
   }) async {
     final box = SecretBox.fromConcatenation(
       base64Decode(sealed),
       nonceLength: _aes.nonceLength,
       macLength: _aes.macAlgorithm.macLength,
     );
-    final clear = await _aes.decrypt(
+    return _aes.decrypt(
       box,
       secretKey: SecretKey(key),
       aad: utf8.encode(about),
     );
-    return jsonDecode(utf8.decode(clear));
   }
 
   /// Makes a separate key for each [use] of one secret.
@@ -96,7 +108,7 @@ abstract final class Vault {
       [for (final b in bytes) b.toRadixString(16).padLeft(2, '0')].join();
 }
 
-enum CodeType { invite, recovery }
+enum CodeType { invite, recovery, backup }
 
 /// A secret written as seven groups of four letters and digits. The last byte
 /// catches typing mistakes, and the wrong type of code.

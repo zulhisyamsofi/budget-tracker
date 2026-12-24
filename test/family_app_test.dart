@@ -456,6 +456,117 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  testWidgets('keep a backup, lose the phone, and get it back', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return call.method == 'Clipboard.getData' ? {'text': copied} : null;
+      },
+    );
+    Future<void> show(Controller c) async {
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: BudgetApp(key: ValueKey(c), data: c),
+        ),
+      );
+      await settle(tester);
+    }
+
+    await tester.runAsync(() async => data = await phone('Bank'));
+    data.saveBudgets({for (final b in data.book.budgets) b.id: 60000});
+    final bank = data.wallets.first.id;
+    for (final (name, budget, sen) in [
+      ('Rent', 'bills', 50000),
+      ('Petrol', 'transport', 6000),
+      ('Lunch', 'eating', 1800),
+      ('Market', 'groceries', 12800),
+      ('Coffee', 'eating', 950),
+    ]) {
+      data.spend(sen: sen, name: name, budget: budget, wallet: bank);
+    }
+    await show(data);
+    await shot(tester, 'b1-offer');
+    data.set('layout', 'grid');
+    await settle(tester);
+    await shot(tester, 'b1-offer-grid');
+    data.set('layout', 'chat');
+    await settle(tester);
+    await tap(tester, 'Yes, keep them safe');
+    await shot(tester, 'b2-turn-on');
+    await tap(tester, 'Turn on');
+    expect(find.text('Keep this code safe'), findsOneWidget);
+    await shot(tester, 'b3-code');
+    // Closed without keeping the code: the chat asks again.
+    await tap(tester, find.byTooltip('Close'));
+    expect(find.text('One more step'), findsOneWidget);
+    await shot(tester, 'b4-one-more-step');
+    await tap(tester, 'Show my code');
+    await tap(tester, 'Copy the code');
+    expect(copied, startsWith('Budget Tracker backup code: '));
+    expect(find.text('One more step'), findsNothing);
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tester.scrollUntilVisible(
+      find.text('Erase everything'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await settle(tester);
+    expect(find.text('On. Last copy: today, 2:00 PM'), findsOneWidget);
+    await shot(tester, 'b5-settings');
+    await tap(tester, 'Automatic backup');
+    await shot(tester, 'b6-on');
+    await tap(tester, find.byTooltip('Close'));
+
+    await tester.runAsync(() async {
+      partner = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => DateTime(2026, 12, 23, 14),
+        config: config,
+        client: Line(),
+      );
+      await partner.load();
+    });
+    await show(partner);
+    await tap(tester, 'Restore a backup');
+    await tap(tester, 'Paste');
+    await shot(tester, 'b7-restore');
+    await tap(tester, 'Find my records');
+    expect(find.text('5 records'), findsOneWidget);
+    await shot(tester, 'b8-found');
+    await tap(tester, 'Bring everything back');
+    expect(find.text('Welcome back. Your records are here'), findsOneWidget);
+    await shot(tester, 'b9-back');
+    expect(partner.personal.entries, hasLength(5));
+
+    // Turned off again from Settings.
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tester.scrollUntilVisible(
+      find.text('Automatic backup'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tap(tester, 'Automatic backup');
+    await tap(tester, 'Turn off and delete the online copy');
+    await tap(tester, 'Turn off and delete');
+    expect(partner.backup.on, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    data.dispose();
+    partner.dispose();
+    // The test's own web connections close after 15 seconds.
+    await tester.pump(const Duration(seconds: 20));
+  });
+
   testWidgets('says when a newer version is needed or out', (tester) async {
     HttpOverrides.global = null;
     tester.view.physicalSize = const Size(390, 844);

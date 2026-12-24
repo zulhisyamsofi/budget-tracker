@@ -82,6 +82,7 @@ class Service {
     String? token,
   }) async {
     final http.Response reply;
+    final text = body == null || form ? '' : jsonEncode(body);
     try {
       final headers = {
         if (token != null) 'Authorization': 'Bearer $token',
@@ -90,12 +91,9 @@ class Service {
       reply =
           await (body == null
                   ? _http.get(url, headers: headers)
-                  : _http.post(
-                      url,
-                      headers: headers,
-                      body: form ? body : jsonEncode(body),
-                    ))
-              .timeout(const Duration(seconds: 20));
+                  : _http.post(url, headers: headers, body: form ? body : text))
+              // A long backup needs more time on a slow connection.
+              .timeout(Duration(seconds: 20 + text.length ~/ 20000));
     } catch (e) {
       throw ServiceError(Trouble.offline, '$e');
     }
@@ -111,7 +109,14 @@ class Service {
     }, '${reply.statusCode} ${reply.body}');
   }
 
-  Future<String> _auth() async {
+  Future<String>? _signing;
+
+  /// Family sharing and the backup may ask at the same time, and must not end
+  /// up with two IDs.
+  Future<String> _auth() =>
+      _signing ??= _signInOrRefresh().whenComplete(() => _signing = null);
+
+  Future<String> _signInOrRefresh() async {
     if (_token case final token? when DateTime.now().isBefore(_expires)) {
       return token;
     }
@@ -179,10 +184,13 @@ class Service {
     }
   }
 
-  Future<List<Doc>> list(String path) async {
+  /// Only the fields in [only], when given.
+  Future<List<Doc>> list(String path, {List<String>? only}) async {
     final reply =
         await _send(
-              _url('/$path').replace(queryParameters: {'pageSize': '300'}),
+              _url('/$path').replace(
+                queryParameters: {'pageSize': '300', 'mask.fieldPaths': ?only},
+              ),
               token: await _auth(),
             )
             as Map<String, Object?>;

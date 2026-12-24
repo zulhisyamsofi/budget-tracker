@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import 'auto_backup.dart';
 import 'budget_sheets.dart';
 import 'home.dart';
 import 'motion.dart';
@@ -34,7 +35,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final data = Scope.of(context).data;
     final s = data.settings;
-    final last = s['backup'];
     return Screen(
       children: [
         Text('Settings', style: big(34)),
@@ -90,39 +90,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         const _Heading('Backup'),
-        Quiet(
-          'Your ${data.family.inside ? 'own ' : ''}records are only on this '
-          'device. A browser can clear them, so save a backup now and then. '
-          'The file is not locked, so keep it somewhere private.'
-          '${data.family.inside ? ' Family records are not in the file. They '
-                    'come back when you rejoin.' : ''}',
-        ),
-        const SizedBox(height: 12),
         RowCard(
-          'Save a backup',
-          sub: last == null
-              ? 'Not saved yet'
-              : 'Last saved: ${dayName(last, data.now)}',
-          icon: Icons.file_download_outlined,
-          onTap: () => _save(context),
+          'Automatic backup',
+          sub: backupStatus(data),
+          icon: Icons.chevron_right_rounded,
+          onTap: () => openBackup(context),
         ),
         const SizedBox(height: 8),
         RowCard(
           'Restore a backup',
-          sub: 'Replaces what is here now',
-          icon: Icons.file_upload_outlined,
-          onTap: () => restoreBackup(context),
+          sub: 'With your backup code or a file',
+          icon: Icons.chevron_right_rounded,
+          onTap: () => openSheet(context, const RestoreSheet()),
         ),
         const SizedBox(height: 16),
         Center(
           child: LinkButton(
             'Erase everything',
-            onTap: () => _confirm(
+            onTap: () => confirm(
               context,
               title: 'Erase everything?',
               text:
                   'All wallets, spending, debts and savings on this device '
-                  'will be gone. This cannot be undone.'
+                  'will be gone. ${data.backup.on ? 'Your online copy stays, '
+                            'and your backup code can bring it back.' : 'This cannot be undone.'}'
                   '${data.family.inside ? ' To come back to your family, you '
                             'will need ${data.family.owner ? 'your recovery '
                                       'code or another owner' : 'an owner'}.' : ''}',
@@ -137,21 +128,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ],
     );
   }
+}
 
-  Future<void> _save(BuildContext context) async {
-    final scope = Scope.of(context);
-    final data = scope.data;
-    try {
-      final saved = await scope.files.write(
-        'budget-backup-${data.today}.json',
-        encodeBackup(data.personal.items, data.now),
-      );
-      if (!saved) return;
-      data.set('backup', data.today);
-      scope.notice.show('Backup saved');
-    } catch (_) {
-      scope.notice.show('The backup could not be saved.');
-    }
+/// Saves the person's own records as a file.
+Future<void> saveBackup(BuildContext context) async {
+  final scope = Scope.of(context);
+  final data = scope.data;
+  try {
+    final saved = await scope.files.write(
+      'budget-backup-${data.today}.json',
+      encodeBackup(data.personal.items, data.now),
+    );
+    if (!saved) return;
+    data.set('backup', data.today);
+    scope.notice.show('Backup saved');
+  } catch (_) {
+    scope.notice.show('The backup could not be saved.');
   }
 }
 
@@ -198,7 +190,7 @@ Future<void> restoreBackup(BuildContext context) async {
     return;
   }
   final entries = items.whereType<Entry>().length;
-  await _confirm(
+  await confirm(
     context,
     title: 'Restore this backup?',
     text:
@@ -209,7 +201,7 @@ Future<void> restoreBackup(BuildContext context) async {
   );
 }
 
-Future<void> _confirm(
+Future<void> confirm(
   BuildContext context, {
   required String title,
   required String text,

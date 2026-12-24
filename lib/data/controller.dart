@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'book.dart';
+import 'cloud_backup.dart';
 import 'family/config.dart';
 import 'family/family.dart';
 import 'family/service.dart';
@@ -22,14 +23,19 @@ class Controller extends ChangeNotifier {
     ServiceConfig config = serviceConfig,
     http.Client? client,
   }) : _clock = clock ?? DateTime.now {
-    family = Family(
+    final service = Service(
+      config,
+      client: client,
+      onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
+    );
+    family = Family(_store, service)..addListener(_familyChanged);
+    backup = CloudBackup(
       _store,
-      Service(
-        config,
-        client: client,
-        onSignIn: (uid, refresh) => family.signedIn(uid, refresh),
-      ),
-    )..addListener(_familyChanged);
+      service,
+      family,
+      items: () => ready ? personal.items.toList() : const [],
+      now: _clock,
+    )..addListener(_backupChanged);
     updates = Updates(client: client, clock: clock)
       ..addListener(notifyListeners);
   }
@@ -41,6 +47,8 @@ class Controller extends ChangeNotifier {
   /// The person's own records. Wallets and settings are only here.
   Book personal = Book(const []);
   late final Family family;
+  late final CloudBackup backup;
+  Object? _recoveryKey;
   late final Updates updates;
 
   /// Someone who uses the app alone stays offline, so only a phone in a family
@@ -75,6 +83,16 @@ class Controller extends ChangeNotifier {
   Future<void> load() async {
     personal = Book(await _store.load());
     await family.load();
+    _recoveryKey = family.recoveryKey;
+    await backup.load();
+    notifyListeners();
+  }
+
+  void _backupChanged() {
+    if (backup.news case final news?) {
+      problem = news;
+      backup.news = null;
+    }
     notifyListeners();
   }
 
@@ -82,6 +100,11 @@ class Controller extends ChangeNotifier {
     if (family.news case final news?) {
       problem = news;
       family.news = null;
+    }
+    // The backup also brings an owner back to their family.
+    if (family.recoveryKey != _recoveryKey) {
+      _recoveryKey = family.recoveryKey;
+      backup.touch();
     }
     notifyListeners();
   }
@@ -170,6 +193,7 @@ class Controller extends ChangeNotifier {
     }
     personal = Book(all.values);
     _save(() => _store.write(put: put, remove: remove));
+    backup.touch();
     notifyListeners();
     return () => _commit(put: before, remove: added);
   }
@@ -400,6 +424,7 @@ class Controller extends ChangeNotifier {
 
   @override
   void dispose() {
+    backup.dispose();
     family.dispose();
     updates.dispose();
     super.dispose();
@@ -410,10 +435,35 @@ class Controller extends ChangeNotifier {
     await _saving;
     await _store.write(put: items, clear: true);
     personal = Book(items);
+    backup.touch();
     notifyListeners();
   }
 
+  /// Brings back a copy from online, and the family of an owner with it. False
+  /// when the family no longer knows this person. When it throws, the records
+  /// here are still the same.
+  Future<bool> restore(FoundBackup from, FoundCopy copy) async {
+    var known = true;
+    if (copy.family case final code? when !family.inside) {
+      try {
+        await family.recover(code);
+      } on FamilyGone {
+        known = false;
+      } on FamilyProblem {
+        // Offline right after it worked is fine: the rest follows by itself.
+        if (!family.inside) rethrow;
+      }
+    }
+    // Before the records change, so that they never go to another backup.
+    await backup.forget();
+    await replaceAll(copy.items);
+    await backup.adopt(from, copy);
+    return known;
+  }
+
+  /// Erases this device. An online copy stays, for whoever has its code.
   Future<void> eraseAll() async {
+    await backup.forget();
     await family.erase();
     await replaceAll(const []);
   }

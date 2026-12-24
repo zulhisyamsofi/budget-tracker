@@ -47,6 +47,11 @@ class FamilyProblem implements Exception {
   String toString() => message;
 }
 
+/// The family or its recovery code is gone, so trying again won't help.
+class FamilyGone extends FamilyProblem {
+  const FamilyGone(super.message);
+}
+
 const familySize = 6;
 
 /// A code that lets one person ask to join, until [expires].
@@ -622,10 +627,24 @@ class Family extends ChangeNotifier {
       ],
   ];
 
+  /// Changes whenever [recoveryCode] does.
+  Object? get recoveryKey => _link['recovery'];
+
   Future<String?> recoveryCode() async => switch (_link['recovery']) {
     final String code => Code.write(CodeType.recovery, base64Decode(code)),
     _ => null,
   };
+
+  /// The hidden ID no longer works. The next request makes a new one. Inside a
+  /// family, [sync] finds this out and tells the person.
+  Future<void> dropId() async {
+    if (inside || waiting) return;
+    _service.uid = _service.refresh = null;
+    _link
+      ..remove('uid')
+      ..remove('refresh');
+    await _save();
+  }
 
   /// Comes back as the owner this code belongs to.
   Future<void> recover(String code) => _try(() async {
@@ -640,7 +659,7 @@ class Family extends ChangeNotifier {
     final id = await _pathOf(recovery, 'recovery');
     final doc = await _service.get('recovery/$id');
     if (doc == null) {
-      throw const FamilyProblem('This recovery code no longer works.');
+      throw const FamilyGone('This recovery code no longer works.');
     }
     final fid = doc.fields['f']! as String, me = doc.fields['m']! as String;
     final opened =

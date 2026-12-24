@@ -7,6 +7,7 @@ import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/vault.dart';
+import 'package:budget_tracker/data/nudges.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/version.dart';
 import 'package:budget_tracker/ui/app.dart';
@@ -873,8 +874,12 @@ void main() {
     expect(data.book.entries.single.budget, 'transport');
 
     await tap(tester, find.bySemanticsLabel('Settings'));
-    await tap(tester, 'Save a backup');
-    expect(find.text('Last saved: Today'), findsOneWidget);
+    await tap(tester, 'Automatic backup');
+    await tap(tester, 'Save a file instead');
+    expect(find.text('Backup saved'), findsOneWidget);
+    await tap(tester, 'Automatic backup');
+    expect(find.text('Last file saved: Today'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
     final good = files.content!;
     await tap(tester, 'Erase everything');
     await tap(tester, 'Erase');
@@ -883,10 +888,12 @@ void main() {
     expect(find.text('Just me'), findsOneWidget);
     files.content = 'not a backup';
     await tap(tester, 'Restore a backup');
+    await tap(tester, 'Use a backup file instead');
     expect(find.text('This file is not a budget backup.'), findsOneWidget);
     await tap(tester, find.byTooltip('Close'));
     files.content = good;
     await tap(tester, 'Restore a backup');
+    await tap(tester, 'Use a backup file instead');
     await tester.runAsync(() => Future.delayed(Durations.short4));
     await tester.pumpAndSettle();
     expect(data.book.entries.single.sen, 2000);
@@ -1037,6 +1044,7 @@ void main() {
     await shot(tester, '21c-chat-over');
     data.set('layout', 'grid');
     undo();
+    data.dontAskForBackup(); // Its offer comes before last week.
     await tester.pumpAndSettle();
     await tap(tester, 'See how you did');
     await shot(tester, '22-week');

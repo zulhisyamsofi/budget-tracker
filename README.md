@@ -25,6 +25,8 @@ budgets answer.
   wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
 - **Savings jars** that fill up as you pour money in.
+- **Automatic backup**, if you turn it on: a locked copy online, and a code that brings everything back
+  on a new phone.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
 
 <table>
@@ -61,8 +63,9 @@ The names and amounts in these pictures are made up.
 - **iPhone:** open the [web app](https://zulhisyamsofi.github.io/budget-tracker/) in Safari, then
   Share, Add to Home Screen.
 
-Your own records stay on the device. Family records are encrypted on the device, then shared.
-Settings has a backup file to save and restore.
+Your own records stay on the device, unless you turn on the automatic backup. Family records and the
+backup are encrypted on the device before they are sent. Settings can also save a backup file, which is
+not encrypted.
 
 ## Working on it
 
@@ -89,6 +92,14 @@ flutter test
 - `tool/icons.py` draws the app icons.
 - `tool/emoji.py` makes the font with the emojis the app uses, and the list and font of every emoji
   to react with. Run it after using a new one.
+
+### Automatic backup
+
+`lib/data/cloud_backup.dart` sends a packed and encrypted copy a few seconds after the last change, and when
+the app is left or opened again. The backup code is the only key, and is kept only on the device. It leads
+to `backups/{id}` in Firestore, with up to seven copies in `copies`: one for each of the last days with
+changes. After a restore the backup belongs to the new device, and the rules refuse the old one. The copy of
+a family owner also holds their family recovery code.
 
 ### Family sharing
 
