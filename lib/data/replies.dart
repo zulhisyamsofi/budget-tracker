@@ -8,6 +8,10 @@ const notASpend =
     'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, '
     'like “Lunch 18”.';
 
+/// The same, where money in and loans can be written too.
+const notUnderstood =
+    'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.';
+
 /// How a budget is doing right after a spend.
 enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
 

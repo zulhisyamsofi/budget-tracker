@@ -363,6 +363,17 @@ class EntrySheet extends StatelessWidget {
     final book = scope.data.book;
     final data = scope.data;
     final wholeDebt = entry.kind == Kind.lend || entry.kind == Kind.borrow;
+    // Whether the wallet can be changed here.
+    final moves =
+        !data.shared &&
+        const {
+          Kind.income,
+          Kind.lend,
+          Kind.borrow,
+          Kind.paidBack,
+          Kind.payBack,
+        }.contains(entry.kind) &&
+        data.wallets.length > 1;
     return SheetFrame(
       title: describe(book, entry),
       children: [
@@ -371,11 +382,23 @@ class EntrySheet extends StatelessWidget {
             dayName(entry.day, scope.data.now),
             if (data.shared)
               'by ${data.family.nameOf(entry.by)}'
-            else
+            else if (!moves)
               ?book.wallet(entry.wallet)?.name,
           ].join(', '),
           size: 17,
         ),
+        // The chat works out the wallet, so it must be easy to put right.
+        if (moves)
+          Labelled(
+            'Wallet',
+            Chips({for (final w in data.wallets) w.id: w.name}, entry.wallet, (
+              id,
+            ) {
+              Navigator.pop(context);
+              if (id == entry.wallet) return;
+              scope.notice.show('Changed', data.changeWallet(entry, id));
+            }),
+          ),
         if (wholeDebt)
           const Quiet('Removing it also removes any payments on this debt.'),
         if (data.canReact(entry)) ReactionPicker(entry),

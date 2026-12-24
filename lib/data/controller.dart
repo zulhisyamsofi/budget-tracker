@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -279,19 +280,71 @@ class Controller extends ChangeNotifier {
     String wallet, {
     String? debt,
     String? jar,
+    String? to,
+    String label = '',
+    String? day,
+    int after = 0,
   }) => Entry(
     newId(),
     kind: kind,
     sen: sen,
-    day: today,
-    at: now.millisecondsSinceEpoch,
+    day: day ?? today,
+    at: now.millisecondsSinceEpoch + after,
     wallet: wallet,
+    label: label,
     debt: debt,
     jar: jar,
+    to: to,
   );
 
-  Undo income(int sen, String wallet) =>
-      _commit(put: [_entry(Kind.income, sen, wallet)]);
+  Undo income(int sen, String wallet, {String label = '', String? day}) =>
+      _commit(
+        put: [_entry(Kind.income, sen, wallet, label: label, day: day)],
+      );
+
+  /// Moves money between two wallets, or changes [edit]. Neither spending nor
+  /// income.
+  Undo move(
+    int sen, {
+    required String from,
+    required String to,
+    String label = '',
+    String? day,
+    Entry? edit,
+  }) => _commit(
+    put: [
+      if (edit == null)
+        _entry(Kind.move, sen, from, to: to, label: label, day: day)
+      else
+        Entry(
+          edit.id,
+          kind: Kind.move,
+          sen: sen,
+          day: edit.day,
+          at: edit.at,
+          wallet: from,
+          to: to,
+          label: edit.label,
+        ),
+    ],
+  );
+
+  /// Puts right which wallet money in, a loan or a payment used.
+  Undo changeWallet(Entry e, String wallet) => _commit(
+    put: [
+      Entry(
+        e.id,
+        kind: e.kind,
+        sen: e.sen,
+        day: e.day,
+        at: e.at,
+        wallet: wallet,
+        label: e.label,
+        debt: e.debt,
+        jar: e.jar,
+      ),
+    ],
+  );
 
   Undo saveWallet(String name, {int? opening, Wallet? edit}) => _commit(
     put: [
@@ -304,7 +357,8 @@ class Controller extends ChangeNotifier {
   );
 
   bool canRemove(Wallet wallet) =>
-      wallets.length > 1 && !personal.entries.any((e) => e.wallet == wallet.id);
+      wallets.length > 1 &&
+      !personal.entries.any((e) => e.wallet == wallet.id || e.to == wallet.id);
 
   Undo removeWallet(Wallet wallet) => _commit(remove: [wallet]);
 
@@ -313,12 +367,21 @@ class Controller extends ChangeNotifier {
     required int sen,
     required bool owedToMe,
     required String wallet,
+    String label = '',
+    String? day,
   }) {
     final debt = Debt(newId(), person: person.trim(), owedToMe: owedToMe);
     return _commit(
       put: [
         debt,
-        _entry(owedToMe ? Kind.lend : Kind.borrow, sen, wallet, debt: debt.id),
+        _entry(
+          owedToMe ? Kind.lend : Kind.borrow,
+          sen,
+          wallet,
+          debt: debt.id,
+          label: label,
+          day: day,
+        ),
       ],
     );
   }
@@ -333,6 +396,36 @@ class Controller extends ChangeNotifier {
       ),
     ],
   );
+
+  /// Pays [sen] off what is owed between me and [person], the oldest debt first.
+  Undo payPerson(
+    String person,
+    int sen,
+    String wallet, {
+    required bool toMe,
+    String label = '',
+    String? day,
+  }) {
+    final put = <Entry>[];
+    var rest = sen;
+    for (final debt in personal.debtsWith(person, toMe: toMe)) {
+      final part = min(rest, personal.owed(debt));
+      if (part <= 0) continue;
+      put.add(
+        _entry(
+          toMe ? Kind.paidBack : Kind.payBack,
+          part,
+          wallet,
+          debt: debt.id,
+          label: label,
+          day: day,
+          after: put.length,
+        ),
+      );
+      rest -= part;
+    }
+    return _commit(put: put);
+  }
 
   /// Takes back an entry. Removing the start of a debt removes the whole debt.
   Undo removeEntry(Entry entry) {

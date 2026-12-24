@@ -9,6 +9,8 @@ import '../data/chat.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/money_parser.dart';
+import '../data/money_replies.dart';
 import '../data/nudges.dart';
 import '../data/recap.dart';
 import '../data/replies.dart';
@@ -27,6 +29,7 @@ import 'reactions.dart';
 import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
+import 'wallets.dart';
 import 'widgets.dart';
 import 'win.dart';
 
@@ -268,6 +271,22 @@ class _RecapView extends StatelessWidget {
   }
 }
 
+/// Saves with [change], and says so when the reply is out of sight: on another
+/// day, or in the person's own records while the family's are on the screen.
+void _tell(Scope scope, Undo? Function() change) {
+  final data = scope.data;
+  int own() => data.personal.entries.where((e) => !e.kind.ofFamily).length;
+  final before = own();
+  final undo = change();
+  if (undo == null) return;
+  scope.notice.show(
+    data.shared && own() > before
+        ? 'Added to your own records'
+        : 'Added to another day',
+    undo,
+  );
+}
+
 class _Chat extends StatefulWidget {
   const _Chat(this.onHistory);
   final VoidCallback onHistory;
@@ -309,9 +328,7 @@ class _ChatState extends State<_Chat> {
     }
     final scope = Scope.of(context);
     scope.notice.clear();
-    if (scope.data.say(text) case final undo?) {
-      scope.notice.show('Added to another day', undo);
-    }
+    _tell(scope, () => scope.data.say(text));
   }
 
   /// Finds what came into the talk since the last look, and how it arrives.
@@ -372,7 +389,10 @@ class _ChatState extends State<_Chat> {
     _questions.removeWhere((i, _) => i >= waiting.length);
     for (final (i, w) in waiting.indexed) {
       final last = i < asked.length ? asked[i] : null;
-      if (last != null && last.text == w.text && last.tried == w.tried) {
+      if (last != null &&
+          last.text == w.text &&
+          last.tried == w.tried &&
+          last.facts.length == w.facts.length) {
         continue;
       }
       // One further up that was answered moves the rest, which is not news.
@@ -382,6 +402,8 @@ class _ChatState extends State<_Chat> {
       }
       final part = last == null
           ? Fresh.message
+          : last.text == w.text && last.facts.length != w.facts.length
+          ? Fresh.added
           : last.text == w.text
           ? Fresh.answer
           : w.text.contains(last.text)
@@ -456,11 +478,15 @@ class _ChatState extends State<_Chat> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (entries.isEmpty && waiting.isEmpty)
-                          const _Bubble(
+                          _Bubble(
                             mine: false,
                             title: 'Tell me what you spend',
-                            text:
-                                'Write it like a message, such as “Lunch 18”.',
+                            text: scope.data.shared
+                                ? 'Write it like a message, such as '
+                                      '“Lunch 18”.'
+                                : 'Write it like a message, such as '
+                                      '“Lunch 18”. “Salary 5000” and “Lent Ali '
+                                      '50” work too.',
                           ),
                         // One nudge at a time: the newest reply may ask.
                         if (book.planned.isEmpty &&
@@ -772,6 +798,9 @@ class _WaitingView extends StatelessWidget {
     final scope = Scope.of(context);
     final data = scope.data;
     final book = data.book;
+    if (data.readWaitingOwn(waiting) case final money?) {
+      return _WaitingMoney(index, waiting, money, low: low, arrival: arrival);
+    }
     final read = data.readWaiting(waiting);
     final missing = read.missing ?? Missing.budget;
     final tried = waiting.tried;
@@ -831,7 +860,8 @@ class _WaitingView extends StatelessWidget {
                   child: _Bubble(
                     mine: false,
                     text: switch (missing) {
-                      Missing.amount when read.talk => notASpend,
+                      Missing.amount when read.talk && data.shared => notASpend,
+                      Missing.amount when read.talk => notUnderstood,
                       Missing.amount =>
                         'How much was it? Just send the price, like “18”.',
                       Missing.name => 'What was it for?',
@@ -879,6 +909,171 @@ class _WaitingView extends StatelessWidget {
                       read.talk ? 'Cleared' : 'Not added',
                       data.dropWaiting(index),
                     ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A message about money in, a loan or a move, with what is still to be asked.
+class _WaitingMoney extends StatelessWidget {
+  const _WaitingMoney(
+    this.index,
+    this.waiting,
+    this.money, {
+    required this.low,
+    this.arrival,
+  });
+  final int index;
+  final Waiting waiting;
+  final MoneyMessage money;
+  final bool low;
+  final Arrival? arrival;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final own = data.personal;
+    final m = money;
+    void take(Map<String, String> facts) {
+      scope.notice.clear();
+      _tell(scope, () => data.answerOwn(index, facts));
+    }
+
+    final asksWallet =
+        m.ask == Ask.from || m.ask == Ask.to || m.ask == Ask.into;
+    final walletFact = m.ask == Ask.to ? Fact.to : Fact.wallet;
+    final other = m.ask == Ask.to
+        ? m.wallet
+        : m.ask == Ask.from
+        ? m.to
+        : null;
+    // People there is an open debt with, in case the name was another one.
+    final people = {
+      for (final d in own.openDebts)
+        if (d.owedToMe == (m.kind == Kind.paidBack)) d.person,
+    };
+    final Map<Map<String, String>, String> chips = switch (m.ask) {
+      Ask.own => const {
+        {Fact.own: '1'}: 'Yes, add it',
+        {Fact.kind: Fact.spend}: 'No, it’s a family spend',
+      },
+      Ask.inOrOut => const {
+        {Fact.kind: Fact.income}: 'It came in',
+        {Fact.kind: Fact.spend}: 'I paid it',
+      },
+      Ask.direction => const {
+        {Fact.kind: Fact.lend}: 'I lent it',
+        {Fact.kind: Fact.borrow}: 'I borrowed it',
+      },
+      Ask.amount || Ask.tooMuch when m.owed > 0 => {
+        {Fact.sen: '${m.owed}'}: 'All of it, ${rm(m.owed)}',
+      },
+      Ask.debt => {
+        for (final p in people) {Fact.person: p}: p,
+        if (m.kind == Kind.paidBack)
+          const {Fact.kind: Fact.income}: 'Money in'
+        else
+          const {Fact.kind: Fact.spend}: 'A spend',
+      },
+      Ask.from || Ask.to || Ask.into => {
+        for (final w in data.wallets)
+          if (w.id != other) {walletFact: w.id}: w.name,
+        const {}: '+ New',
+      },
+      _ => const {},
+    };
+    final known =
+        m.ask != Ask.own &&
+        m.ask != Ask.direction &&
+        m.sen != null &&
+        (m.kind == Kind.move || m.kind == Kind.income || m.person != null);
+    final to = own.wallet(m.to);
+    final cash = to != null && to == cashWallet(own.wallets);
+    final question = moneyQuestion(m);
+    final tried = waiting.tried;
+    final pick = Chips<Map<String, String>>(
+      chips,
+      null,
+      (facts) => facts.isEmpty
+          ? openSheet(
+              context,
+              WalletSheet(
+                name: tried ?? (m.ask == Ask.to ? 'Cash' : null),
+                onAdded: (id) => take({walletFact: id}),
+              ),
+            )
+          : take(facts),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          _Landing(
+            arrival?.fresh == Fresh.answer ? null : arrival,
+            (place) => _Bubble(
+              place: place,
+              mine: true,
+              title: !known
+                  ? waiting.text
+                  : m.kind == Kind.income && m.label.isNotEmpty
+                  ? m.label
+                  : moneyTitle(
+                      m.kind,
+                      person: m.person,
+                      to: to?.name,
+                      cash: cash,
+                    ),
+              text: waiting.day == data.today
+                  ? null
+                  : dayName(waiting.day, data.now),
+              value: known ? amount(m.sen!) : null,
+            ),
+          ),
+          if (tried != null) ...[
+            _Bubble(mine: false, text: question),
+            _Landing(
+              arrival?.fresh == Fresh.answer ? arrival : null,
+              (place) => _Bubble(place: place, mine: true, title: tried),
+            ),
+          ],
+          TypedReply(
+            arrival,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: _Bubble(
+                    mine: false,
+                    text: tried != null && asksWallet
+                        ? 'I don’t have a wallet called “$tried”. Pick one of '
+                              'these, or add it.'
+                        : question,
+                  ),
+                ),
+                if (chips.isNotEmpty)
+                  low
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: pick,
+                        )
+                      : pick,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: LinkButton(
+                    'Don’t add this',
+                    onTap: () =>
+                        scope.notice.show('Not added', data.dropWaiting(index)),
                   ),
                 ),
               ],
@@ -1064,13 +1259,21 @@ class _EntryViewState extends State<_EntryView> {
       context,
       entry.kind == Kind.spend && scope.data.canChange(entry)
           ? SpendSheet(edit: entry)
+          : entry.kind == Kind.move
+          ? MoveSheet(edit: entry)
           : EntrySheet(entry),
     );
     // In the family space, the member who added it when that isn't me.
     final other = scope.data.shared && !scope.data.canChange(entry)
         ? scope.data.family.nameOf(entry.by)
         : null;
-    if (entry.kind != Kind.spend && entry.kind != Kind.income) {
+    // Money in, a loan or a move that was written here gets an answer.
+    final told =
+        !scope.data.shared &&
+        entry.kind != Kind.spend &&
+        !entry.kind.ofFamily &&
+        entry.label.isNotEmpty;
+    if (entry.kind != Kind.spend && entry.kind != Kind.income && !told) {
       return Center(
         child: Tap(
           onTap: open,
@@ -1091,6 +1294,12 @@ class _EntryViewState extends State<_EntryView> {
         ? scope.data.walletSide(entry)?.wallet
         : entry.wallet;
     final from = scope.data.personal.wallet(wallet)?.name;
+    final to = scope.data.personal.wallet(entry.to);
+    final person = book.debts
+        .where((d) => d.id == entry.debt)
+        .firstOrNull
+        ?.person;
+    final comesIn = entry.kind.sign > 0;
     Widget bubble({Key? place, VoidCallback? onTap, VoidCallback? onHold}) =>
         _Bubble(
           place: place,
@@ -1098,15 +1307,26 @@ class _EntryViewState extends State<_EntryView> {
           onHold: onHold,
           mine: other == null,
           other: other != null,
-          title: entry.kind == Kind.income ? 'Money in' : entry.label,
-          text: entry.kind == Kind.income
-              ? from
+          title: entry.kind == Kind.spend
+              ? entry.label
+              : entry.kind == Kind.income && told
+              ? entry.label
+              : moneyTitle(
+                  entry.kind,
+                  person: person,
+                  to: to?.name,
+                  cash: to != null && to == cashWallet(scope.data.wallets),
+                ),
+          text: comesIn
+              ? from == null || !told
+                    ? from
+                    : 'Into $from'
               : other != null
               ? [other, ?budget?.name].join(', ')
               : from == null
               ? null
               : 'From $from',
-          value: '${entry.kind == Kind.income ? '+' : ''}${amount(entry.sen)}',
+          value: '${comesIn ? '+' : ''}${amount(entry.sen)}',
         );
     Future<void> pick() async {
       await showReactions(
@@ -1170,6 +1390,14 @@ class _EntryViewState extends State<_EntryView> {
               (place) => _Bubble(place: place, mine: true, title: budget.name),
             ),
           ],
+          if (told)
+            TypedReply(
+              arrival,
+              child: _Bubble(
+                mine: false,
+                text: moneyReply(book, entry, hidden: scope.data.hidden),
+              ),
+            ),
           if (entry.kind == Kind.spend && budget != null)
             TypedReply(
               arrival,
@@ -1212,6 +1440,9 @@ String describe(Book book, Entry e) {
     Kind.save => '$money saved for $goal',
     Kind.unsave => '$money taken out of $goal',
     Kind.toFamily => '$money for the family, ${e.label}',
+    Kind.move =>
+      '$money moved from ${book.wallet(e.wallet)?.name} to '
+          '${book.wallet(e.to)?.name}',
     Kind.fromFamily => '$money back from the family, ${e.label}',
   };
 }

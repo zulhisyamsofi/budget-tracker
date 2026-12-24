@@ -4,6 +4,7 @@ import 'book.dart';
 import 'controller.dart';
 import 'models.dart';
 import 'money.dart';
+import 'money_parser.dart';
 import 'spend_parser.dart';
 
 /// What a message leaves out. The chat asks for these in this order.
@@ -38,16 +39,19 @@ class Message {
       : null;
 }
 
-/// A message that isn't saved as a spend yet, because something is missing.
+/// A message that isn't saved yet, because something is missing.
 class Waiting {
-  const Waiting(this.text, this.day, {this.tried});
+  const Waiting(this.text, this.day, {this.tried, this.facts = const {}});
   final String text;
 
   /// The day it was about when it was written.
   final String day;
 
-  /// The last answer that was not a category.
+  /// The last answer that was not a category or a wallet.
   final String? tried;
+
+  /// What the answers so far said, see [Fact].
+  final Map<String, String> facts;
 }
 
 /// Said around a spend, but not part of its name.
@@ -222,7 +226,16 @@ extension Chat on Controller {
     if (settings[_key] case final saved? when saved.isNotEmpty)
       for (final w in jsonDecode(saved) as List)
         if (w case {'text': final String text, 'day': final String day})
-          Waiting(text, day, tried: w['tried'] as String?),
+          Waiting(
+            text,
+            day,
+            tried: w['tried'] as String?,
+            facts: {
+              if (w['facts'] case final Map<String, Object?> facts)
+                for (final MapEntry(:key, :value) in facts.entries)
+                  key: '$value',
+            },
+          ),
   ];
 
   void _wait(List<Waiting> all) => set(
@@ -231,7 +244,12 @@ extension Chat on Controller {
         ? ''
         : jsonEncode([
             for (final w in all)
-              {'text': w.text, 'day': w.day, 'tried': ?w.tried},
+              {
+                'text': w.text,
+                'day': w.day,
+                'tried': ?w.tried,
+                if (w.facts.isNotEmpty) 'facts': w.facts,
+              },
           ]),
   );
 
@@ -242,6 +260,72 @@ extension Chat on Controller {
       readMessage(text, book, wallets, private: shared);
 
   Message readWaiting(Waiting w) => read(w.text);
+
+  /// Reads money in, a loan or a move. In the family space it first asks to
+  /// keep it apart, because the family must never see it.
+  MoneyMessage? readOwn(String text, {Map<String, String> facts = const {}}) {
+    final money = readMoney(
+      text,
+      personal,
+      spends: [...personal.entries, if (shared) ...book.entries],
+      facts: facts,
+    );
+    return money != null && shared && facts[Fact.own] == null
+        ? MoneyMessage(money.kind, ask: Ask.own)
+        : money;
+  }
+
+  MoneyMessage? readWaitingOwn(Waiting w) => readOwn(w.text, facts: w.facts);
+
+  /// What [text] answers to the question about [w]. Null when it is no answer.
+  Map<String, String>? _answerIn(String text, Waiting w, MoneyMessage money) {
+    final said = text.trim().replaceAll(RegExp(r'[.!]+$'), '');
+    bool any(String words) =>
+        RegExp('\\b(?:$words)\\b', caseSensitive: false).hasMatch(said);
+    const spent = 'spend|spent|paid|pay|out|expense|belanja|bayar|keluar';
+    final own = readOwn(text);
+    switch (money.ask!) {
+      case Ask.own:
+        return any('yes|ya|yup|yeah|ok|okay|sure|boleh')
+            ? const {Fact.own: '1'}
+            : null;
+      case Ask.amount || Ask.tooMuch:
+        final sen = readAmount(said);
+        return sen == null ? null : {Fact.sen: '$sen'};
+      case _ when read(text).sen != null:
+        return null;
+      case Ask.inOrOut:
+        return any('in|income|received|got|masuk|terima|dapat')
+            ? const {Fact.kind: Fact.income}
+            : any(spent)
+            ? const {Fact.kind: Fact.spend}
+            : null;
+      case Ask.direction:
+        return any('lent|lend|pinjamkan')
+            ? const {Fact.kind: Fact.lend}
+            : any('borrow|borrowed|pinjam|owe')
+            ? const {Fact.kind: Fact.borrow}
+            : null;
+      case Ask.debt when any(spent):
+        return const {Fact.kind: Fact.spend};
+      case Ask.person || Ask.debt when own == null:
+        final person = readPerson(said);
+        return person == null ? null : {Fact.person: person};
+      case Ask.person || Ask.debt:
+        return null;
+      case Ask.from || Ask.to || Ask.into:
+        final name = said.replaceFirst(
+          RegExp(
+            r'^(?:from|to|into|in|dari|ke|dalam)\s+',
+            caseSensitive: false,
+          ),
+          '',
+        );
+        final wallet = namedWallet(name, wallets);
+        if (wallet == null) return null;
+        return {money.ask == Ask.to ? Fact.to : Fact.wallet: wallet.id};
+    }
+  }
 
   /// Hears a message. Returns how to undo what it saved on another day, where
   /// the reply is out of sight.
@@ -255,7 +339,24 @@ extension Chat on Controller {
         dropWaiting(all.length - 1);
         return null;
       }
-      switch (readWaiting(last).missing) {
+      final money = readWaitingOwn(last);
+      if (money != null) {
+        if (_answerIn(text, last, money) case final facts?) {
+          return answerOwn(all.length - 1, facts);
+        }
+        final wallet =
+            money.ask == Ask.from ||
+            money.ask == Ask.to ||
+            money.ask == Ask.into;
+        if (wallet && read.sen == null && readOwn(text) == null) {
+          swap(
+            Waiting(last.text, last.day, tried: text.trim(), facts: last.facts),
+          );
+          return null;
+        }
+      }
+      switch (money == null ? readWaiting(last).missing : null) {
+        case _ when readOwn(text)?.sen != null:
         case Missing.amount:
           // Anything but an amount is a new message, and that one was no spend.
           dropWaiting(all.length - 1);
@@ -273,7 +374,9 @@ extension Chat on Controller {
         case Missing.budget when read.sen == null:
           final budget = parseBudget(text, book.budgets, book.entries);
           if (budget != null) return answer(all.length - 1, budget);
-          swap(Waiting(last.text, last.day, tried: text.trim()));
+          swap(
+            Waiting(last.text, last.day, tried: text.trim(), facts: last.facts),
+          );
           return null;
         case _:
       }
@@ -287,6 +390,9 @@ extension Chat on Controller {
     final several =
         parts.length > 1 &&
         parts.every((part) {
+          if (readOwn(part.trim()) case final own?) {
+            return own.sen != null || own.ask == Ask.own;
+          }
           final m = this.read(part);
           return m.sen != null && m.name.isNotEmpty;
         });
@@ -302,13 +408,81 @@ extension Chat on Controller {
     };
   }
 
-  Undo? _hear(String text, String day) {
+  Undo? _hear(String text, String day, {Map<String, String> facts = const {}}) {
+    final own = readOwn(text, facts: facts);
+    if (own != null && own.ask == null) return _keep(own, text, day);
     final read = this.read(text);
-    if (read.missing != null) {
-      _wait([...waiting, Waiting(text, day)]);
+    if (own != null || read.missing != null) {
+      _wait([...waiting, Waiting(text, day, facts: facts)]);
       return null;
     }
     return _add(read, read.name, read.budget!, day);
+  }
+
+  /// Saves money in, a loan or a move, always in the person's own records.
+  Undo? _keep(MoneyMessage m, String text, String day) {
+    final sen = m.sen!;
+    final wallet =
+        (personal.wallet(m.wallet ?? settings['wallet']) ?? wallets.first).id;
+    final label = text.trim();
+    final undo = switch (m.kind) {
+      Kind.move => move(sen, from: wallet, to: m.to!, label: label, day: day),
+      Kind.lend || Kind.borrow => addDebt(
+        person: m.person!,
+        sen: sen,
+        owedToMe: m.kind == Kind.lend,
+        wallet: wallet,
+        label: label,
+        day: day,
+      ),
+      Kind.paidBack || Kind.payBack => payPerson(
+        m.person!,
+        sen,
+        wallet,
+        toMe: m.kind == Kind.paidBack,
+        label: label,
+        day: day,
+      ),
+      _ => income(
+        sen,
+        wallet,
+        label: m.label.isEmpty ? 'Money in' : m.label,
+        day: day,
+      ),
+    };
+    // Its reply is out of sight on another day, and in the family space.
+    return day == today && !shared ? null : undo;
+  }
+
+  /// Adds [facts] to the waiting message at [index], and saves it once nothing
+  /// is missing.
+  Undo? answerOwn(int index, Map<String, String> facts) {
+    final all = waiting;
+    final w = all.removeAt(index);
+    final before = readWaitingOwn(w);
+    if (facts[Fact.kind] == Fact.spend) {
+      _wait(all);
+      // "Paid back PTPTN 200" goes on as "PTPTN 200".
+      final text = before?.ask == Ask.debt
+          ? [
+              before!.person!,
+              if (before.sen case final sen?) 'RM${amount(sen)}',
+            ].join(' ')
+          : w.text;
+      return _hear(text, w.day, facts: facts);
+    }
+    final now = {...w.facts, ...facts};
+    // "Ali paid me back" without a loan can be plain money in.
+    if (facts[Fact.kind] == Fact.income && before?.person != null) {
+      now[Fact.person] = before!.person!;
+    }
+    final own = readOwn(w.text, facts: now);
+    if (own == null || own.ask != null) {
+      _wait(all..insert(index, Waiting(w.text, w.day, facts: now)));
+      return null;
+    }
+    _wait(all);
+    return _keep(own, w.text, w.day);
   }
 
   Undo? _add(

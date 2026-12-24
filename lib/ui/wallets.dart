@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/money_parser.dart';
 import '../data/nudges.dart';
 import 'money_sheet.dart';
 import 'money_text.dart';
@@ -22,23 +23,37 @@ class WalletsScreen extends StatelessWidget {
     final book = data.personal;
     const label = Quiet('in all your wallets', size: 18);
     return Screen(
-      bottom: BigButton(
-        'Add money in',
-        colour: p.mine,
-        ink: p.onMine,
-        onTap: () => openSheet(
-          context,
-          MoneySheet(
-            title: 'Money in',
-            amountLabel: 'How much came in? (RM)',
-            walletLabel: 'Into which wallet?',
-            button: 'Add money',
-            onSave: (sen, wallet) => (
-              undo: scope.data.income(sen, wallet),
-              text: '${rm(sen)} added to ${book.wallet(wallet)!.name}',
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (book.wallets.length > 1)
+            BigButton(
+              'Move money',
+              colour: p.card,
+              ink: p.ink,
+              onTap: () => openSheet(context, const MoveSheet()),
+            ),
+          BigButton(
+            'Add money in',
+            colour: p.mine,
+            ink: p.onMine,
+            onTap: () => openSheet(
+              context,
+              MoneySheet(
+                title: 'Money in',
+                amountLabel: 'How much came in? (RM)',
+                walletLabel: 'Into which wallet?',
+                button: 'Add money',
+                onSave: (sen, wallet) => (
+                  undo: scope.data.income(sen, wallet),
+                  text: '${rm(sen)} added to ${book.wallet(wallet)!.name}',
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
       children: [
         Row(
@@ -99,14 +114,22 @@ class WalletsScreen extends StatelessWidget {
 }
 
 class WalletSheet extends StatefulWidget {
-  const WalletSheet({super.key, this.edit});
+  const WalletSheet({super.key, this.edit, this.name, this.onAdded});
   final Wallet? edit;
+
+  /// Fills in the name of a new wallet.
+  final String? name;
+
+  /// Gets the id of a new wallet that the chat needs for a message.
+  final ValueChanged<String>? onAdded;
   @override
   State<WalletSheet> createState() => _WalletSheetState();
 }
 
 class _WalletSheetState extends State<WalletSheet> {
-  late final _name = TextEditingController(text: widget.edit?.name);
+  late final _name = TextEditingController(
+    text: widget.edit?.name ?? widget.name,
+  );
   final _amount = TextEditingController();
   var _started = false;
 
@@ -151,7 +174,10 @@ class _WalletSheetState extends State<WalletSheet> {
       children: [
         Field('Name', _name, hint: 'Savings account', autofocus: edit == null),
         Field(
-          'How much is in it now? (RM)',
+          widget.onAdded == null
+              ? 'How much is in it now? (RM)'
+              // The message is about to change it.
+              : 'How much was in it before this? (RM)',
           _amount,
           hint: edit != null && data.hidden ? covered : '0',
           money: true,
@@ -174,7 +200,11 @@ class _WalletSheetState extends State<WalletSheet> {
                     edit: edit,
                   );
                   Navigator.pop(context);
-                  scope.notice.show('Wallet saved', undo);
+                  if (widget.onAdded case final added?) {
+                    added(data.wallets.last.id);
+                  } else {
+                    scope.notice.show('Wallet saved', undo);
+                  }
                 },
         ),
         if (edit != null && data.canRemove(edit))
@@ -185,6 +215,121 @@ class _WalletSheetState extends State<WalletSheet> {
                 final undo = data.removeWallet(edit);
                 Navigator.pop(context);
                 scope.notice.show('Wallet removed', undo);
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Moves money between two of the person's wallets, or changes [edit].
+class MoveSheet extends StatefulWidget {
+  const MoveSheet({super.key, this.edit});
+  final Entry? edit;
+  @override
+  State<MoveSheet> createState() => _MoveSheetState();
+}
+
+class _MoveSheetState extends State<MoveSheet> {
+  late final _amount = TextEditingController(
+    text: widget.edit == null ? '' : amount(widget.edit!.sen),
+  )..addListener(() => setState(() {}));
+  late String? _from = widget.edit?.wallet, _to = widget.edit?.to;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final data = scope.data;
+    final edit = widget.edit;
+    final names = {for (final w in data.wallets) w.id: w.name};
+    // Most often it is cash from the bank.
+    final cash = cashWallet(data.wallets)?.id;
+    final from = _from ?? names.keys.firstWhere((id) => id != (_to ?? cash));
+    final to =
+        _to ??
+        (cash != null && cash != from
+            ? cash
+            : names.keys.firstWhere((id) => id != from));
+    final sen = parseSen(_amount.text) ?? 0;
+    final has =
+        data.personal.balance(from) +
+        (edit == null
+            ? 0
+            : edit.wallet == from
+            ? edit.sen
+            : edit.to == from
+            ? -edit.sen
+            : 0);
+    final problem = sen <= has
+        ? null
+        : data.hidden
+        ? 'That is more than this wallet has.'
+        : 'There is only ${rm(has)} in ${names[from]}.';
+    void save() {
+      if (sen == 0 || problem != null) return;
+      final undo = data.move(sen, from: from, to: to, edit: edit);
+      Navigator.pop(context);
+      scope.notice.show('${rm(sen)} moved to ${names[to]}', undo);
+    }
+
+    return SheetFrame(
+      title: 'Move money',
+      children: [
+        Field(
+          'How much? (RM)',
+          _amount,
+          hint: '0',
+          money: true,
+          autofocus: edit == null,
+          onDone: save,
+        ),
+        if (problem != null) Quiet(problem),
+        Labelled(
+          'From',
+          Chips(
+            names,
+            from,
+            (id) => setState(() {
+              // Picking the other one turns it around.
+              _to = id == to ? from : to;
+              _from = id;
+            }),
+          ),
+        ),
+        Labelled(
+          'To',
+          Chips(
+            names,
+            to,
+            (id) => setState(() {
+              _from = id == from ? to : from;
+              _to = id;
+            }),
+          ),
+        ),
+        const Quiet('It does not count as spending or income.'),
+        BigButton(
+          edit == null ? 'Move it' : 'Save',
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: sen == 0 || problem != null ? null : save,
+        ),
+        if (edit != null)
+          Center(
+            child: LinkButton(
+              'Remove it',
+              onTap: () {
+                final undo = data.removeEntry(edit);
+                Navigator.pop(context);
+                scope.notice.show('Removed', undo);
               },
             ),
           ),

@@ -67,12 +67,17 @@ class Book {
       reactions.where((r) => r.entry == entry.id).toList()
         ..sort((a, b) => a.by.compareTo(b.by));
 
-  int balance(String wallet) => entries
-      .where((e) => e.wallet == wallet)
-      .fold(
-        this.wallet(wallet)?.opening ?? 0,
-        (sum, e) => sum + e.kind.sign * e.sen,
-      );
+  /// What is in [wallet], or was in it right after [until].
+  int balance(String wallet, {Entry? until}) {
+    var sum = this.wallet(wallet)?.opening ?? 0;
+    for (final e in entries) {
+      if (e.wallet == wallet) sum += e.kind.sign * e.sen;
+      if (e.to == wallet) sum += e.sen;
+      if (e.id == until?.id) break;
+    }
+    return sum;
+  }
+
   int get allWallets => wallets.fold(0, (sum, w) => sum + balance(w.id));
 
   static String monthOf(DateTime day) => dayKey(day).substring(0, 7);
@@ -185,15 +190,26 @@ class Book {
   int? usual(Bill bill) =>
       entries.where((e) => e.bill == bill.id).lastOrNull?.sen;
 
-  int owed(Debt debt) => entries
-      .where((e) => e.debt == debt.id)
-      .fold(
-        0,
-        (sum, e) => switch (e.kind) {
-          Kind.lend || Kind.borrow => sum + e.sen,
-          _ => sum - e.sen,
-        },
-      );
+  int owed(Debt debt, {Entry? until}) {
+    var sum = 0;
+    for (final e in entries) {
+      if (e.debt == debt.id) {
+        final opens = e.kind == Kind.lend || e.kind == Kind.borrow;
+        sum += opens ? e.sen : -e.sen;
+      }
+      if (e.id == until?.id) break;
+    }
+    return sum;
+  }
+
+  /// All debts with [person] that go one way, oldest first.
+  Iterable<Debt> debtsWith(String person, {required bool toMe}) {
+    final like = person.trim().toLowerCase();
+    return debts.where(
+      (d) => d.owedToMe == toMe && d.person.trim().toLowerCase() == like,
+    );
+  }
+
   Iterable<Debt> get openDebts => debts.where((d) => owed(d) > 0);
   int owedTotal({required bool toMe}) => openDebts
       .where((d) => d.owedToMe == toMe)

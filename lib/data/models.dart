@@ -108,11 +108,14 @@ enum Kind {
   /// My side of a family record: what it took from or gave to my wallet.
   /// The family never sees these.
   toFamily(-1),
-  fromFamily(1);
+  fromFamily(1),
+
+  /// Between two of my own wallets: out of [Entry.wallet], into [Entry.to].
+  move(-1);
 
   const Kind(this.sign);
 
-  /// Effect on the wallet.
+  /// Effect on [Entry.wallet].
   final int sign;
 
   bool get ofFamily => this == toFamily || this == fromFamily;
@@ -132,6 +135,7 @@ class Entry extends Item {
     this.bill,
     this.debt,
     this.jar,
+    this.to,
     this.by,
   });
   final Kind kind;
@@ -143,8 +147,14 @@ class Entry extends Item {
 
   /// Empty on a family record: whose wallet paid stays on their phone.
   final String wallet;
+
+  /// What it was called. A loan, a payment or a move that was written in the chat
+  /// keeps its message here, and then shows as one.
   final String label;
   final String? budget, bill, debt, jar;
+
+  /// The wallet that a [Kind.move] went into.
+  final String? to;
 
   /// The family member who added it. Filled in from the signed record, so it
   /// is not part of [toJson].
@@ -164,6 +174,7 @@ class Entry extends Item {
     if (bill != null) 'bill': bill,
     if (debt != null) 'debt': debt,
     if (jar != null) 'jar': jar,
+    if (to != null) 'to': to,
   };
 }
 
@@ -249,6 +260,7 @@ Item itemFromJson(
       bill: get('bill'),
       debt: get('debt'),
       jar: get('jar'),
+      to: get('to'),
       by: by,
     ),
     'reaction' => Reaction(

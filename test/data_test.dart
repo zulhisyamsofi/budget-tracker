@@ -397,13 +397,13 @@ void main() {
     expect(encodeBackup(again.book.items, now), file);
 
     // Files saved by 0.1 and 0.2.
-    final old = file.replaceFirst('"version": 2', '"version": 1');
+    final old = file.replaceFirst('"version": 3', '"version": 1');
     expect(encodeBackup(decodeBackup(old), now), file);
 
     expect(() => decodeBackup('hello'), throwsFormatException);
     expect(() => decodeBackup('{"app":"other"}'), throwsFormatException);
     expect(
-      () => decodeBackup(file.replaceFirst('"version": 2', '"version": 9')),
+      () => decodeBackup(file.replaceFirst('"version": 3', '"version": 9')),
       throwsFormatException,
     );
     expect(

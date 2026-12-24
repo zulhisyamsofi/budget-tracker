@@ -188,7 +188,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Good morning');
     await tester.pumpAndSettle();
     await tap(tester, find.bySemanticsLabel('Send'));
-    expect(find.textContaining('doesn’t look like a spend'), findsOneWidget);
+    expect(find.textContaining('didn’t get that'), findsOneWidget);
     await shot(tester, '03b-not-a-spend');
     await tap(tester, 'Clear this');
     await rest(tester);
@@ -206,6 +206,101 @@ void main() {
     await tap(tester, 'Undo');
     expect(data.book.entries, isEmpty);
     await rest(tester);
+  });
+
+  testWidgets('money in, loans and moves in the chat', (tester) async {
+    await open(tester);
+    budgets();
+    data.set('noBackup', '1');
+    await tester.pumpAndSettle();
+    Future<void> say(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      await tap(tester, find.bySemanticsLabel('Send'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+
+    final bank = data.wallets.first.id, cash = data.wallets.last.id;
+    await say('Salary 5000');
+    expect(find.text('Which wallet did it go into?'), findsOneWidget);
+    await shot(tester, 'm1-into');
+    await tap(tester, 'Bank');
+    expect(find.textContaining('Bank now has RM 11,420'), findsOneWidget);
+    await say('Lent Ali 50');
+    expect(find.textContaining('Ali owes you RM 50'), findsOneWidget);
+    await say('Withdrew 200');
+    expect(find.textContaining('Cash now has RM 380'), findsOneWidget);
+    expect(data.book.balance(bank), 642000 + 500000 - 5000 - 20000);
+    await shot(tester, 'm2-chat');
+    await say('Ali paid me back');
+    await shot(tester, 'm3-all');
+    await tap(tester, 'All of it, RM 50');
+    expect(find.textContaining('All settled with Ali'), findsOneWidget);
+    await say('Pinjam Mei 100');
+    await shot(tester, 'm4-direction');
+    await tap(tester, 'I borrowed it');
+    expect(find.textContaining('You owe Mei RM 100'), findsOneWidget);
+    await say('Allowance 300');
+    await shot(tester, 'm5-in-or-out');
+    await tap(tester, 'It came in');
+    await say('Lunch 18');
+    await shot(tester, 'm6-mixed');
+
+    // The wrong wallet is put right from the message.
+    await tap(tester, 'Allowance');
+    await shot(tester, 'm7-change-wallet');
+    await tap(tester, find.text('Cash').last);
+    expect(
+      data.book.entries.firstWhere((e) => e.label == 'Allowance').wallet,
+      cash,
+    );
+    await rest(tester);
+    await tap(tester, 'Took out cash');
+    await shot(tester, 'm8-change-move');
+    await tap(tester, 'Remove it');
+    await rest(tester);
+    data.set('mode', 'dark');
+    await tester.pumpAndSettle();
+    await shot(tester, 'm9-dark');
+    data.set('mode', 'light');
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Wallets');
+    await shot(tester, 'w1-wallets');
+    final before = data.book.balance(cash);
+    await tap(tester, 'Move money');
+    await type(tester, 0, '200');
+    await shot(tester, 'w2-move');
+    await tap(tester, 'Move it');
+    expect(data.book.balance(cash), before + 20000);
+    await shot(tester, 'w3-moved');
+    await rest(tester);
+    await tap(tester, 'Chat');
+    await tap(tester, 'RM 200 moved from Bank to Cash');
+    // Picking the other wallet turns it around.
+    await tap(tester, find.text('Cash').first);
+    await tap(tester, 'Save');
+    expect(data.book.balance(cash), before - 20000);
+  });
+
+  testWidgets('cash without a wallet for it makes one', (tester) async {
+    await open(tester, started: false, size: const Size(320, 640), text: 1.3);
+    data.setUp([(name: 'Bank', sen: 100000)]);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Withdrew 200');
+    await tester.pumpAndSettle();
+    await tap(tester, find.bySemanticsLabel('Send'));
+    await tap(tester, '+ New');
+    await type(tester, 1, '10');
+    await shot(tester, 'm10-new-wallet');
+    await tap(tester, 'Add wallet');
+    expect(data.waiting, isEmpty);
+    expect(data.wallets.last.name, 'Cash');
+    expect(data.book.balance(data.wallets.last.id), 21000);
+    expect(data.book.balance(data.wallets.first.id), 80000);
+    await tap(tester, 'Wallets');
+    await shot(tester, 'm11-small');
   });
 
   testWidgets('skipping the setup leads to nudges, one at a time', (

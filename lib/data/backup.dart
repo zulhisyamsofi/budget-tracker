@@ -4,8 +4,8 @@ import 'models.dart';
 
 const _app = 'budget-tracker';
 
-/// 2 added the wallet side of family records.
-const _version = 2;
+/// 2 added the wallet side of family records, 3 moves between wallets.
+const _version = 3;
 
 String encodeBackup(Iterable<Item> items, DateTime now) =>
     const JsonEncoder.withIndent(' ').convert({
@@ -71,7 +71,9 @@ List<Item> decodeBackup(String text) {
             has('budget', e.budget) &&
             has('bill', e.bill) &&
             has('debt', e.debt) &&
-            has('jar', e.jar),
+            has('jar', e.jar) &&
+            has('wallet', e.to) &&
+            (e.kind == Kind.move) == (e.to != null),
       );
   if (!ok) throw damaged;
   return items;

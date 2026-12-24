@@ -218,6 +218,37 @@ void main() {
     expect(reply('Eating out', '482'), findsOneWidget);
     await shot(tester, '47-family-chat');
 
+    // Money of my own stays out of the family, whatever I answer.
+    Future<void> say(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await settle(tester);
+      await tap(tester, find.bySemanticsLabel('Send'));
+    }
+
+    final shown = data.family.book.entries.length;
+    await say('Salary 5000');
+    expect(data.family.book.entries, hasLength(shown));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    await shot(tester, '47m-own-money');
+    await tap(tester, 'Yes, add it');
+    expect(find.text('Added to your own records'), findsOneWidget);
+    expect(data.personal.balance(data.wallets.single.id), 598200);
+    await say('Lent Ali 50');
+    await tap(tester, 'Yes, add it');
+    expect(data.personal.owedTotal(toMe: true), 5000);
+    expect(data.family.book.entries, hasLength(shown));
+    expect(data.family.book.debts, isEmpty);
+    expect(data.family.unsent, isFalse);
+    data.set('space', 'personal');
+    for (final e in data.personal.entries.where((e) => !e.kind.ofFamily)) {
+      data.removeEntry(e);
+    }
+    data.set('space', 'family');
+    await settle(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+
     // The history says who, and only my own can be changed there.
     await tap(tester, find.byType(MoneyText));
     expect(find.text('RM 98'), findsOneWidget);
