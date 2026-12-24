@@ -22,6 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 class FakeFiles extends BackupFiles {
   String? content;
@@ -77,6 +79,9 @@ void main() {
     bool started = true,
     Size size = const Size(390, 844),
     double text = 1,
+    DateTime Function()? clock,
+    http.Client? client,
+    Future<bool> Function(Uri)? openLink,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -90,7 +95,8 @@ void main() {
     await tester.runAsync(() async {
       data = Controller(
         Store(NativeDatabase.memory()),
-        clock: () => DateTime(2026, 12, 23, 14),
+        clock: clock ?? () => DateTime(2026, 12, 23, 14),
+        client: client,
       );
       await data.load();
       if (started) {
@@ -100,7 +106,9 @@ void main() {
     await tester.pumpWidget(
       RepaintBoundary(
         key: key,
-        child: BudgetApp(data: data, files: files),
+        child: openLink == null
+            ? BudgetApp(data: data, files: files)
+            : BudgetApp(data: data, files: files, openLink: openLink),
       ),
     );
     await tester.pumpAndSettle();
@@ -1121,5 +1129,61 @@ void main() {
     expect(find.text(code), findsOneWidget);
     expect(find.byType(ProblemCard), findsNothing);
     await shot(tester, '61-pasted');
+  });
+
+  testWidgets('someone without a family hears of a new version', (
+    tester,
+  ) async {
+    const apk =
+        'https://github.com/zulhisyamsofi/budget-tracker/releases/download/'
+        'v99.0.0/budget-tracker-99.0.0.apk';
+    var out = false;
+    var hour = 10;
+    final opened = <Uri>[];
+    await open(
+      tester,
+      clock: () => DateTime(2026, 12, 23, hour),
+      client: MockClient((request) async {
+        expect(request.url.host, 'api.github.com');
+        return http.Response(
+          jsonEncode({
+            'tag_name': out ? 'v99.0.0' : 'v0.1.0',
+            'assets': [
+              {'state': 'uploaded', 'browser_download_url': apk},
+            ],
+          }),
+          200,
+        );
+      }),
+      openLink: (link) async {
+        opened.add(link);
+        return true;
+      },
+    );
+    expect(find.text('New version available'), findsNothing);
+
+    // Released while the app was in the background.
+    out = true;
+    hour = 12;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    // Lets the answer arrive.
+    await tester.runAsync(() => Future<void>.delayed(Durations.short2));
+    await tester.pumpAndSettle();
+    expect(find.text('New version available'), findsOneWidget);
+    await shot(tester, '70-new-version-alone');
+    await tap(tester, 'Download');
+    expect(opened, [Uri.parse(apk)]);
+    await tap(tester, find.byTooltip('Not now'));
+    expect(find.text('New version available'), findsNothing);
+    await tester.pump(const Duration(seconds: 7));
   });
 }

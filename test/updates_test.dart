@@ -1,11 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:budget_tracker/data/controller.dart';
-import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/updates.dart';
 import 'package:budget_tracker/data/version.dart';
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -80,13 +77,4 @@ void main() {
       expect(asked, 3);
     },
   );
-
-  test('someone without a family stays offline', () async {
-    final data = Controller(
-      Store(NativeDatabase.memory()),
-      client: MockClient((_) async => fail('went online')),
-    );
-    await data.load();
-    await data.lookForUpdate();
-  });
 }

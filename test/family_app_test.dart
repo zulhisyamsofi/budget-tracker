@@ -618,7 +618,7 @@ void main() {
     expect(find.text('New version available'), findsOneWidget);
     await shot(tester, '60-new-version');
     await tap(tester, 'Personal');
-    expect(find.text('Download'), findsNothing);
+    expect(find.text('New version available'), findsOneWidget);
     await tap(tester, 'Family');
     await tap(tester, 'Download');
     expect(opened, [Uri.parse(apk)]);
@@ -642,6 +642,8 @@ void main() {
     expect(find.byTooltip('Not now'), findsNothing);
     await tester.pump(const Duration(seconds: 7));
     await shot(tester, '61-behind');
+    await tap(tester, 'Personal');
+    expect(find.textContaining('this version can’t show'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });

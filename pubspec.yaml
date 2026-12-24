@@ -1,7 +1,7 @@
 name: budget_tracker
 description: A simple budget and expense tracker for one person or a family.
 publish_to: none
-version: 0.12.0+13
+version: 0.12.1+14
 environment:
   sdk: ^3.10.0
 dependencies:

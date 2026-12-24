@@ -127,8 +127,9 @@ Raise `version` in `pubspec.yaml` and `appVersion` in `lib/data/version.dart` fi
 **Android.** The signing key is not in this repository. Copy `key.properties` into `android/`, with
 `storeFile`, `storePassword` and `keyAlias`, then run `flutter build apk --release`. Always use the
 same key: Android refuses an update signed with another one, and removing the app removes its records.
-Then add the `.apk` to a new release, tagged with the version, such as `v0.6.0`. Phones in a family look
-there once an hour while the app is open, and offer a newer version. They need exactly that kind of tag.
+Then add the `.apk` to a new release, tagged with the version, such as `v0.6.0`. Android phones
+look there when the app is opened, at most once an hour, and offer a newer version. They need exactly
+that kind of tag. This request says nothing about the person or their records.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).

@@ -51,12 +51,6 @@ class Controller extends ChangeNotifier {
   Object? _recoveryKey;
   late final Updates updates;
 
-  /// Someone who uses the app alone stays offline, so only a phone in a family
-  /// looks for a newer version.
-  Future<void> lookForUpdate() async {
-    if (family.inside) await updates.check();
-  }
-
   /// The family space was chosen. Before joining, it shows how to start.
   bool get familySpace => settings['space'] == 'family' && family.available;
   bool get shared => familySpace && family.inside;

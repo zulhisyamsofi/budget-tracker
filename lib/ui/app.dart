@@ -56,7 +56,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     widget.data.keepPlan();
     unawaited(widget.data.family.sync(people: true));
     unawaited(widget.data.backup.send());
-    unawaited(widget.data.lookForUpdate());
+    unawaited(widget.data.updates.check());
   }
 
   /// Looks for family changes while the app is open, less often when the
@@ -73,7 +73,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
         if (widget.data.familySpace || _ticks++ % 4 == 0) {
           unawaited(family.sync());
         }
-        unawaited(widget.data.lookForUpdate());
+        unawaited(widget.data.updates.check());
       });
     }
   }
@@ -97,6 +97,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     if (back) {
       setState(() {});
       widget.data.keepPlan();
+      unawaited(widget.data.updates.check());
     }
     if (back && _away) unawaited(widget.data.family.sync(people: true));
     final away =
@@ -203,7 +204,7 @@ class _NewVersionState extends State<_NewVersion> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final behind = scope.data.family.behind;
+    final behind = scope.data.shared && scope.data.family.behind;
     final apk = scope.data.updates.found;
     if (!behind && (apk == null || apk == _later)) {
       return const SizedBox.shrink();
@@ -469,7 +470,7 @@ class _ShellState extends State<Shell> {
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
               child: Quiet(_status(family)!, align: TextAlign.center),
             ),
-          if (shared) const _NewVersion(),
+          const _NewVersion(),
           Expanded(
             child: PageSlide(
               key: _page,
