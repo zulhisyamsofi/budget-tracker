@@ -8,6 +8,7 @@ import '../data/chat.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/nudges.dart';
 import '../data/replies.dart';
 import 'budget_sheets.dart';
 import 'chat_motion.dart';
@@ -16,6 +17,7 @@ import 'grid_motion.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
 import 'motion.dart';
+import 'nudges.dart';
 import 'palette.dart';
 import 'reactions.dart';
 import 'scope.dart';
@@ -186,11 +188,13 @@ class _BigNumber extends StatelessWidget {
 class _SetBudgets extends StatelessWidget {
   const _SetBudgets();
   @override
-  Widget build(BuildContext context) => RowCard(
-    'Set your budgets',
-    sub: 'See what you have left, not only what you spent.',
-    icon: Icons.chevron_right_rounded,
-    onTap: () => openSheet(context, const AllBudgetsSheet()),
+  Widget build(BuildContext context) => Glow(
+    child: RowCard(
+      'Set your budgets',
+      sub: 'See what you have left, not only what you spent.',
+      icon: Icons.chevron_right_rounded,
+      onTap: () => openSheet(context, const AllBudgetsSheet()),
+    ),
   );
 }
 
@@ -376,9 +380,13 @@ class _ChatState extends State<_Chat> {
                             text:
                                 'Write it like a message, such as “Lunch 18”.',
                           ),
-                        if (book.planned.isEmpty)
+                        // One nudge at a time: the newest reply may ask.
+                        if (book.planned.isEmpty &&
+                            waiting.isEmpty &&
+                            !(entries.isNotEmpty &&
+                                scope.data.asksForBudget(entries.first)))
                           const Padding(
-                            padding: EdgeInsets.only(top: 8),
+                            padding: EdgeInsets.only(top: 8, bottom: 8),
                             child: _SetBudgets(),
                           ),
                         if (win != null)
@@ -1055,10 +1063,23 @@ class _EntryViewState extends State<_EntryView> {
           if (entry.kind == Kind.spend && budget != null)
             TypedReply(
               arrival,
-              child: _Bubble(
-                mine: false,
-                text: replyTo(book, budget, entry).text,
-                onTap: () => openSheet(context, BudgetSheet(budget)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  _Bubble(
+                    mine: false,
+                    text: replyTo(book, budget, entry).text,
+                    onTap: () => openSheet(context, BudgetSheet(budget)),
+                  ),
+                  if (scope.data.asksForBudget(entry)) ...[
+                    _Bubble(
+                      mine: false,
+                      text: 'Want to set a monthly budget for ${budget.name}?',
+                    ),
+                    BudgetNudge(budget),
+                  ],
+                ],
               ),
             ),
         ],

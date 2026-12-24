@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/nudges.dart';
 import 'money_sheet.dart';
 import 'money_text.dart';
+import 'nudges.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -71,6 +73,7 @@ class WalletsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
+        if (data.asksForWallets) const WalletNudge(),
         for (final w in book.wallets)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),

@@ -197,6 +197,61 @@ void main() {
     await rest(tester);
   });
 
+  testWidgets('skipping the setup leads to nudges, one at a time', (
+    tester,
+  ) async {
+    await open(tester, started: false);
+    await tap(tester, 'Just me');
+    await tap(tester, 'Start');
+    Future<void> say(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      await tap(tester, find.bySemanticsLabel('Send'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+
+    final card = find.text('Set your budgets');
+    final ask = find.text('Set a budget');
+    expect(card, findsOneWidget);
+    expect(ask, findsNothing);
+    await say('Lunch 18');
+    expect(ask, findsOneWidget);
+    expect(find.textContaining('budget for Eating out?'), findsOneWidget);
+    expect(card, findsNothing, reason: 'one nudge at a time');
+    await shot(tester, '90-ask');
+    await tap(tester, 'Not now');
+    expect(ask, findsNothing);
+    expect(card, findsOneWidget);
+    await say('Dinner 20');
+    expect(ask, findsNothing, reason: 'once per category');
+
+    await say('Petrol 50');
+    await tap(tester, ask);
+    await type(tester, 1, '300');
+    await tap(tester, 'Save budget');
+    expect(reply('Transport', '250'), findsOneWidget);
+    expect(ask, findsNothing);
+    expect(card, findsNothing);
+    await rest(tester);
+    // Another category is still offered one.
+    await say('Cinema 25');
+    expect(ask, findsOneWidget);
+
+    await tap(tester, 'Wallets');
+    await shot(tester, '91-wallets');
+    await tap(tester, 'Add what you have now');
+    await type(tester, 0, '1,200');
+    await tap(tester, 'Save');
+    expect(data.book.allWallets, 120000, reason: 'what there is now');
+    expect(find.text('Add what you have now'), findsNothing);
+    await tap(tester, 'Undo');
+    expect(data.book.allWallets, -11300);
+    await tap(tester, find.byTooltip('Don’t remind me'));
+    expect(find.text('Add what you have now'), findsNothing);
+    await rest(tester);
+  });
+
   testWidgets('type in the chat bar like a chat', (tester) async {
     await open(tester);
     budgets();
@@ -259,7 +314,7 @@ void main() {
     expect(data.book.entries.last.label, 'Rug');
 
     // Sending goes back to the newest message.
-    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 300));
+    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 500));
     await tester.pumpAndSettle();
     expect(reply('Home', '90'), findsNothing);
     await say('Sofa 900');
@@ -666,6 +721,7 @@ void main() {
     // Spent already, so it is out of the wallets: 6,600 - 200 = 6,400.
     data.spend(sen: 20000, name: 'Market', budget: 'groceries', wallet: bank);
     await tester.pumpAndSettle();
+    await tap(tester, 'Not now');
     await tap(tester, 'Set your budgets');
     await type(tester, 0, '900');
     expect(line('in your wallets'), findsNothing);
