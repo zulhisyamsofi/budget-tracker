@@ -1,13 +1,16 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/book.dart';
 import '../data/chat.dart';
+import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/replies.dart';
 import 'budget_sheets.dart';
+import 'chat_motion.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
@@ -198,10 +201,123 @@ class _Chat extends StatefulWidget {
 class _ChatState extends State<_Chat> {
   final _scroll = ScrollController();
 
+  // What the talk looked like the last time, to see what is new in it.
+  bool? _shared;
+  var _known = <String>{};
+  var _asked = <Waiting>[];
+
+  /// The new parts of the talk, by record, and by place for open questions.
+  final _arrivals = <String, Arrival>{};
+  final _questions = <int, Arrival>{};
+  final _questionPlaces = <GlobalKey>[];
+
+  /// What was sent since the last look, and what is on its way.
+  Sent? _sent;
+  ({Sent sent, bool joins})? _flying;
+
   @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _send(String text, Rect from) {
+    HapticFeedback.lightImpact();
+    // Back to the newest message, where the reply is.
+    _scroll.jumpTo(0);
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      // Another one so soon: the last one is there at once.
+      _flying?.sent.landed.value = true;
+      _sent = Sent(text, from);
+    }
+    final scope = Scope.of(context);
+    scope.notice.clear();
+    if (scope.data.say(text) case final undo?) {
+      scope.notice.show('Added to another day', undo);
+    }
+  }
+
+  /// Finds what came into the talk since the last look, and how it arrives.
+  void _look(Controller data, List<Entry> entries, List<Waiting> waiting) {
+    final known = _known, asked = _asked, sent = _sent;
+    final same = _shared == data.shared;
+    _known = {for (final e in entries) e.id};
+    _asked = waiting;
+    _shared = data.shared;
+    _sent = null;
+    while (_questionPlaces.length < waiting.length) {
+      _questionPlaces.add(GlobalKey());
+    }
+    if (!same) {
+      _arrivals.clear();
+      _questions.clear();
+      return;
+    }
+    if (MediaQuery.disableAnimationsOf(context)) return;
+
+    final now = data.now.millisecondsSinceEpoch;
+    final fresh = [
+      for (final e in entries.reversed)
+        // One of my own that comes back with Undo is not a new message.
+        if (!known.contains(e.id) && (!data.canChange(e) || now - e.at < 10000))
+          e,
+    ];
+    // Many at once are a family catching up.
+    if (fresh.length > 5) fresh.clear();
+
+    var joins = false;
+    // An answered question makes way for the record.
+    var over = 0.0;
+    if (fresh.isNotEmpty && waiting.length < asked.length) {
+      for (final key in _questionPlaces.skip(waiting.length)) {
+        final box = key.currentContext?.findRenderObject() as RenderBox?;
+        if (box != null && box.hasSize) over += box.size.height;
+      }
+    }
+    for (final (i, e) in fresh.indexed) {
+      final read = sent == null ? null : data.read(sent.text);
+      final part = asked.length <= waiting.length || i > 0
+          ? Fresh.message
+          : data.asked.contains(e.id)
+          ? Fresh.answer
+          // On its own it could not have been a spend.
+          : sent == null || read!.sen == null || read.name.isEmpty
+          ? Fresh.added
+          : Fresh.message;
+      if (i == 0) joins = part == Fresh.added;
+      _arrivals[e.id] = Arrival(
+        part,
+        sent: i == 0 ? sent : null,
+        over: i == 0 ? over : 0,
+        delay: messageGap * i,
+      );
+    }
+    _questions.removeWhere((i, _) => i >= waiting.length);
+    for (final (i, w) in waiting.indexed) {
+      final last = i < asked.length ? asked[i] : null;
+      if (last != null && last.text == w.text && last.tried == w.tried) {
+        continue;
+      }
+      // One further up that was answered moves the rest, which is not news.
+      if (sent == null && waiting.length < asked.length) {
+        _questions.remove(i);
+        continue;
+      }
+      final part = last == null
+          ? Fresh.message
+          : last.text == w.text
+          ? Fresh.answer
+          : w.text.contains(last.text)
+          ? Fresh.added
+          : Fresh.message;
+      joins = part == Fresh.added;
+      _questions[i] = Arrival(part, sent: sent);
+    }
+    // "Cancel" leaves no message behind, so nothing flies.
+    if (sent != null &&
+        (fresh.isNotEmpty || _questions.values.any((a) => a.sent == sent))) {
+      _flying = (sent: sent, joins: joins);
+    }
   }
 
   @override
@@ -214,7 +330,8 @@ class _ChatState extends State<_Chat> {
     final win = book.weekWin(today);
     final waiting = scope.data.waiting;
     final back = scope.palette.back;
-    return LayoutBuilder(
+    _look(scope.data, entries, waiting);
+    final talk = LayoutBuilder(
       builder: (context, screen) => Column(
         children: [
           // The keyboard takes half the screen. What is left is for the talk.
@@ -240,6 +357,11 @@ class _ChatState extends State<_Chat> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(18, 30, 18, 12),
                 itemCount: entries.length + 1,
+                // A message keeps its state when newer ones push it up.
+                findChildIndexCallback: (key) {
+                  final i = entries.indexWhere((e) => ValueKey(e.id) == key);
+                  return i < 0 ? null : i + 1;
+                },
                 itemBuilder: (context, i) {
                   if (i == 0) {
                     return Column(
@@ -269,38 +391,65 @@ class _ChatState extends State<_Chat> {
                             ],
                           ),
                         for (final (i, w) in waiting.indexed)
-                          _WaitingView(i, w, low: screen.maxHeight < _roomy),
+                          Grow(
+                            key: _questionPlaces[i],
+                            arrival: _questions[i],
+                            child: _WaitingView(
+                              i,
+                              w,
+                              low: screen.maxHeight < _roomy,
+                              arrival: _questions[i],
+                            ),
+                          ),
                       ],
                     );
                   }
                   final entry = entries[i - 1];
                   final first =
                       i == entries.length || entries[i].day != entry.day;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (first)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Quiet(
-                            dayName(entry.day, today),
-                            align: TextAlign.center,
+                  final arrival = _arrivals[entry.id];
+                  return Grow(
+                    key: ValueKey(entry.id),
+                    arrival: arrival,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (first)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Quiet(
+                              dayName(entry.day, today),
+                              align: TextAlign.center,
+                            ),
                           ),
-                        ),
-                      _EntryView(entry),
-                    ],
+                        _EntryView(entry, arrival),
+                      ],
+                    ),
                   );
                 },
               ),
             ),
           ),
-          _ChatBar(
-            key: const ValueKey('bar'),
-            // Back to the newest message, where the reply is.
-            onSent: () => _scroll.jumpTo(0),
-          ),
+          _ChatBar(key: const ValueKey('bar'), onSend: _send),
         ],
       ),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        talk,
+        if (_flying case (:final sent, :final joins)?)
+          Flight(
+            key: ObjectKey(sent),
+            sent,
+            joins: joins,
+            onDone: () {
+              if (mounted && _flying?.sent == sent) {
+                setState(() => _flying = null);
+              }
+            },
+          ),
+      ],
     );
   }
 }
@@ -371,14 +520,17 @@ const _whichBudget = 'Which category should I take it from?';
 /// Where to write. Empty, its button opens the form with every detail. With
 /// something in it, the button sends.
 class _ChatBar extends StatefulWidget {
-  const _ChatBar({super.key, required this.onSent});
-  final VoidCallback onSent;
+  const _ChatBar({super.key, required this.onSend});
+
+  /// Gets the text, and where on the screen it was typed.
+  final void Function(String text, Rect from) onSend;
   @override
   State<_ChatBar> createState() => _ChatBarState();
 }
 
 class _ChatBarState extends State<_ChatBar> {
   final _text = TextEditingController();
+  final _field = GlobalKey();
 
   @override
   void dispose() {
@@ -389,13 +541,9 @@ class _ChatBarState extends State<_ChatBar> {
   void _send() {
     final text = _text.text.trim();
     if (text.isEmpty) return;
+    final box = _field.currentContext!.findRenderObject()! as RenderBox;
     _text.clear();
-    widget.onSent();
-    final scope = Scope.of(context);
-    scope.notice.clear();
-    if (scope.data.say(text) case final undo?) {
-      scope.notice.show('Added to another day', undo);
-    }
+    widget.onSend(text, box.localToGlobal(Offset.zero) & box.size);
   }
 
   @override
@@ -411,6 +559,7 @@ class _ChatBarState extends State<_ChatBar> {
         child: Row(
           children: [
             Expanded(
+              key: _field,
               child: Field(
                 'Message',
                 _text,
@@ -467,12 +616,18 @@ class _ChatBarState extends State<_ChatBar> {
 
 /// A message the app has a question about.
 class _WaitingView extends StatelessWidget {
-  const _WaitingView(this.index, this.waiting, {required this.low});
+  const _WaitingView(
+    this.index,
+    this.waiting, {
+    required this.low,
+    this.arrival,
+  });
   final int index;
   final Waiting waiting;
 
   /// Little room, so the answers take one row that scrolls sideways.
   final bool low;
+  final Arrival? arrival;
 
   @override
   Widget build(BuildContext context) {
@@ -500,78 +655,95 @@ class _WaitingView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          _Bubble(
-            mine: true,
-            title: read.name.isNotEmpty
-                ? read.name
-                : missing == Missing.bill
-                ? 'Bill'
-                : waiting.text,
-            text: waiting.day == data.today
-                ? null
-                : dayName(waiting.day, data.now),
-            value:
-                read.sen == null || read.name.isEmpty && missing != Missing.bill
-                ? null
-                : amount(read.sen!),
+          _Landing(
+            arrival?.fresh == Fresh.answer ? null : arrival,
+            (place) => _Bubble(
+              place: place,
+              mine: true,
+              title: read.name.isNotEmpty
+                  ? read.name
+                  : missing == Missing.bill
+                  ? 'Bill'
+                  : waiting.text,
+              text: waiting.day == data.today
+                  ? null
+                  : dayName(waiting.day, data.now),
+              value:
+                  read.sen == null ||
+                      read.name.isEmpty && missing != Missing.bill
+                  ? null
+                  : amount(read.sen!),
+            ),
           ),
           if (tried != null) ...[
             const _Bubble(mine: false, text: _whichBudget),
-            _Bubble(mine: true, title: tried),
+            _Landing(
+              arrival?.fresh == Fresh.answer ? arrival : null,
+              (place) => _Bubble(place: place, mine: true, title: tried),
+            ),
           ],
-          Semantics(
-            liveRegion: true,
-            child: _Bubble(
-              mine: false,
-              text: switch (missing) {
-                Missing.amount when read.talk => notASpend,
-                Missing.amount =>
-                  'How much was it? Just send the price, like “18”.',
-                Missing.name => 'What was it for?',
-                Missing.bill => 'Which bill was it?',
-                Missing.budget when tried != null =>
-                  'I don’t have “$tried”. Pick one of these, or add it.',
-                Missing.budget => _whichBudget,
-              },
-            ),
-          ),
-          if (missing == Missing.bill && book.bills.isNotEmpty)
-            answers(
-              Chips<String>(
-                {for (final b in book.bills) b.name: b.name},
-                null,
-                (name) => take(billsBudget, bill: name),
-              ),
-            ),
-          if (missing == Missing.name || missing == Missing.budget)
-            answers(
-              Chips<String>(
-                {
-                  for (final b in shown) b.id: b.name,
-                  if (shown.length < book.budgets.length)
-                    '': 'See all ${book.budgets.length}',
-                  '+': tried == null ? '+ New' : '+ Add “$tried”',
-                },
-                null,
-                (id) => switch (id) {
-                  '' => openSheet(context, _PickBudget(take)),
-                  '+' => add(
-                    tried == null
-                        ? ''
-                        : tried[0].toUpperCase() + tried.substring(1),
+          TypedReply(
+            arrival,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: _Bubble(
+                    mine: false,
+                    text: switch (missing) {
+                      Missing.amount when read.talk => notASpend,
+                      Missing.amount =>
+                        'How much was it? Just send the price, like “18”.',
+                      Missing.name => 'What was it for?',
+                      Missing.bill => 'Which bill was it?',
+                      Missing.budget when tried != null =>
+                        'I don’t have “$tried”. Pick one of these, or add it.',
+                      Missing.budget => _whichBudget,
+                    },
                   ),
-                  _ => take(id),
-                },
-              ),
-            ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: LinkButton(
-              read.talk ? 'Clear this' : 'Don’t add this',
-              onTap: () => scope.notice.show(
-                read.talk ? 'Cleared' : 'Not added',
-                data.dropWaiting(index),
-              ),
+                ),
+                if (missing == Missing.bill && book.bills.isNotEmpty)
+                  answers(
+                    Chips<String>(
+                      {for (final b in book.bills) b.name: b.name},
+                      null,
+                      (name) => take(billsBudget, bill: name),
+                    ),
+                  ),
+                if (missing == Missing.name || missing == Missing.budget)
+                  answers(
+                    Chips<String>(
+                      {
+                        for (final b in shown) b.id: b.name,
+                        if (shown.length < book.budgets.length)
+                          '': 'See all ${book.budgets.length}',
+                        '+': tried == null ? '+ New' : '+ Add “$tried”',
+                      },
+                      null,
+                      (id) => switch (id) {
+                        '' => openSheet(context, _PickBudget(take)),
+                        '+' => add(
+                          tried == null
+                              ? ''
+                              : tried[0].toUpperCase() + tried.substring(1),
+                        ),
+                        _ => take(id),
+                      },
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: LinkButton(
+                    read.talk ? 'Clear this' : 'Don’t add this',
+                    onTap: () => scope.notice.show(
+                      read.talk ? 'Cleared' : 'Not added',
+                      data.dropWaiting(index),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -598,6 +770,26 @@ class _PickBudget extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// A bubble of the person that what they send can land on.
+class _Landing extends StatefulWidget {
+  const _Landing(this.arrival, this.bubble);
+  final Arrival? arrival;
+  final Widget Function(Key? place) bubble;
+  @override
+  State<_Landing> createState() => _LandingState();
+}
+
+class _LandingState extends State<_Landing> {
+  final _place = GlobalKey();
+  @override
+  Widget build(BuildContext context) {
+    widget.arrival?.sent
+      ?..place = _place
+      ..bubble = widget.bubble(null);
+    return NewBubble(widget.arrival, child: widget.bubble(_place));
+  }
 }
 
 class _Bubble extends StatelessWidget {
@@ -698,8 +890,11 @@ class _Bubble extends StatelessWidget {
 }
 
 class _EntryView extends StatefulWidget {
-  _EntryView(this.entry) : super(key: ValueKey(entry.id));
+  const _EntryView(this.entry, this.arrival);
   final Entry entry;
+
+  /// Set when it just came into the talk.
+  final Arrival? arrival;
   @override
   State<_EntryView> createState() => _EntryViewState();
 }
@@ -779,6 +974,13 @@ class _EntryViewState extends State<_EntryView> {
       if (mounted) setState(() => _lifted = false);
     }
 
+    final arrival = widget.arrival;
+    final answers = arrival?.fresh == Fresh.answer;
+    if (!answers) {
+      arrival?.sent
+        ?..place = _place
+        ..bubble = bubble();
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -790,23 +992,27 @@ class _EntryViewState extends State<_EntryView> {
             // Close enough to read as one with its message.
             spacing: 1,
             children: [
-              Opacity(
-                opacity: _lifted ? 0 : 1,
-                child: bubble(
-                  place: _place,
-                  onTap: open,
-                  onHold: scope.data.canReact(entry) ? pick : open,
-                  beside: scope.data.canReact(entry)
-                      ? IconButton(
-                          tooltip: 'React',
-                          onPressed: pick,
-                          icon: Icon(
-                            Icons.add_reaction_outlined,
-                            size: 22,
-                            color: scope.palette.quiet,
-                          ),
-                        )
-                      : null,
+              NewBubble(
+                answers ? null : arrival,
+                mine: other == null,
+                child: Opacity(
+                  opacity: _lifted ? 0 : 1,
+                  child: bubble(
+                    place: _place,
+                    onTap: open,
+                    onHold: scope.data.canReact(entry) ? pick : open,
+                    beside: scope.data.canReact(entry)
+                        ? IconButton(
+                            tooltip: 'React',
+                            onPressed: pick,
+                            icon: Icon(
+                              Icons.add_reaction_outlined,
+                              size: 22,
+                              color: scope.palette.quiet,
+                            ),
+                          )
+                        : null,
+                  ),
                 ),
               ),
               if (book.reactionsTo(entry).isNotEmpty)
@@ -815,13 +1021,19 @@ class _EntryViewState extends State<_EntryView> {
           ),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
             const _Bubble(mine: false, text: _whichBudget),
-            _Bubble(mine: true, title: budget.name),
+            _Landing(
+              answers ? arrival : null,
+              (place) => _Bubble(place: place, mine: true, title: budget.name),
+            ),
           ],
           if (entry.kind == Kind.spend && budget != null)
-            _Bubble(
-              mine: false,
-              text: replyTo(book, budget, entry).text,
-              onTap: () => openSheet(context, BudgetSheet(budget)),
+            TypedReply(
+              arrival,
+              child: _Bubble(
+                mine: false,
+                text: replyTo(book, budget, entry).text,
+                onTap: () => openSheet(context, BudgetSheet(budget)),
+              ),
             ),
         ],
       ),

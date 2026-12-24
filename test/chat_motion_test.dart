@@ -1,0 +1,209 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:budget_tracker/data/chat.dart';
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/backup_files.dart';
+import 'package:budget_tracker/ui/chat_motion.dart';
+import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Set FILM to a folder to save the moves as pictures, 25 a second.
+final film = Platform.environment['FILM'];
+
+void main() {
+  late Controller data;
+  final key = GlobalKey();
+  final typing = find.byKey(const ValueKey('typing'));
+  final flight = find.byType(Flight);
+
+  setUpAll(() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    phoneEmojis = false;
+    Future<ByteData> read(String path) async =>
+        ByteData.sublistView(await File(path).readAsBytes());
+    final onest = FontLoader('Onest');
+    for (final w in [400, 500, 600, 700, 800]) {
+      onest.addFont(read('assets/fonts/Onest-$w.ttf'));
+    }
+    await onest.load();
+    await (FontLoader('Emoji')..addFont(read('assets/fonts/Emoji.ttf'))).load();
+    final icons = File(
+      '${Platform.environment['FLUTTER_ROOT']}'
+      '/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(read(icons.path))).load();
+    }
+  });
+
+  Future<void> open(WidgetTester tester, {bool still = false}) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures(disableAnimations: still);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.runAsync(() async {
+      data = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => DateTime(2026, 12, 23, 14),
+      );
+      await data.load();
+      data
+        ..setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
+        ..saveBudgets(const {'groceries': 90000, 'eating': 50000, 'fun': 35000})
+        ..say('Groceries 64')
+        ..say('Breakfast 9')
+        ..say('Coffee 12');
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(data: data, files: BackupFiles()),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  var frame = 0;
+  Future<void> run(WidgetTester tester, int milliseconds) async {
+    for (var t = 0; t < milliseconds; t += 40) {
+      await tester.pump(const Duration(milliseconds: 40));
+      if (film == null) continue;
+      await tester.runAsync(() async {
+        final box =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final png = await (await box.toImage()).toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        final name = '${frame++}'.padLeft(4, '0');
+        File('$film/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    }
+  }
+
+  Future<void> send(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await run(tester, 400);
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pump();
+  }
+
+  testWidgets('a sent message flies to its place, then the reply is typed', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(flight, findsNothing);
+    expect(typing, findsNothing, reason: 'old messages stay as they are');
+
+    final older = find.text('Coffee');
+    final before = tester.getTopLeft(older).dy;
+    await send(tester, 'Lunch 18');
+    expect(flight, findsOneWidget);
+    expect(find.textContaining('RM 461'), findsNothing);
+    expect(
+      tester.getTopLeft(older).dy,
+      moreOrLessEquals(before, epsilon: 1),
+      reason: 'the older ones do not jump',
+    );
+    await run(tester, 560);
+    expect(typing, findsNothing);
+    await run(tester, 200);
+    expect(flight, findsNothing);
+    expect(typing, findsOneWidget);
+    await run(tester, 200);
+    expect(tester.getTopLeft(older).dy, lessThan(before - 50));
+    await run(tester, 1400);
+    expect(typing, findsNothing);
+    expect(find.textContaining('RM 461'), findsOneWidget);
+
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chat'));
+    await tester.pump();
+    expect(typing, findsNothing, reason: 'it only happens once');
+    expect(find.textContaining('RM 461'), findsOneWidget);
+  });
+
+  testWidgets('a question and its answer move the same way', (tester) async {
+    await open(tester);
+    await send(tester, 'Xylophone 40');
+    expect(flight, findsOneWidget);
+    expect(find.textContaining('Which category'), findsNothing);
+    await run(tester, 1600);
+    expect(find.textContaining('Which category'), findsOneWidget);
+
+    final message = find.text('Xylophone');
+    final before = tester.getTopLeft(message).dy;
+    await tester.tap(find.text('Fun').last);
+    await tester.pump();
+    expect(flight, findsNothing);
+    expect(
+      tester.getTopLeft(message).dy,
+      moreOrLessEquals(before, epsilon: 1),
+      reason: 'the message stays where it was',
+    );
+    await run(tester, 1600);
+    expect(find.textContaining('RM 310'), findsOneWidget);
+
+    // A price that was missing joins the message above it.
+    await send(tester, 'Lunch');
+    await run(tester, 1600);
+    expect(find.textContaining('How much was it'), findsOneWidget);
+    await send(tester, '25');
+    expect(flight, findsOneWidget);
+    await run(tester, 2000);
+    expect(flight, findsNothing);
+    expect(find.textContaining('RM 454'), findsOneWidget);
+  });
+
+  testWidgets('two at once, several in one, another day, and cancel', (
+    tester,
+  ) async {
+    await open(tester);
+    await send(tester, 'Lunch 18');
+    await tester.enterText(find.byType(TextField), 'Tea 5');
+    await run(tester, 40);
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await run(tester, 2000);
+    expect(find.textContaining('RM 456'), findsOneWidget);
+
+    await send(tester, 'Dinner 20, groceries 30');
+    await run(tester, 2800);
+    expect(find.textContaining('RM 436'), findsOneWidget);
+    expect(find.textContaining('RM 806'), findsOneWidget);
+
+    await send(tester, 'Supper 10 yesterday');
+    await run(tester, 2000);
+    expect(find.text('Added to another day'), findsOneWidget);
+
+    await send(tester, 'Xylophone 40');
+    await run(tester, 1600);
+    await send(tester, 'cancel');
+    expect(flight, findsNothing);
+    await run(tester, 800);
+    expect(find.text('Xylophone'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  testWidgets('nothing moves for someone who asked for less motion', (
+    tester,
+  ) async {
+    await open(tester, still: true);
+    await tester.enterText(find.byType(TextField), 'Lunch 18');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pump();
+    expect(flight, findsNothing);
+    expect(typing, findsNothing);
+    expect(find.textContaining('RM 461'), findsOneWidget);
+  });
+}
