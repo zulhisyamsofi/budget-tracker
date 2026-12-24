@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="What Budget Tracker keeps, what goes online, and what it does not promise.">
+  <meta name="theme-color" content="#F4F5F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1730" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>Budget Tracker: privacy and legal notes</title>
+  <!-- The words are the same as in lib/data/legal.dart. A test compares them. -->
+  <style>
+    @font-face { font-family: Onest; font-weight: 400; src: url(assets/assets/fonts/Onest-400.ttf); }
+    @font-face { font-family: Onest; font-weight: 700; src: url(assets/assets/fonts/Onest-700.ttf); }
+    :root { color-scheme: light dark; --back: #F4F5F0; --card: #FFFFFF; --ink: #12204A; --quiet: #55607F; }
+    @media (prefers-color-scheme: dark) { :root { --back: #0E1730; --card: #1A2547; --ink: #F3F6FF; --quiet: #B3BDD9; } }
+    body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.5 Onest, system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 18px 48px; }
+    h1 { margin: 0 4px 24px; font-size: 36px; line-height: 1.1; letter-spacing: -0.045em; }
+    section { margin-bottom: 16px; padding: 24px; border-radius: 28px; background: var(--card); }
+    h2 { margin: 0 0 16px; font-size: 26px; line-height: 1.1; letter-spacing: -0.04em; }
+    h3 { margin: 16px 0 2px; font-size: 18px; line-height: 1.3; }
+    p { margin: 0; color: var(--quiet); overflow-wrap: anywhere; }
+    a { color: inherit; font-weight: 700; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Privacy and legal notes</h1>
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <h3>In short</h3>
+    <p>Your records stay on your device unless you turn on family sharing or automatic backup. There are no accounts, ads or trackers, and nothing is sold.</p>
+    <h3>On your device</h3>
+    <p>Your wallets, spending, debts, savings and settings are kept here. The app does not add a lock of its own, so use the lock on your phone. A backup file that you save is not locked either.</p>
+    <h3>If you share or back up online</h3>
+    <p>Records are locked (encrypted) on your device before they are sent, and the developer does not have the key. They are kept with Google Firebase in Singapore. What is not locked: random IDs, who is an owner, which ID added a record, and the number, size and time of records.</p>
+    <h3>What your family sees</h3>
+    <p>Your name in the family, and the spends, budgets, bills, savings and reactions on the family side. Never your wallets or your personal records.</p>
+    <h3>Who else is contacted</h3>
+    <p>Sharing and backup use a hidden ID from Google, which handles it in the United States and keeps IP addresses for a few weeks. The Android app asks GitHub for new versions. The web app comes from GitHub, and gets some fonts from Google. Like any website, they can see your IP address and type of device. Your records are not sent to GitHub, and only locked ones go to Google.</p>
+    <h3>Deleting</h3>
+    <p>Erasing or removing the app clears this device only. To delete the online backup, turn off automatic backup first. If you leave a family, your family spends stay with the others. A spend you delete there stays online as a locked copy. When the last person leaves in the app, all the family’s records are deleted. A few random IDs can remain.</p>
+    <h3>Keep your codes</h3>
+    <p>The developer cannot open your records, find them for you or replace a lost code.</p>
+    <h3>Questions</h3>
+    <p>Ask at github.com/zulhisyamsofi/budget-tracker/issues. Everyone can read that page, so never post your codes, records or backup file.</p>
+  </section>
+  <section id="disclaimer">
+    <h2>Disclaimer</h2>
+    <h3>Free, and as it is</h3>
+    <p>Budget Tracker is a free personal project. It comes as it is, with no guarantee that it is free of mistakes, always works or suits your needs.</p>
+    <h3>Check what matters</h3>
+    <p>Amounts can be wrong and records can be lost. Compare important amounts with your bank, and keep a backup. A bill reminder is only a help, so keep track of due dates yourself.</p>
+    <h3>Not financial advice</h3>
+    <p>The app only adds up what you write. It is not connected to your bank and cannot move money.</p>
+    <h3>Responsibility</h3>
+    <p>As far as the law allows, the developer is not responsible for any loss that comes from using the app or not being able to use it, such as wrong amounts, lost records or missed bills. This does not take away rights that the law says you always have.</p>
+  </section>
+  <section id="copyright">
+    <h2>Copyright</h2>
+    <h3>© 2026 zulhisyamsofi. All rights reserved.</h3>
+    <p>You may use the app for free for your own budget.</p>
+    <h3>The code</h3>
+    <p>The code can be read on GitHub, but it is not open source. Please do not copy, change, share or sell it, or use it in another app, without written permission.</p>
+    <h3>Made by others</h3>
+    <p>Fonts, emojis and other parts made by other people keep their own licences. See Open-source licences.</p>
+  </section>
+  <p><a href="./">Open Budget Tracker</a></p>
+</main>
+</body>
+</html>

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import 'about.dart';
 import 'auto_backup.dart';
 import 'budget_sheets.dart';
 import 'home.dart';
@@ -102,6 +103,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           sub: 'With your backup code or a file',
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const RestoreSheet()),
+        ),
+        const _Heading('About'),
+        RowCard(
+          'About this app',
+          sub: 'Privacy, disclaimer and copyright',
+          icon: Icons.chevron_right_rounded,
+          onTap: () => openSheet(context, const AboutSheet()),
         ),
         const SizedBox(height: 16),
         Center(

@@ -7,6 +7,7 @@ import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/vault.dart';
+import 'package:budget_tracker/data/legal.dart';
 import 'package:budget_tracker/data/nudges.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/version.dart';
@@ -18,6 +19,7 @@ import 'package:budget_tracker/ui/palette.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -1185,5 +1187,59 @@ void main() {
     await tap(tester, find.byTooltip('Not now'));
     expect(find.text('New version available'), findsNothing);
     await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('shows the legal notes before starting', (tester) async {
+    await open(tester, started: false);
+    await shot(tester, '94-start');
+    await tap(tester, 'Privacy and disclaimer');
+    expect(find.text('Budget Tracker $appVersion'), findsOneWidget);
+    await tap(tester, 'Disclaimer');
+    expect(find.text(disclaimer.first.text), findsOneWidget);
+  });
+
+  testWidgets('shows the legal notes in Settings', (tester) async {
+    await open(tester);
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'About this app');
+    await shot(tester, '95-about');
+    for (final (row, notes) in [
+      ('Disclaimer', disclaimer),
+      ('Privacy', privacy),
+      ('Copyright', rights),
+    ]) {
+      await tap(tester, row);
+      await shot(tester, '96-$row');
+      for (final note in notes) {
+        expect(find.text(note.title), findsOneWidget);
+        expect(find.text(note.text), findsOneWidget);
+      }
+      await tap(tester, find.byTooltip('Close').last);
+    }
+    await tap(tester, 'Open-source licences');
+    await shot(tester, '97-licences');
+    expect(find.text('Powered by Flutter'), findsOneWidget);
+  });
+
+  test('the public page has the same words as the app', () {
+    final page = File('web/privacy.html').readAsStringSync();
+    final shown = [
+      for (final m in RegExp('<(?:h3|p)>([^<]+)</').allMatches(page)) m[1],
+    ];
+    expect(shown, [
+      for (final note in [...privacy, ...disclaimer, ...rights]) ...[
+        note.title,
+        note.text,
+      ],
+    ]);
+  });
+
+  test('fonts and emojis are in the list of licences', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    addLicences();
+    final names = {
+      await for (final l in LicenseRegistry.licenses) ...l.packages,
+    };
+    expect(names, containsAll(['Onest', 'Noto Emoji', 'Emojibase']));
   });
 }

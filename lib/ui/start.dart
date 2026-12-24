@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/money.dart';
+import 'about.dart';
 import 'auto_backup.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -126,9 +127,19 @@ class _StartScreenState extends State<StartScreen> {
           ),
           const SizedBox(height: 8),
           Center(
-            child: LinkButton(
-              'Restore a backup',
-              onTap: () => openSheet(context, const RestoreSheet()),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 24,
+              children: [
+                LinkButton(
+                  'Restore a backup',
+                  onTap: () => openSheet(context, const RestoreSheet()),
+                ),
+                LinkButton(
+                  'Privacy and disclaimer',
+                  onTap: () => openSheet(context, const AboutSheet()),
+                ),
+              ],
             ),
           ),
         ],

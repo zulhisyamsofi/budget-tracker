@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data/controller.dart';
+import 'data/legal.dart';
 import 'data/open_native.dart'
     if (dart.library.js_interop) 'data/open_web.dart';
 import 'data/store.dart';
@@ -8,6 +9,7 @@ import 'ui/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  addLicences();
   runApp(const Opening());
 }
 

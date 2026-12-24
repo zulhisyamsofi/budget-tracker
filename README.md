@@ -134,3 +134,9 @@ that kind of tag. This request says nothing about the person or their records.
 
 **Web.** `.github/workflows/web.yml` tests each push to `main`. While the repository is public, it
 also publishes to GitHub Pages (Settings, Pages, Source: GitHub Actions).
+
+## Legal notes
+
+[Privacy, disclaimer and copyright](https://zulhisyamsofi.github.io/budget-tracker/privacy.html). The app
+is free and comes as it is, with no guarantees. The code can be read here but is not open source: see
+[LICENSE](LICENSE). The words are in `lib/data/legal.dart` and `web/privacy.html`; change both together.
