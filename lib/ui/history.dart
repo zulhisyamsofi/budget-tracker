@@ -155,32 +155,35 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-            child: Stack(
-              alignment: Alignment.centerRight,
-              children: [
-                Field(
-                  'Search every month',
-                  _search,
-                  hint: 'Search every month',
-                  search: true,
-                ),
-                if (searching)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: IconButton(
-                      tooltip: 'Clear',
-                      onPressed: _search.clear,
-                      icon: Icon(Icons.close_rounded, color: p.ink),
-                    ),
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(right: 20),
-                    child: IgnorePointer(
-                      child: Icon(Icons.search_rounded, color: p.quiet),
+            // Next to the field and not over it: on an iPhone the field is the
+            // browser's, which would take the taps.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Field(
+                      'Search every month',
+                      _search,
+                      hint: 'Search every month',
+                      search: true,
                     ),
                   ),
-              ],
+                  SizedBox(
+                    width: 60,
+                    child: searching
+                        ? IconButton(
+                            tooltip: 'Clear',
+                            onPressed: _search.clear,
+                            icon: Icon(Icons.close_rounded, color: p.ink),
+                          )
+                        : Icon(Icons.search_rounded, color: p.quiet),
+                  ),
+                ],
+              ),
             ),
           ),
           if (budgets.length > 1 && box.maxHeight >= 300)
