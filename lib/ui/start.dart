@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
+import '../data/models.dart';
 import '../data/money.dart';
 import 'about.dart';
 import 'auto_backup.dart';
@@ -15,7 +17,7 @@ class StartScreen extends StatefulWidget {
 class _StartScreenState extends State<StartScreen> {
   var _wallets = false;
   var _family = false;
-  final _bank = TextEditingController(text: 'Bank');
+  final _bank = TextEditingController(text: tr('Bank'));
   final _inBank = TextEditingController();
   final _inCash = TextEditingController();
 
@@ -48,7 +50,7 @@ class _StartScreenState extends State<StartScreen> {
       final ok = bank != null && cash != null && _bank.text.trim().isNotEmpty;
       return Screen(
         bottom: BigButton(
-          'Start',
+          tr('Start'),
           colour: p.mine,
           ink: p.onMine,
           onTap: !ok
@@ -56,46 +58,61 @@ class _StartScreenState extends State<StartScreen> {
               : () {
                   scope.data.setUp([
                     (name: _bank.text.trim(), sen: bank),
-                    (name: 'Cash', sen: cash),
+                    (name: cashName, sen: cash),
                   ]);
                   if (_family) scope.data.set('space', 'family');
                 },
         ),
         children: [
-          Text('What do you have now?', style: big(36)),
+          Text(tr('What do you have now?'), style: big(36)),
           const SizedBox(height: 10),
           Quiet(
             _family
-                ? 'First your own wallets. Your family never sees them. A '
-                      'rough amount is fine.'
-                : 'A rough amount is fine. You can change it or add more '
-                      'wallets later.',
+                ? tr(
+                    'First your own wallets. Your family never sees them. A rough amount is fine.',
+                  )
+                : tr(
+                    'A rough amount is fine. You can change it or add more wallets later.',
+                  ),
             size: 17,
           ),
           const SizedBox(height: 24),
-          Field('Name of your bank', _bank),
+          Field(tr('Name of your bank'), _bank),
           const SizedBox(height: 14),
-          Field('In the bank (RM)', _inBank, hint: '0', money: true),
+          Field(tr('In the bank (RM)'), _inBank, hint: '0', money: true),
           const SizedBox(height: 14),
-          Field('In cash (RM)', _inCash, hint: '0', money: true),
+          Field(tr('In cash (RM)'), _inCash, hint: '0', money: true),
         ],
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 36, 18, 18),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Each in its own words, for someone who can't read the rest.
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 24,
+            children: [
+              for (final l in Language.values)
+                if (l != language)
+                  LinkButton(
+                    l.title,
+                    onTap: () => scope.data.set('language', l.name),
+                  ),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
-            child: Text('Hello. Who is this budget for?', style: big(38)),
+            child: Text(tr('Hello. Who is this budget for?'), style: big(38)),
           ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(right: 44),
               child: _card(
-                'Just me',
-                'Write what you spend, and your budgets answer.',
+                tr('Just me'),
+                tr('Write what you spend, and your budgets answer.'),
                 p.theirs,
                 p.onTheirs,
                 left: true,
@@ -110,11 +127,12 @@ class _StartScreenState extends State<StartScreen> {
               child: Opacity(
                 opacity: open ? 1 : 0.55,
                 child: _card(
-                  'Me and my family',
+                  tr('Me and my family'),
                   open
-                      ? 'Share a budget. Your own wallets stay private.'
-                      : 'Coming in a later update. You will be able to switch '
-                            'and keep your records.',
+                      ? tr('Share a budget. Your own wallets stay private.')
+                      : tr(
+                          'Coming in a later update. You will be able to switch and keep your records.',
+                        ),
                   p.mine,
                   p.onMine,
                   left: false,
@@ -132,11 +150,11 @@ class _StartScreenState extends State<StartScreen> {
               spacing: 24,
               children: [
                 LinkButton(
-                  'Restore a backup',
+                  tr('Restore a backup'),
                   onTap: () => openSheet(context, const RestoreSheet()),
                 ),
                 LinkButton(
-                  'Privacy and disclaimer',
+                  tr('Privacy and disclaimer'),
                   onTap: () => openSheet(context, const AboutSheet()),
                 ),
               ],

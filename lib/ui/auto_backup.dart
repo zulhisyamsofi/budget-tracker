@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/cloud_backup.dart';
 import '../data/controller.dart';
 import '../data/family/service.dart';
@@ -16,27 +17,33 @@ String _moment(DateTime at, DateTime now) {
   final day = dayName(dayKey(at), now);
   final hour = (at.hour + 11) % 12 + 1;
   final minute = '${at.minute}'.padLeft(2, '0');
-  final named = day == 'Today' || day == 'Yesterday' ? day.toLowerCase() : day;
-  return '$named, $hour:$minute ${at.hour < 12 ? 'AM' : 'PM'}';
+  final named = day == tr('Today') || day == tr('Yesterday')
+      ? day.toLowerCase()
+      : day;
+  return '$named, $hour:$minute ${tr(at.hour < 12 ? 'AM' : 'PM')}';
 }
 
 String _lastCopy(Controller data) => switch (data.backup.last) {
-  null => 'No copy yet',
-  final at => 'Last copy: ${_moment(at, data.now)}',
+  null => tr('No copy yet'),
+  final at => tr('Last copy: {moment}', {'moment': _moment(at, data.now)}),
 };
 
 /// How the automatic backup is doing, in a few words.
 String backupStatus(Controller data) {
   final backup = data.backup;
-  if (!backup.on) return 'Off. Your own records are only on this phone';
-  if (!backup.codeKept) return 'One more step: keep your code';
+  if (!backup.on) return tr('Off. Your own records are only on this phone');
+  if (!backup.codeKept) return tr('One more step: keep your code');
   if (!backup.behind || backup.trouble == null) {
-    return 'On. ${_lastCopy(data)}';
+    return tr('On. {lastCopy}', {'lastCopy': _lastCopy(data)});
   }
   return switch (backup.trouble!) {
-    Trouble.offline => 'Waiting for the internet. ${_lastCopy(data)}',
-    Trouble.busy => 'Paused until tomorrow. ${_lastCopy(data)}',
-    _ => 'Not working right now. ${_lastCopy(data)}',
+    Trouble.offline => tr('Waiting for the internet. {lastCopy}', {
+      'lastCopy': _lastCopy(data),
+    }),
+    Trouble.busy => tr('Paused until tomorrow. {lastCopy}', {
+      'lastCopy': _lastCopy(data),
+    }),
+    _ => tr('Not working right now. {lastCopy}', {'lastCopy': _lastCopy(data)}),
   };
 }
 
@@ -85,12 +92,13 @@ class BackupNudge extends StatelessWidget {
       runSpacing: 6,
       children: [
         answer(
-          on ? 'Show my code' : 'Yes, keep them safe',
+          on ? tr('Show my code') : tr('Yes, keep them safe'),
           p.mine,
           p.onMine,
           () => openBackup(context),
         ),
-        if (!on) answer('Not now', p.card, p.ink, scope.data.dontAskForBackup),
+        if (!on)
+          answer(tr('Not now'), p.card, p.ink, scope.data.dontAskForBackup),
       ],
     );
   }
@@ -145,25 +153,25 @@ class TurnOnSheet extends StatelessWidget {
     if (data.backup.on) return const BackupCodeSheet(first: true);
     final saved = data.settings['backup'];
     return SheetFrame(
-      title: 'Automatic backup',
+      title: tr('Automatic backup'),
       children: [
-        const _Point(
+        _Point(
           Icons.autorenew_rounded,
-          'It runs by itself',
-          'After you add something, while the app is open and online.',
+          tr('It runs by itself'),
+          tr('After you add something, while the app is open and online.'),
         ),
-        const _Point(
+        _Point(
           Icons.lock_outline_rounded,
-          'Only you can read it',
-          'Your phone locks the copy before it is sent.',
+          tr('Only you can read it'),
+          tr('Your phone locks the copy before it is sent.'),
         ),
-        const _Point(
+        _Point(
           Icons.key_rounded,
-          'One code brings it back',
-          'You get the code next. Without it, nobody can open the copy.',
+          tr('One code brings it back'),
+          tr('You get the code next. Without it, nobody can open the copy.'),
         ),
         const SizedBox(height: 4),
-        WebButton('Turn on', action: data.backup.turnOn),
+        WebButton(tr('Turn on'), action: data.backup.turnOn),
         Center(
           child: Wrap(
             spacing: 24,
@@ -171,14 +179,14 @@ class TurnOnSheet extends StatelessWidget {
             children: [
               if (data.asksForBackup)
                 LinkButton(
-                  'Not now',
+                  tr('Not now'),
                   onTap: () {
                     data.dontAskForBackup();
                     Navigator.pop(context);
                   },
                 ),
               LinkButton(
-                'Save a file instead',
+                tr('Save a file instead'),
                 onTap: () => _saveFile(context),
               ),
             ],
@@ -186,7 +194,7 @@ class TurnOnSheet extends StatelessWidget {
         ),
         if (saved != null)
           Quiet(
-            'Last file saved: ${dayName(saved, data.now)}',
+            tr('Last file saved: {day}', {'day': dayName(saved, data.now)}),
             align: TextAlign.center,
           ),
       ],
@@ -214,17 +222,19 @@ class _BackupCodeSheetState extends State<BackupCodeSheet> {
     return FutureBuilder(
       future: _code,
       builder: (context, code) => SheetFrame(
-        title: widget.first ? 'Keep this code safe' : 'Your backup code',
+        title: widget.first
+            ? tr('Keep this code safe')
+            : tr('Your backup code'),
         children: [
-          const Quiet(
-            'You need it to get your records back on a new phone. Keep it '
-            'outside this phone too, such as in a password manager. Anyone '
-            'who has it can read your records.',
+          Quiet(
+            tr(
+              'You need it to get your records back on a new phone. Keep it outside this phone too, such as in a password manager. Anyone who has it can read your records.',
+            ),
             size: 17,
           ),
           CodeCard(code.data ?? '····-····-····-····-····-····-····'),
           BigButton(
-            'Copy the code',
+            tr('Copy the code'),
             colour: p.mine,
             ink: p.onMine,
             onTap: code.data == null
@@ -233,15 +243,17 @@ class _BackupCodeSheetState extends State<BackupCodeSheet> {
                     // First, because Safari only allows it right after a tap.
                     await copyCode(
                       context,
-                      'Budget Tracker backup code: ${code.data!}',
-                      'Copied. Save it now.',
+                      tr('Budget Tracker backup code: {code}', {
+                        'code': code.data!,
+                      }),
+                      tr('Copied. Save it now.'),
                     );
                     await scope.data.backup.keptCode();
                   },
           ),
           if (widget.first)
             BigButton(
-              'I have written it down',
+              tr('I have written it down'),
               colour: p.card,
               ink: p.ink,
               onTap: code.data == null
@@ -249,7 +261,7 @@ class _BackupCodeSheetState extends State<BackupCodeSheet> {
                   : () {
                       Navigator.pop(context);
                       scope.data.backup.keptCode();
-                      scope.notice.show('Your records are safe now');
+                      scope.notice.show(tr('Your records are safe now'));
                     },
             ),
         ],
@@ -266,41 +278,43 @@ class BackupOnSheet extends StatelessWidget {
     final data = Scope.of(context).data;
     final fine = !data.backup.behind || data.backup.trouble == null;
     return SheetFrame(
-      title: fine ? 'Your records are safe' : 'Automatic backup',
+      title: fine ? tr('Your records are safe') : tr('Automatic backup'),
       children: [
         Quiet(
-          '${fine ? _lastCopy(data) : backupStatus(data)}. There is one for '
-          'each of the last seven days you used the app.',
+          tr(
+            '{backupStatus}. There is one for each of the last seven days you used the app.',
+            {'backupStatus': fine ? _lastCopy(data) : backupStatus(data)},
+          ),
           size: 17,
         ),
         RowCard(
-          'Show my backup code',
+          tr('Show my backup code'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const BackupCodeSheet()),
         ),
         RowCard(
-          'Save a file as well',
-          sub: 'The file is not locked',
+          tr('Save a file as well'),
+          sub: tr('The file is not locked'),
           icon: Icons.file_download_outlined,
           onTap: () => _saveFile(context),
         ),
         Center(
           child: LinkButton(
-            'Turn off and delete the online copy',
+            tr('Turn off and delete the online copy'),
             onTap: () {
               final host = Navigator.of(context).context;
               Navigator.pop(context);
               confirm(
                 host,
-                title: 'Turn off the backup?',
-                text:
-                    'Every online copy will be deleted, and your backup code '
-                    'will stop working. The records on this phone stay.',
-                button: 'Turn off and delete',
+                title: tr('Turn off the backup?'),
+                text: tr(
+                  'Every online copy will be deleted, and your backup code will stop working. The records on this phone stay.',
+                ),
+                button: tr('Turn off and delete'),
                 onYes: () async {
                   await data.backup.turnOff();
                   data.dontAskForBackup();
-                  return 'Automatic backup is off';
+                  return tr('Automatic backup is off');
                 },
               );
             },
@@ -339,7 +353,7 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
     }
     if (_backup case final backup?) {
       return SheetFrame(
-        title: 'Choose a day',
+        title: tr('Choose a day'),
         children: [
           for (final info in backup.copies)
             WebButton(
@@ -352,11 +366,11 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
       );
     }
     return SheetFrame(
-      title: 'Restore a backup',
+      title: tr('Restore a backup'),
       children: [
-        CodeField('Backup code', _code, type: CodeType.backup),
+        CodeField(tr('Backup code'), _code, type: CodeType.backup),
         WebButton(
-          'Find my records',
+          tr('Find my records'),
           typed: _code.text,
           action: _code.text.trim().isEmpty
               ? null
@@ -376,7 +390,7 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
         ),
         Center(
           child: LinkButton(
-            'Use a backup file instead',
+            tr('Use a backup file instead'),
             onTap: () {
               final host = Navigator.of(context).context;
               Navigator.pop(context);
@@ -388,8 +402,6 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
     );
   }
 }
-
-String _count(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
 
 class _Found extends StatelessWidget {
   const _Found(this.backup, this.copy, {required this.onOlder});
@@ -404,12 +416,16 @@ class _Found extends StatelessWidget {
     final inside = data.family.inside;
     final entries = copy.items.whereType<Entry>();
     final jars = copy.items.whereType<Jar>().where((j) => !j.done).length;
+    final wallets = copy.items.whereType<Wallet>().length;
     final things = [
-      _count(copy.items.whereType<Wallet>().length, 'wallet'),
-      if (jars > 0) _count(jars, 'savings jar'),
+      wallets == 1 ? tr('1 wallet') : tr('{count} wallets', {'count': wallets}),
+      if (jars > 0)
+        jars == 1
+            ? tr('1 savings jar')
+            : tr('{count} savings jars', {'count': jars}),
     ];
     return SheetFrame(
-      title: 'Found them 🎉',
+      title: tr('Found them 🎉'),
       children: [
         Container(
           padding: const EdgeInsets.all(22),
@@ -422,11 +438,13 @@ class _Found extends StatelessWidget {
             spacing: 4,
             children: [
               Text(
-                _count(entries.length, 'record'),
+                entries.length == 1
+                    ? tr('1 record')
+                    : tr('{count} records', {'count': entries.length}),
                 style: big(36).copyWith(color: p.onTheirs),
               ),
               Text(
-                things.join(' and '),
+                things.join(' ${tr('and')} '),
                 style: TextStyle(fontSize: 17, color: p.onTheirs),
               ),
             ],
@@ -434,20 +452,24 @@ class _Found extends StatelessWidget {
         ),
         Quiet(
           [
-            'This copy is from ${_moment(copy.info.at, data.now)}.',
+            tr('This copy is from {moment}.', {
+              'moment': _moment(copy.info.at, data.now),
+            }),
             if (!inside && copy.family != null)
-              'Your family budget comes back too.',
+              tr('Your family budget comes back too.'),
             if (!inside &&
                 copy.family == null &&
                 entries.any((e) => e.kind.ofFamily))
-              'To come back to your family, ask an owner to invite you back.',
+              tr(
+                'To come back to your family, ask an owner to invite you back.',
+              ),
             if (data.ready)
-              'Everything of your own on this phone now will be replaced.',
+              tr('Everything of your own on this phone now will be replaced.'),
           ].join(' '),
           size: 17,
         ),
         WebButton(
-          'Bring everything back',
+          tr('Bring everything back'),
           action: () async {
             final notice = scope.notice;
             final navigator = Navigator.of(context);
@@ -455,14 +477,15 @@ class _Found extends StatelessWidget {
             navigator.pop();
             notice.show(
               known
-                  ? 'Welcome back. Your records are here'
-                  : 'Your records are here. Ask an owner to invite you back '
-                        'to your family.',
+                  ? tr('Welcome back. Your records are here')
+                  : tr(
+                      'Your records are here. Ask an owner to invite you back to your family.',
+                    ),
             );
           },
         ),
         if (backup.copies.length > 1)
-          Center(child: LinkButton('Choose another day', onTap: onOlder)),
+          Center(child: LinkButton(tr('Choose another day'), onTap: onOlder)),
       ],
     );
   }

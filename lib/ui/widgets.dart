@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
@@ -23,11 +24,11 @@ const months = [
 
 String dayName(String day, DateTime today) {
   final date = parseDay(day);
-  if (day == dayKey(today)) return 'Today';
+  if (day == dayKey(today)) return tr('Today');
   if (day == dayKey(DateTime(today.year, today.month, today.day - 1))) {
-    return 'Yesterday';
+    return tr('Yesterday');
   }
-  return '${date.day} ${months[date.month - 1]}'
+  return '${date.day} ${tr(months[date.month - 1])}'
       '${date.year == today.year ? '' : ' ${date.year}'}';
 }
 
@@ -499,7 +500,7 @@ class SheetFrame extends StatelessWidget {
                     child: Words(title, style: big(28).copyWith(color: p.ink)),
                   ),
                   IconButton(
-                    tooltip: 'Close',
+                    tooltip: tr('Close'),
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close_rounded, color: p.ink),
                   ),

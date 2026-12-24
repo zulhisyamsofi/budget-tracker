@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -11,6 +12,8 @@ import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
 import 'widgets.dart';
+
+const modes = {'light': 'Light', 'dark': 'Dark', 'auto': 'Auto'};
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.onDone});
@@ -38,25 +41,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = data.settings;
     return Screen(
       children: [
-        Text('Settings', style: big(34)),
+        Text(tr('Settings'), style: big(34)),
         const SizedBox(height: 16),
         RowCard(
-          'Appearance',
+          tr('Appearance'),
           sub: [
-            (looks[s['colour']] ?? looks[defaultLook]!).name,
-            s['mode'] ?? 'auto',
-            s['layout'] == 'grid' ? 'Grid' : 'Chat',
+            tr((looks[s['colour']] ?? looks[defaultLook]!).name),
+            tr(modes[s['mode']] ?? tr('Auto')).toLowerCase(),
+            s['layout'] == 'grid' ? tr('Grid') : tr('Chat'),
           ].join(', '),
           icon: Icons.chevron_right_rounded,
           onTap: () => setState(() => _appearance = true),
         ),
+        const SizedBox(height: 8),
+        RowCard(
+          tr('Language'),
+          sub: language.title,
+          icon: Icons.translate_rounded,
+          onTap: () => openSheet(context, const LanguageSheet()),
+        ),
         if (data.family.available && !data.familySpace) ...[
           const SizedBox(height: 8),
           RowCard(
-            data.family.inside ? 'Family budget' : 'Share with your family',
+            data.family.inside
+                ? tr('Family budget')
+                : tr('Share with your family'),
             sub: data.family.inside
-                ? 'Open the family side'
-                : 'One budget for all of you',
+                ? tr('Open the family side')
+                : tr('One budget for all of you'),
             icon: Icons.chevron_right_rounded,
             onTap: () {
               data.set('space', 'family');
@@ -64,13 +76,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ],
-        _Heading(data.shared ? 'Family budgets each month' : 'Monthly budgets'),
+        _Heading(
+          data.shared ? tr('Family budgets each month') : tr('Monthly budgets'),
+        ),
         for (final b in data.book.mostUsed(shortList, data.now))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: RowCard(
               b.name,
-              value: b.monthly == 0 ? 'Set' : amount(b.monthly),
+              value: b.monthly == 0 ? tr('Set') : amount(b.monthly),
               onTap: () => openSheet(context, BudgetSheet(b)),
             ),
           ),
@@ -83,49 +97,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 if (data.book.budgets.length > shortList) const SeeAll(),
                 LinkButton(
-                  'Add a category',
+                  tr('Add a category'),
                   onTap: () => openSheet(context, const NewBudgetSheet()),
                 ),
               ],
             ),
           ),
         ),
-        const _Heading('Backup'),
+        _Heading(tr('Backup')),
         RowCard(
-          'Automatic backup',
+          tr('Automatic backup'),
           sub: backupStatus(data),
           icon: Icons.chevron_right_rounded,
           onTap: () => openBackup(context),
         ),
         const SizedBox(height: 8),
         RowCard(
-          'Restore a backup',
-          sub: 'With your backup code or a file',
+          tr('Restore a backup'),
+          sub: tr('With your backup code or a file'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const RestoreSheet()),
         ),
-        const _Heading('About'),
+        _Heading(tr('About')),
         RowCard(
-          'About this app',
-          sub: 'Privacy, disclaimer and copyright',
+          tr('About this app'),
+          sub: tr('Privacy, disclaimer and copyright'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const AboutSheet()),
         ),
         const SizedBox(height: 16),
         Center(
           child: LinkButton(
-            'Erase everything',
+            tr('Erase everything'),
             onTap: () => confirm(
               context,
-              title: 'Erase everything?',
-              text:
-                  'All wallets, spending, debts and savings on this device '
-                  'will be gone. ${data.backup.on ? 'Your online copy stays, '
-                            'and your backup code can bring it back.' : 'This cannot be undone.'}'
-                  '${data.family.inside ? ' To come back to your family, you '
-                            'will need ${data.family.owner ? 'your recovery '
-                                      'code or another owner' : 'an owner'}.' : ''}',
-              button: 'Erase',
+              title: tr('Erase everything?'),
+              text: [
+                tr(
+                  'All wallets, spending, debts and savings on this device will be gone.',
+                ),
+                data.backup.on
+                    ? tr(
+                        'Your online copy stays, and your backup code can bring it back.',
+                      )
+                    : tr('This cannot be undone.'),
+                if (data.family.inside)
+                  data.family.owner
+                      ? tr(
+                          'To come back to your family, you will need your recovery code or another owner.',
+                        )
+                      : tr(
+                          'To come back to your family, you will need an owner.',
+                        ),
+              ].join(' '),
+              button: tr('Erase'),
               onYes: () async {
                 await data.eraseAll();
                 return null;
@@ -133,6 +158,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Picks the language. It belongs to this phone, also in a family.
+class LanguageSheet extends StatelessWidget {
+  const LanguageSheet({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context).data;
+    return SheetFrame(
+      title: tr('Language'),
+      children: [
+        for (final l in Language.values)
+          Semantics(
+            selected: l == language,
+            child: RowCard(
+              l.title,
+              icon: l == language ? Icons.check_rounded : null,
+              onTap: () {
+                data.set('language', l.name);
+                Navigator.pop(context);
+              },
+            ),
+          ),
+        if (data.family.inside)
+          Quiet(tr('Only for you. Your family can pick their own.')),
       ],
     );
   }
@@ -149,9 +202,9 @@ Future<void> saveBackup(BuildContext context) async {
     );
     if (!saved) return;
     data.set('backup', data.today);
-    scope.notice.show('Backup saved');
+    scope.notice.show(tr('Backup saved'));
   } catch (_) {
-    scope.notice.show('The backup could not be saved.');
+    scope.notice.show(tr('The backup could not be saved.'));
   }
 }
 
@@ -169,12 +222,12 @@ Future<void> restoreBackup(BuildContext context) async {
       await openSheet(
         context,
         SheetFrame(
-          title: 'Nothing was changed',
+          title: tr('Nothing was changed'),
           children: [
             Quiet(
               e is FormatException && e.source == null && e.message.length > 20
                   ? e.message
-                  : 'This file could not be read.',
+                  : tr('This file could not be read.'),
               size: 17,
             ),
           ],
@@ -186,25 +239,30 @@ Future<void> restoreBackup(BuildContext context) async {
   if (!context.mounted) return;
   Future<String?> replace() async {
     await data.replaceAll(items);
-    return 'Backup restored';
+    return tr('Backup restored');
   }
 
   if (!data.ready) {
     try {
       await replace();
     } catch (_) {
-      scope.notice.show('That did not work. Please try again.');
+      scope.notice.show(tr('That did not work. Please try again.'));
     }
     return;
   }
   final entries = items.whereType<Entry>().length;
   await confirm(
     context,
-    title: 'Restore this backup?',
-    text:
-        'It has $entries ${entries == 1 ? 'record' : 'records'}. Everything '
-        'on this device now will be replaced. This cannot be undone.',
-    button: 'Replace',
+    title: tr('Restore this backup?'),
+    text: entries == 1
+        ? tr(
+            'It has 1 record. Everything on this device now will be replaced. This cannot be undone.',
+          )
+        : tr(
+            'It has {count} records. Everything on this device now will be replaced. This cannot be undone.',
+            {'count': entries},
+          ),
+    button: tr('Replace'),
     onYes: replace,
   );
 }
@@ -234,12 +292,12 @@ Future<void> confirm(
                   final done = await onYes();
                   if (done != null) notice.show(done);
                 } catch (_) {
-                  notice.show('That did not work. Nothing was changed.');
+                  notice.show(tr('That did not work. Nothing was changed.'));
                 }
               },
             ),
             BigButton(
-              'Keep what I have',
+              tr('Keep what I have'),
               colour: p.card,
               ink: p.ink,
               onTap: () => Navigator.pop(sheet),
@@ -365,7 +423,7 @@ class Appearance extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  look.name,
+                  tr(look.name),
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.15,
@@ -381,7 +439,7 @@ class Appearance extends StatelessWidget {
 
     return Screen(
       bottom: BigButton(
-        'See my budget',
+        tr('See my budget'),
         colour: p.mine,
         ink: p.onMine,
         onTap: onDone,
@@ -390,38 +448,38 @@ class Appearance extends StatelessWidget {
         Row(
           children: [
             IconButton(
-              tooltip: 'Back to Settings',
+              tooltip: tr('Back to Settings'),
               onPressed: onBack,
               icon: Icon(Icons.chevron_left_rounded, color: p.ink, size: 32),
             ),
-            Expanded(child: Text('Appearance', style: big(32))),
+            Expanded(child: Text(tr('Appearance'), style: big(32))),
           ],
         ),
-        const _Heading('Layout'),
+        _Heading(tr('Layout')),
         Row(
           spacing: 8,
           children: [
-            layout('chat', 'Chat', !grid, [
+            layout('chat', tr('Chat'), !grid, [
               bar(p.theirs, 0.6, Alignment.centerLeft),
               bar(p.mine, 0.48, Alignment.centerRight),
               bar(p.mine, 0.66, Alignment.centerRight),
             ]),
-            layout('grid', 'Grid', grid, [
+            layout('grid', tr('Grid'), grid, [
               for (final id in ['groceries', 'eating', 'transport'])
                 bar(rowColours[id]!, 1, Alignment.center),
             ]),
           ],
         ),
-        const _Heading('Light or dark'),
+        _Heading(tr('Light or dark')),
         Choice(
-          const {'light': 'Light', 'dark': 'Dark', 'auto': 'Auto'},
+          {for (final MapEntry(:key, :value) in modes.entries) key: tr(value)},
           s['mode'] ?? 'auto',
           (mode) {
             if (mode == (s['mode'] ?? 'auto')) return;
             Spread.show(context, () => scope.data.set('mode', mode));
           },
         ),
-        const _Heading('Colour'),
+        _Heading(tr('Colour')),
         LayoutBuilder(
           builder: (context, box) => Wrap(
             spacing: 6,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/legal.dart';
 import '../data/version.dart';
 import 'scope.dart';
@@ -13,39 +14,39 @@ class AboutSheet extends StatelessWidget {
     void open(String title, List<Note> notes) =>
         openSheet(context, NotesSheet(title, notes));
     return SheetFrame(
-      title: 'About',
+      title: tr('About'),
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 4),
           child: Quiet('Budget Tracker $appVersion', size: 17),
         ),
         RowCard(
-          'Disclaimer',
-          sub: 'Free, with no guarantees',
+          tr('Disclaimer'),
+          sub: tr('Free, with no guarantees'),
           icon: Icons.chevron_right_rounded,
-          onTap: () => open('Disclaimer', disclaimer),
+          onTap: () => open(tr('Disclaimer'), disclaimer),
         ),
         RowCard(
-          'Privacy',
-          sub: 'What stays here and what goes online',
+          tr('Privacy'),
+          sub: tr('What stays here and what goes online'),
           icon: Icons.chevron_right_rounded,
-          onTap: () => open('Privacy', privacy),
+          onTap: () => open(tr('Privacy'), privacy),
         ),
         RowCard(
-          'Copyright',
-          sub: 'All rights reserved',
+          tr('Copyright'),
+          sub: tr('All rights reserved'),
           icon: Icons.chevron_right_rounded,
-          onTap: () => open('Copyright', rights),
+          onTap: () => open(tr('Copyright'), rights),
         ),
         RowCard(
-          'Open-source licences',
-          sub: 'Fonts, emojis and parts made by others',
+          tr('Open-source licences'),
+          sub: tr('Fonts, emojis and parts made by others'),
           icon: Icons.chevron_right_rounded,
           onTap: () => showLicensePage(
             context: context,
             applicationName: 'Budget Tracker',
             applicationVersion: appVersion,
-            applicationLegalese: copyright,
+            applicationLegalese: tr(copyright),
           ),
         ),
       ],
@@ -71,16 +72,20 @@ class NotesSheet extends StatelessWidget {
               spacing: 2,
               children: [
                 Text(
-                  note.title,
+                  tr(note.title),
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                     color: p.ink,
                   ),
                 ),
-                Quiet(note.text, size: 16),
+                Quiet(tr(note.text), size: 16),
               ],
             ),
+          ),
+        if (language != Language.en)
+          Quiet(
+            tr('This is a translation. If it differs, the English counts.'),
           ),
       ],
     );

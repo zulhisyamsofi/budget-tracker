@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import 'emoji_picker.dart';
@@ -87,7 +88,7 @@ Future<void> showReactions(
   await showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close reactions',
+    barrierLabel: tr('Close reactions'),
     barrierColor: Colors.transparent,
     transitionDuration: still ? Duration.zero : Durations.short4,
     pageBuilder: (popup, _, _) =>
@@ -226,13 +227,13 @@ class ReactionPicker extends StatelessWidget {
             ...quick,
           ])
             button(
-              reactionChoices[emoji] ?? emoji,
+              tr(reactionChoices[emoji] ?? emoji),
               EmojiText(emoji, size: 24),
               () => pick(emoji),
               emoji == mine,
             ),
           button(
-            'More emojis',
+            tr('More emojis'),
             Icon(Icons.add_rounded, size: 26, color: p.quiet),
             onMore ?? () => _openEmojis(context, entry),
           ),
@@ -439,7 +440,7 @@ class _LandedState extends State<_Landed> with SingleTickerProviderStateMixin {
             EmojiText(key: _face, r.emoji, size: 14),
             Flexible(
               child: Text(
-                _mine ? 'You' : family.nameOf(r.by),
+                _mine ? tr('You') : family.nameOf(r.by),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,

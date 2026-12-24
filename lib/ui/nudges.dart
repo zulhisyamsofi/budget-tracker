@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/nudges.dart';
@@ -68,13 +69,13 @@ class BudgetNudge extends StatelessWidget {
       runSpacing: 6,
       children: [
         answer(
-          'Set a budget',
+          tr('Set a budget'),
           p.mine,
           p.onMine,
           () => openSheet(context, BudgetSheet(budget)),
         ),
         answer(
-          'Not now',
+          tr('Not now'),
           p.card,
           p.ink,
           () => scope.data.dontAskForBudget(budget.id),
@@ -100,23 +101,23 @@ class WalletNudge extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 12, 8, 14),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Add what you have now',
+                    tr('Add what you have now'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   Text(
-                    'Then your wallets show the right amounts.',
+                    tr('Then your wallets show the right amounts.'),
                     style: TextStyle(fontSize: 15),
                   ),
                 ],
               ),
             ),
             IconButton(
-              tooltip: 'Don’t remind me',
+              tooltip: tr('Don’t remind me'),
               onPressed: scope.data.dontAskForWallets,
               icon: Icon(Icons.close_rounded, color: p.onTheirs),
             ),
@@ -163,13 +164,13 @@ class _FirstAmountsSheetState extends State<FirstAmountsSheet> {
         filled.isNotEmpty &&
         filled.every((w) => parseSen(_field(w).text) != null);
     return SheetFrame(
-      title: 'What do you have now?',
+      title: tr('What do you have now?'),
       children: [
-        const Quiet('A rough amount is fine. You can skip any.'),
+        Quiet(tr('A rough amount is fine. You can skip any.')),
         for (final w in data.wallets)
           Field('${w.name} (RM)', _field(w), hint: '0', money: true),
         BigButton(
-          'Save',
+          tr('Save'),
           colour: p.mine,
           ink: p.onMine,
           onTap: !ok
@@ -188,7 +189,7 @@ class _FirstAmountsSheetState extends State<FirstAmountsSheet> {
                       ),
                   ];
                   Navigator.pop(context);
-                  scope.notice.show('Wallets saved', () {
+                  scope.notice.show(tr('Wallets saved'), () {
                     for (final undo in undos.reversed) {
                       undo();
                     }

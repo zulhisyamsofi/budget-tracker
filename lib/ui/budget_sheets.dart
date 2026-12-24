@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -64,16 +65,16 @@ class _BudgetSheetState extends State<BudgetSheet> {
           children: [
             Expanded(
               child: Total(
-                left < 0 && b.monthly > 0 ? 'Over' : 'Left',
-                b.monthly == 0 ? 'Not set' : rm(left.abs()),
+                left < 0 && b.monthly > 0 ? tr('Over') : tr('Left'),
+                b.monthly == 0 ? tr('Not set') : rm(left.abs()),
               ),
             ),
-            Expanded(child: Total('Spent', rm(book.spent(b.id, month)))),
+            Expanded(child: Total(tr('Spent'), rm(book.spent(b.id, month)))),
           ],
         ),
         if (latest.isNotEmpty)
           Labelled(
-            'This month',
+            tr('This month'),
             Column(
               spacing: 6,
               children: [
@@ -91,7 +92,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
           ),
         if (b.id == billsBudget && book.bills.isNotEmpty)
           Labelled(
-            'Remembered bills',
+            tr('Remembered bills'),
             Column(
               spacing: 6,
               children: [
@@ -106,13 +107,14 @@ class _BudgetSheetState extends State<BudgetSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${bill.name}'
-                            '${book.billPaid(bill, month) ? ', paid' : ''}',
+                            book.billPaid(bill, month)
+                                ? tr('{name}, paid', {'name': bill.name})
+                                : bill.name,
                             style: TextStyle(fontSize: 17, color: p.ink),
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Forget ${bill.name}',
+                          tooltip: tr('Forget {name}', {'name': bill.name}),
                           icon: Icon(Icons.close_rounded, color: p.quiet),
                           onPressed: () => scope.data.forgetBill(bill),
                         ),
@@ -122,16 +124,16 @@ class _BudgetSheetState extends State<BudgetSheet> {
               ],
             ),
           ),
-        Field('Name', _name),
+        Field(tr('Name'), _name),
         Field(
-          'Each month (RM)',
+          tr('Each month (RM)'),
           _amount,
           hint: '0',
           money: true,
           info: WalletPlanButton(amounts: {b.id: ?sen}),
         ),
         BigButton(
-          'Save budget',
+          tr('Save budget'),
           colour: p.mine,
           ink: p.onMine,
           onTap: sen == null || _name.text.trim().isEmpty
@@ -144,22 +146,22 @@ class _BudgetSheetState extends State<BudgetSheet> {
                     sen: sen,
                   );
                   Navigator.pop(context);
-                  scope.notice.show('Budget saved', undo);
+                  scope.notice.show(tr('Budget saved'), undo);
                 },
         ),
         if (scope.data.canRemoveBudget(b))
           Center(
             child: LinkButton(
-              'Remove this category',
+              tr('Remove this category'),
               onTap: () {
                 final undo = scope.data.removeBudget(b);
                 Navigator.pop(context);
-                scope.notice.show('Category removed', undo);
+                scope.notice.show(tr('Category removed'), undo);
               },
             ),
           )
         else if (!starterBudgets.containsKey(b.id))
-          const Quiet('It can be removed once nothing is recorded in it.'),
+          Quiet(tr('It can be removed once nothing is recorded in it.')),
       ],
     );
   }
@@ -204,20 +206,21 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
     final taken = !_saved && data.budgetNameTaken(name);
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     return SheetFrame(
-      title: 'New category',
+      title: tr('New category'),
       children: [
-        Field('Name', _name, hint: 'Pets', autofocus: true),
-        if (taken) Quiet('You already have $name.', size: 17),
+        Field(tr('Name'), _name, hint: tr('Pets'), autofocus: true),
+        if (taken)
+          Quiet(tr('You already have {name}.', {'name': name}), size: 17),
         Field(
-          'Each month (RM)',
+          tr('Each month (RM)'),
           _amount,
           hint: '0',
           money: true,
           info: WalletPlanButton(extra: sen ?? 0),
         ),
-        const Quiet('You can leave the amount empty and set it later.'),
+        Quiet(tr('You can leave the amount empty and set it later.')),
         BigButton(
-          'Add category',
+          tr('Add category'),
           colour: p.mine,
           ink: p.onMine,
           onTap: name.isEmpty || taken || sen == null
@@ -229,7 +232,10 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
                   if (widget.onAdded case final tell?) {
                     tell(added.id);
                   } else {
-                    scope.notice.show('$name added', added.undo);
+                    scope.notice.show(
+                      tr('{name} added', {'name': name}),
+                      added.undo,
+                    );
                   }
                 },
         ),
@@ -318,13 +324,13 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
     };
     final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
     return SheetFrame(
-      title: 'Your budgets',
+      title: tr('Your budgets'),
       children: [
-        const Quiet('How much for each, every month? You can skip any.'),
+        Quiet(tr('How much for each, every month? You can skip any.')),
         for (final b in scope.data.book.budgets)
           Field('${b.name} (RM)', _field(b), hint: '0', money: true),
         Total(
-          'Each month',
+          tr('Each month'),
           rm(total),
           info: WalletPlanButton(
             amounts: {
@@ -333,7 +339,7 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
           ),
         ),
         BigButton(
-          'Save budgets',
+          tr('Save budgets'),
           colour: p.mine,
           ink: p.onMine,
           onTap: total == 0 || amounts.containsValue(null)
@@ -381,7 +387,7 @@ class EntrySheet extends StatelessWidget {
           [
             dayName(entry.day, scope.data.now),
             if (data.shared)
-              'by ${data.family.nameOf(entry.by)}'
+              tr('by {who}', {'who': data.family.nameOf(entry.by)})
             else if (!moves)
               ?book.wallet(entry.wallet)?.name,
           ].join(', '),
@@ -390,34 +396,36 @@ class EntrySheet extends StatelessWidget {
         // The chat works out the wallet, so it must be easy to put right.
         if (moves)
           Labelled(
-            'Wallet',
+            tr('Wallet'),
             Chips({for (final w in data.wallets) w.id: w.name}, entry.wallet, (
               id,
             ) {
               Navigator.pop(context);
               if (id == entry.wallet) return;
-              scope.notice.show('Changed', data.changeWallet(entry, id));
+              scope.notice.show(tr('Changed'), data.changeWallet(entry, id));
             }),
           ),
         if (wholeDebt)
-          const Quiet('Removing it also removes any payments on this debt.'),
+          Quiet(tr('Removing it also removes any payments on this debt.')),
         if (data.canReact(entry)) ReactionPicker(entry),
         if (data.canChange(entry))
           BigButton(
-            'Remove it',
+            tr('Remove it'),
             colour: p.mine,
             ink: p.onMine,
             onTap: () {
               final undo = data.removeEntry(entry);
               Navigator.pop(context);
-              scope.notice.show('Removed', undo);
+              scope.notice.show(tr('Removed'), undo);
             },
           )
         else
           Quiet(
             data.shared
-                ? 'Only ${data.family.nameOf(entry.by)} can change this.'
-                : 'Open the Family side to change this.',
+                ? tr('Only {who} can change this.', {
+                    'who': data.family.nameOf(entry.by),
+                  })
+                : tr('Open the Family side to change this.'),
             size: 17,
           ),
       ],

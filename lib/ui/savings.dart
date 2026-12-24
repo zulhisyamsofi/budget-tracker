@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'money_sheet.dart';
@@ -13,8 +14,8 @@ double _level(Jar jar, int saved) =>
     jar.target == 0 ? 0 : (saved / jar.target).clamp(0.0, 1.0);
 
 String _toGo(Jar jar, int saved) => saved < jar.target
-    ? '${rm(jar.target - saved)} to go'
-    : 'You reached your goal!';
+    ? tr('{money} to go', {'money': rm(jar.target - saved)})
+    : tr('You reached your goal!');
 
 /// One jar fills the screen. With more, they are listed and [open] is the one
 /// being looked at.
@@ -33,17 +34,18 @@ class SavingsScreen extends StatelessWidget {
     if (jars.isEmpty) {
       return Screen(
         bottom: BigButton(
-          'Start a savings jar',
+          tr('Start a savings jar'),
           colour: p.theirs,
           ink: p.onTheirs,
           onTap: add,
         ),
         children: [
-          Text('What are you saving for?', style: big(34)),
+          Text(tr('What are you saving for?'), style: big(34)),
           const SizedBox(height: 10),
-          const Quiet(
-            'Pick a goal and pour money in when you can. Money in the jar is '
-            'set aside, not spent.',
+          Quiet(
+            tr(
+              'Pick a goal and pour money in when you can. Money in the jar is set aside, not spent.',
+            ),
             size: 17,
           ),
           SizedBox(
@@ -61,7 +63,7 @@ class SavingsScreen extends StatelessWidget {
     }
     return Screen(
       bottom: BigButton(
-        'Add a jar',
+        tr('Add a jar'),
         colour: p.theirs,
         ink: p.onTheirs,
         onTap: add,
@@ -76,7 +78,7 @@ class SavingsScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        const Quiet('set aside in your jars', size: 18),
+        Quiet(tr('set aside in your jars'), size: 18),
         const SizedBox(height: 20),
         for (final jar in jars)
           Padding(
@@ -219,16 +221,20 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
     void pour() => openSheet(
       context,
       MoneySheet(
-        title: 'Pour money in',
-        walletLabel: 'From which wallet?',
-        button: 'Pour',
+        title: tr('Pour money in'),
+        walletLabel: tr('From which wallet?'),
+        button: tr('Pour'),
         fromWallet: true,
-        note:
-            'It is set aside for your goal, so it does not count as spending.',
+        note: tr(
+          'It is set aside for your goal, so it does not count as spending.',
+        ),
         onSave: (sen, wallet) {
           _filled = saved < jar.target && saved + sen >= jar.target;
           final undo = data.pour(jar, sen, wallet);
-          return (text: '${rm(sen)} poured in', undo: undo);
+          return (
+            text: tr('{money} poured in', {'money': rm(sen)}),
+            undo: undo,
+          );
         },
       ),
     );
@@ -242,7 +248,7 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
             children: [
               if (widget.onBack != null)
                 IconButton(
-                  tooltip: 'All jars',
+                  tooltip: tr('All jars'),
                   onPressed: widget.onBack,
                   icon: Icon(Icons.arrow_back_rounded, color: p.ink),
                 ),
@@ -255,7 +261,7 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
                 ),
               ),
               LinkButton(
-                'Edit goal',
+                tr('Edit goal'),
                 onTap: () => openSheet(context, JarSheet(edit: jar)),
               ),
             ],
@@ -312,7 +318,7 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
                             semanticsLabel: rm(saved),
                             style: big(32),
                           ),
-                          Text('of ${amount(jar.target)}'),
+                          Text(tr('of {money}', {'money': amount(jar.target)})),
                         ],
                       ),
                     ),
@@ -324,14 +330,14 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
           const SizedBox(height: 12),
           if (left > 0)
             BigButton(
-              'Pour money in',
+              tr('Pour money in'),
               colour: p.theirs,
               ink: p.onTheirs,
               onTap: pour,
             )
           else
             BigButton(
-              'Empty the jar',
+              tr('Empty the jar'),
               colour: p.theirs,
               ink: p.onTheirs,
               onTap: saved > 0
@@ -344,11 +350,11 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
             children: [
               if (saved > 0 && left > 0)
                 LinkButton(
-                  'Take money out',
+                  tr('Take money out'),
                   onTap: () => _takeOut(context, jar, saved),
                 ),
               if (widget.onAdd case final add?)
-                LinkButton('Add another jar', onTap: add),
+                LinkButton(tr('Add another jar'), onTap: add),
             ],
           ),
         ],
@@ -366,27 +372,32 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
     openSheet(
       context,
       MoneySheet(
-        title: finish ? 'Empty the jar' : 'Take money out',
-        walletLabel: 'Into which wallet?',
-        button: finish ? 'Move it and finish' : 'Take out',
+        title: finish ? tr('Empty the jar') : tr('Take money out'),
+        walletLabel: tr('Into which wallet?'),
+        button: finish ? tr('Move it and finish') : tr('Take out'),
         start: finish ? saved : null,
         max: saved,
         note: finish
-            ? 'The money goes back to your wallet, ready for ${jar.name}.'
-            : 'It goes back to your wallet.',
+            ? tr('The money goes back to your wallet, ready for {name}.', {
+                'name': jar.name,
+              })
+            : tr('It goes back to your wallet.'),
         onSave: (sen, wallet) {
           final undo = data.takeOut(jar, sen, wallet);
           if (finish && sen == saved) {
             final reopen = data.finishJar(jar);
             return (
-              text: '${jar.name} is done',
+              text: tr('{name} is done', {'name': jar.name}),
               undo: () {
                 reopen();
                 undo();
               },
             );
           }
-          return (text: '${rm(sen)} taken out', undo: undo);
+          return (
+            text: tr('{money} taken out', {'money': rm(sen)}),
+            undo: undo,
+          );
         },
       ),
     );
@@ -429,17 +440,22 @@ class _JarSheetState extends State<JarSheet> {
     final sen = parseSen(_target.text) ?? 0;
     final edit = widget.edit;
     return SheetFrame(
-      title: 'Your goal',
+      title: tr('Your goal'),
       children: [
         Field(
-          'What are you saving for?',
+          tr('What are you saving for?'),
           _name,
-          hint: 'Langkawi trip',
+          hint: tr('Langkawi trip'),
           autofocus: edit == null,
         ),
-        Field('How much do you need? (RM)', _target, hint: '0', money: true),
+        Field(
+          tr('How much do you need? (RM)'),
+          _target,
+          hint: '0',
+          money: true,
+        ),
         BigButton(
-          'Save goal',
+          tr('Save goal'),
           colour: p.mine,
           ink: p.onMine,
           onTap: sen == 0 || _name.text.trim().isEmpty
@@ -447,23 +463,23 @@ class _JarSheetState extends State<JarSheet> {
               : () {
                   final undo = scope.data.saveJar(_name.text, sen, edit: edit);
                   Navigator.pop(context);
-                  scope.notice.show('Goal saved', undo);
+                  scope.notice.show(tr('Goal saved'), undo);
                 },
         ),
         if (edit != null)
           if (scope.data.book.saved(edit) == 0)
             Center(
               child: LinkButton(
-                'Remove this jar',
+                tr('Remove this jar'),
                 onTap: () {
                   final undo = scope.data.finishJar(edit);
                   Navigator.pop(context);
-                  scope.notice.show('Jar removed', undo);
+                  scope.notice.show(tr('Jar removed'), undo);
                 },
               ),
             )
           else
-            const Quiet('To remove this jar, take its money out first.'),
+            Quiet(tr('To remove this jar, take its money out first.')),
       ],
     );
   }

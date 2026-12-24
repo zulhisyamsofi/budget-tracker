@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/money.dart';
 import 'scope.dart';
 import 'wallets.dart';
@@ -12,11 +13,11 @@ class WalletPlanButton extends StatelessWidget {
   final int extra;
   @override
   Widget build(BuildContext context) => InfoButton(
-    'Compare with your wallets',
+    tr('Compare with your wallets'),
     onTap: () => openSheet(
       context,
       SheetFrame(
-        title: 'Your wallets',
+        title: tr('Your wallets'),
         children: [WalletPlan(amounts: amounts, extra: extra)],
       ),
     ),
@@ -49,11 +50,11 @@ class WalletPlan extends StatelessWidget {
     final free = have - here - there;
     final hidden = data.hidden;
     final (String? sum, String words) = switch (free) {
-      < 0 when hidden => (null, 'More than you have now'),
-      < 0 => (rm(-free), 'more than you have now'),
-      _ when hidden => (null, 'You have enough for this now'),
-      0 => (null, 'All of it is planned'),
-      _ => (rm(free), 'not planned yet'),
+      < 0 when hidden => (null, tr('More than you have now')),
+      < 0 => (rm(-free), tr('more than you have now')),
+      _ when hidden => (null, tr('You have enough for this now')),
+      0 => (null, tr('All of it is planned')),
+      _ => (rm(free), tr('not planned yet')),
     };
     final family = data.shared ? here : there;
 
@@ -87,25 +88,25 @@ class WalletPlan extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 4,
         children: [
-          line(hidden ? 'RM $covered' : rm(have), 'in your wallets'),
+          line(hidden ? 'RM $covered' : rm(have), tr('in your wallets')),
           line(
             rm(here),
             data.shared
-                ? 'still to spend in Family'
+                ? tr('still to spend in Family')
                 : both
-                ? 'still to spend in Personal'
-                : 'still to spend in your budgets',
+                ? tr('still to spend in Personal')
+                : tr('still to spend in your budgets'),
           ),
           if (there > 0)
             line(
               rm(there),
               data.shared
-                  ? 'still to spend in Personal'
-                  : 'still to spend in Family',
+                  ? tr('still to spend in Personal')
+                  : tr('still to spend in Family'),
             ),
           line(sum, words, strong: true),
           if (family > 0)
-            const Quiet('Others in your family may pay part of it.'),
+            Quiet(tr('Others in your family may pay part of it.')),
         ],
       ),
     );

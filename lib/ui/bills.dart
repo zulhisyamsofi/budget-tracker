@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/bills.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
@@ -11,12 +12,15 @@ import 'widgets.dart';
 
 void _pay(BuildContext context, Bill bill, int sen) {
   final scope = Scope.of(context);
-  scope.notice.show('${bill.name} paid, ${rm(sen)}', scope.data.payBill(bill));
+  scope.notice.show(
+    tr('{name} paid, {money}', {'name': bill.name, 'money': rm(sen)}),
+    scope.data.payBill(bill),
+  );
 }
 
 void _putAway(BuildContext context) {
   final scope = Scope.of(context);
-  scope.notice.show('Okay, not this month', scope.data.putBillsAway());
+  scope.notice.show(tr('Okay, not this month'), scope.data.putBillsAway());
 }
 
 /// The bills still to pay, as answers under a message in the chat.
@@ -57,7 +61,10 @@ class BillChips extends StatelessWidget {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: LinkButton('Not this month', onTap: () => _putAway(context)),
+          child: LinkButton(
+            tr('Not this month'),
+            onTap: () => _putAway(context),
+          ),
         ),
       ],
     );
@@ -83,9 +90,9 @@ class _BillsSheetState extends State<BillsSheet> {
     final bills = _bills ??= data.billsToPay;
     final open = {for (final b in data.billsToPay) b.bill.id};
     return SheetFrame(
-      title: open.isEmpty ? 'All paid' : 'Still to pay',
+      title: open.isEmpty ? tr('All paid') : tr('Still to pay'),
       children: [
-        if (open.isNotEmpty) const Quiet('Tap one when you’ve paid it.'),
+        if (open.isNotEmpty) Quiet(tr('Tap one when you’ve paid it.')),
         for (final (:bill, :sen) in bills)
           Tap(
             onTap: open.contains(bill.id)
@@ -128,7 +135,7 @@ class _BillsSheetState extends State<BillsSheet> {
         if (open.isNotEmpty)
           Center(
             child: LinkButton(
-              'Not this month',
+              tr('Not this month'),
               onTap: () {
                 _putAway(context);
                 Navigator.pop(context);
@@ -137,7 +144,7 @@ class _BillsSheetState extends State<BillsSheet> {
           )
         else
           BigButton(
-            'Done',
+            tr('Done'),
             colour: p.mine,
             ink: p.onMine,
             onTap: () => Navigator.pop(context),

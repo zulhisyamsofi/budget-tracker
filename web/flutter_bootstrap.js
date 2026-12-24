@@ -3,6 +3,12 @@
 
 const loading = document.getElementById('loading');
 
+// The app's own language is known only once it runs, so this follows the phone's.
+const say = (english, malay) => {
+  loading.textContent = navigator.language.startsWith('ms') ? malay : english;
+};
+say('Opening your budget…', 'Sedang buka bajet anda…');
+
 function start() {
   _flutter.loader.load({
     onEntrypointLoaded: async (initializer) => {
@@ -11,7 +17,10 @@ function start() {
       loading.remove();
     },
   }).catch(() => {
-    loading.textContent = 'The app could not load. Check your connection and open it again.';
+    say(
+      'The app could not load. Check your connection and open it again.',
+      'Aplikasi tak dapat dibuka. Semak internet anda dan buka semula.',
+    );
   });
 }
 
@@ -25,7 +34,7 @@ navigator.serviceWorker?.register('offline.js').catch(() => {});
 if (navigator.locks) {
   navigator.locks.request('budget-tracker', { ifAvailable: true }, async (lock) => {
     if (!lock) {
-      loading.textContent = 'Your budget is already open in another tab.';
+      say('Your budget is already open in another tab.', 'Bajet anda dah dibuka di tab lain.');
       await navigator.locks.request('budget-tracker', () => location.reload());
       return;
     }

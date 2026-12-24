@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
@@ -48,27 +49,29 @@ class _OwedScreenState extends State<OwedScreen> {
     ];
     return Screen(
       bottom: BigButton(
-        'Add a debt',
+        tr('Add a debt'),
         onTap: () => openSheet(context, const DebtSheet()),
       ),
       children: [
-        Text('Who owes who', style: big(34)),
+        Text(tr('Who owes who'), style: big(34)),
         const SizedBox(height: 16),
         Row(
           spacing: 8,
           children: [
             Expanded(
-              child: Total('Owed to you', rm(book.owedTotal(toMe: true))),
+              child: Total(tr('Owed to you'), rm(book.owedTotal(toMe: true))),
             ),
-            Expanded(child: Total('You owe', rm(book.owedTotal(toMe: false)))),
+            Expanded(
+              child: Total(tr('You owe'), rm(book.owedTotal(toMe: false))),
+            ),
           ],
         ),
         const SizedBox(height: 24),
         if (debts.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 60),
             child: Quiet(
-              'All settled. Nobody owes anybody.',
+              tr('All settled. Nobody owes anybody.'),
               size: 18,
               align: TextAlign.center,
             ),
@@ -144,7 +147,7 @@ class _SettlingState extends State<_Settling>
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: ink, width: 4),
       ),
-      child: Text('Settled', style: big(32).copyWith(color: ink)),
+      child: Text(tr('Settled'), style: big(32).copyWith(color: ink)),
     );
     return IgnorePointer(
       child: ExcludeSemantics(
@@ -250,7 +253,9 @@ class _Debt extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      toMe ? debt.person : 'You owe ${debt.person}',
+                      toMe
+                          ? debt.person
+                          : tr('You owe {person}', {'person': debt.person}),
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -271,23 +276,27 @@ class _Debt extends StatelessWidget {
                 context,
                 MoneySheet(
                   title: toMe
-                      ? '${debt.person} paid you back'
-                      : 'You paid ${debt.person}',
-                  amountLabel: 'How much of the ${rm(owed)}?',
-                  walletLabel: toMe ? 'Into which wallet?' : 'Paid from',
-                  button: 'Debt paid',
+                      ? tr('{person} paid you back', {'person': debt.person})
+                      : tr('You paid {person}', {'person': debt.person}),
+                  amountLabel: tr('How much of the {money}?', {
+                    'money': rm(owed),
+                  }),
+                  walletLabel: toMe
+                      ? tr('Into which wallet?')
+                      : tr('Paid from'),
+                  button: tr('Debt paid'),
                   start: owed,
                   max: owed,
                   onSave: (sen, wallet) => (
                     undo: scope.data.payDebt(debt, sen, wallet),
                     text: sen == owed
-                        ? 'Settled with ${debt.person}'
-                        : '${rm(owed - sen)} still to go',
+                        ? tr('Settled with {person}', {'person': debt.person})
+                        : tr('{money} still to go', {'money': rm(owed - sen)}),
                   ),
                 ),
               ),
               child: Text(
-                settled ? '' : 'Debt paid',
+                settled ? '' : tr('Debt paid'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 16,
@@ -335,28 +344,30 @@ class _DebtSheetState extends State<DebtSheet> {
     final wallet = _wallet ?? scope.data.wallets.first.id;
     final sen = parseSen(_amount.text) ?? 0;
     return SheetFrame(
-      title: 'Add a debt',
+      title: tr('Add a debt'),
       children: [
         Choice(
-          const {true: 'They owe me', false: 'I owe them'},
+          {true: tr('They owe me'), false: tr('I owe them')},
           _toMe,
           (v) => setState(() => _toMe = v),
         ),
-        Field('Who?', _person, hint: 'Name', autofocus: true),
-        Field('How much? (RM)', _amount, hint: '0', money: true),
+        Field(tr('Who?'), _person, hint: tr('Name'), autofocus: true),
+        Field(tr('How much? (RM)'), _amount, hint: '0', money: true),
         Labelled(
-          _toMe ? 'You lent it from' : 'You put it in',
+          _toMe ? tr('You lent it from') : tr('You put it in'),
           Chips(
             {for (final w in scope.data.wallets) w.id: w.name},
             wallet,
             (id) => setState(() => _wallet = id),
           ),
         ),
-        const Quiet(
-          'This changes your wallet. It does not count as spending or income.',
+        Quiet(
+          tr(
+            'This changes your wallet. It does not count as spending or income.',
+          ),
         ),
         BigButton(
-          'Save debt',
+          tr('Save debt'),
           colour: p.mine,
           ink: p.onMine,
           onTap: sen == 0 || _person.text.trim().isEmpty
@@ -369,7 +380,7 @@ class _DebtSheetState extends State<DebtSheet> {
                     wallet: wallet,
                   );
                   Navigator.pop(context);
-                  scope.notice.show('Debt saved', undo);
+                  scope.notice.show(tr('Debt saved'), undo);
                 },
         ),
       ],

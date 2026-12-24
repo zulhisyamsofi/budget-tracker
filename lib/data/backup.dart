@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'language.dart';
 import 'models.dart';
 
 const _app = 'budget-tracker';
@@ -21,9 +22,9 @@ String encodeBackup(Iterable<Item> items, DateTime now) =>
 /// Checks the whole file before anything is replaced. Throws a
 /// [FormatException] whose message can be shown to the person.
 List<Item> decodeBackup(String text) {
-  const notOurs = FormatException('This file is not a budget backup.');
-  const damaged = FormatException(
-    'This backup is damaged, so nothing was changed.',
+  final notOurs = FormatException(tr('This file is not a budget backup.'));
+  final damaged = FormatException(
+    tr('This backup is damaged, so nothing was changed.'),
   );
   Object? root;
   try {
@@ -35,8 +36,8 @@ List<Item> decodeBackup(String text) {
   final version = root['version'];
   if (version is! int) throw damaged;
   if (version > _version) {
-    throw const FormatException(
-      'This backup is from a newer version. Update the app first.',
+    throw FormatException(
+      tr('This backup is from a newer version. Update the app first.'),
     );
   }
   final rows = root['items'];

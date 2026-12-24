@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'language.dart';
 import 'book.dart';
 import 'cloud_backup.dart';
 import 'family/config.dart';
@@ -60,6 +61,14 @@ class Controller extends ChangeNotifier {
   Book get book => shared ? family.book : personal;
   List<Wallet> get wallets => personal.wallets;
   Map<String, String> get settings => personal.settings;
+
+  /// Chosen in Settings. Before the app is set up, it is the phone's own.
+  Language get speaks =>
+      Language.of(settings['language']) ??
+      (ready
+          ? null
+          : Language.of(PlatformDispatcher.instance.locale.languageCode)) ??
+      Language.en;
 
   /// Amounts in wallets are covered on screen.
   bool get hidden => settings['hide'] == '1';
@@ -141,7 +150,7 @@ class Controller extends ChangeNotifier {
           .then(
             (_) => family.sync(),
             onError: (Object _) {
-              problem = 'That could not be saved. Check your free space.';
+              problem = tr('That could not be saved. Check your free space.');
               notifyListeners();
             },
           ),
@@ -205,7 +214,7 @@ class Controller extends ChangeNotifier {
       try {
         await write();
       } catch (_) {
-        problem = 'That could not be saved. Check your free space.';
+        problem = tr('That could not be saved. Check your free space.');
         personal = Book(await _store.load());
         notifyListeners();
       }
@@ -218,6 +227,7 @@ class Controller extends ChangeNotifier {
       for (final MapEntry(:key, :value) in starterBudgets.entries)
         Budget(key, name: value),
       const Setting('ready', '1'),
+      Setting('language', speaks.name),
     ],
   );
 
@@ -350,7 +360,11 @@ class Controller extends ChangeNotifier {
     put: [
       Wallet(
         edit?.id ?? newId(),
-        name: name.trim(),
+        name: name.trim() == edit?.name
+            ? edit!.savedName
+            : name.trim() == tr(cashName)
+            ? cashName
+            : name.trim(),
         opening: opening ?? edit?.opening ?? 0,
       ),
     ],
@@ -461,7 +475,13 @@ class Controller extends ChangeNotifier {
 
   Undo saveBudget(Budget budget, {required String name, required int sen}) =>
       _change(
-        put: [Budget(budget.id, name: name.trim(), monthly: sen)],
+        put: [
+          Budget(
+            budget.id,
+            name: name.trim() == budget.name ? budget.savedName : name.trim(),
+            monthly: sen,
+          ),
+        ],
       );
 
   /// Adds a budget of the person's own, after the usual ones.
@@ -486,7 +506,7 @@ class Controller extends ChangeNotifier {
     put: [
       for (final b in book.budgets)
         if (amounts[b.id] case final sen?)
-          Budget(b.id, name: b.name, monthly: sen),
+          Budget(b.id, name: b.savedName, monthly: sen),
     ],
   );
 
@@ -527,6 +547,11 @@ class Controller extends ChangeNotifier {
   /// Swaps the person's own records for a checked backup.
   Future<void> replaceAll(List<Item> items) async {
     await _saving;
+    // A backup from before there were languages.
+    if (items.isNotEmpty &&
+        !items.any((i) => i is Setting && i.id == 'language')) {
+      items = [...items, Setting('language', speaks.name)];
+    }
     await _store.write(put: items, clear: true);
     personal = Book(items);
     backup.touch();

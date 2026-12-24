@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/book.dart';
 import '../data/money.dart';
 import 'motion.dart';
@@ -11,13 +12,19 @@ import 'widgets.dart';
 
 void showWeek(BuildContext context, WeekWin win) => _show(
   context,
-  'You kept to it',
-  'Last week ended ${rm(win.under)} under plan.'
-      '${win.streak > 1 ? ' That makes ${win.streak} weeks in a row.' : ''}',
+  tr('You kept to it'),
+  [
+    tr('Last week ended {money} under plan.', {'money': rm(win.under)}),
+    if (win.streak > 1)
+      tr('That makes {count} weeks in a row.', {'count': win.streak}),
+  ].join(' '),
 );
 
-void showGoal(BuildContext context, String name) =>
-    _show(context, 'You filled the jar', '$name is fully saved. Enjoy it.');
+void showGoal(BuildContext context, String name) => _show(
+  context,
+  tr('You filled the jar'),
+  tr('{name} is fully saved. Enjoy it.', {'name': name}),
+);
 
 void _show(BuildContext context, String title, String text) {
   Scope.of(context).notice.clear();
@@ -105,7 +112,7 @@ class _WinState extends State<_Win> with SingleTickerProviderStateMixin {
         const SizedBox(height: 14),
         _rise(0.5, Quiet(widget.text, size: 18)),
         const SizedBox(height: 24),
-        BigButton('Back', onTap: () => Navigator.pop(context)),
+        BigButton(tr('Back'), onTap: () => Navigator.pop(context)),
       ],
     );
   }

@@ -1,3 +1,5 @@
+import 'language.dart';
+
 /// A calendar day with no time zone, stored as yyyy-mm-dd.
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -23,8 +25,17 @@ sealed class Item {
 }
 
 class Wallet extends Item {
-  const Wallet(super.id, {required this.name, this.opening = 0});
-  final String name;
+  const Wallet(super.id, {required String name, this.opening = 0})
+    : savedName = name;
+
+  /// As it is saved. The first cash wallet is saved in English and shown in the
+  /// language on screen, until the person gives it another name.
+  final String savedName;
+  String get name => savedName == cashName ? tr(cashName) : savedName;
+
+  /// Every name it goes by in a message.
+  Set<String> get names =>
+      savedName == cashName ? inEvery(cashName) : {savedName};
 
   /// What was in it before any entry. Below zero is allowed, because fixing
   /// a balance moves this number.
@@ -32,19 +43,29 @@ class Wallet extends Item {
   @override
   String get table => 'wallet';
   @override
-  Map<String, Object?> toJson() => {'name': name, 'opening': opening};
+  Map<String, Object?> toJson() => {'name': savedName, 'opening': opening};
 }
 
 class Budget extends Item {
-  const Budget(super.id, {required this.name, this.monthly = 0});
-  final String name;
+  const Budget(super.id, {required String name, this.monthly = 0})
+    : savedName = name;
+
+  /// As it is saved, and shared with a family. The usual budgets are saved in
+  /// English, and each phone shows them in its own language until someone gives
+  /// them another name.
+  final String savedName;
+  bool get _usual => starterBudgets[id] == savedName;
+  String get name => _usual ? tr(savedName) : savedName;
+
+  /// Every name it goes by in a message.
+  Set<String> get names => _usual ? inEvery(savedName) : {savedName};
 
   /// 0 means not set yet.
   final int monthly;
   @override
   String get table => 'budget';
   @override
-  Map<String, Object?> toJson() => {'name': name, 'monthly': monthly};
+  Map<String, Object?> toJson() => {'name': savedName, 'monthly': monthly};
 }
 
 /// A remembered bill name.
@@ -277,6 +298,13 @@ Item itemFromJson(
 
 /// Id of the budget that holds named bills.
 const billsBudget = 'bills';
+
+/// The name of money in that came with no words of its own. Saved in English and
+/// shown in the language on screen.
+const moneyIn = 'Money in';
+
+/// The name of the wallet for cash that everyone starts with.
+const cashName = 'Cash';
 
 const starterBudgets = {
   'groceries': 'Groceries',

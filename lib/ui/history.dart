@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/book.dart';
 import '../data/history.dart';
 import '../data/models.dart';
@@ -20,7 +21,7 @@ import 'widgets.dart';
 /// Below this height, most likely with the keyboard up, the list goes first.
 const _roomy = 430.0;
 
-const _weekdays = [
+const weekdays = [
   'Monday',
   'Tuesday',
   'Wednesday',
@@ -146,8 +147,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         rise: _first,
         inMonth: true,
         empty: back == 0
-            ? 'Nothing spent this month yet.'
-            : 'Nothing spent in ${monthName(month)}.',
+            ? tr('Nothing spent this month yet.')
+            : tr('Nothing spent in {month}.', {'month': monthName(month)}),
         top: recap == null ? null : _RecapLink(recap),
       );
     }
@@ -161,7 +162,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Back',
+                  tooltip: tr('Back'),
                   onPressed: widget.onBack,
                   icon: Icon(Icons.arrow_back_rounded, color: p.ink),
                 ),
@@ -171,8 +172,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     liveRegion: true,
                     child: _Title(
                       searching
-                          ? '${spends.length} found, ${rm(sen)}'
-                          : '${monthName(month)}$year',
+                          ? tr('{count} found, {money}', {
+                              'count': spends.length,
+                              'money': rm(sen),
+                            })
+                          : monthName(month) + year,
                       // What is found changes with every letter.
                       turn: searching ? null : (_older ? -1 : 1),
                     ),
@@ -183,12 +187,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 else ...[
                   arrow(
                     Icons.chevron_left_rounded,
-                    'Month before',
+                    tr('Month before'),
                     _goal < count - 1 ? () => _turn(1) : null,
                   ),
                   arrow(
                     Icons.chevron_right_rounded,
-                    'Month after',
+                    tr('Month after'),
                     _goal > 0 ? () => _turn(-1) : null,
                   ),
                 ],
@@ -200,8 +204,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
               child: _Spent(sen, switch (spends.length) {
-                1 => 'once',
-                final n => '$n times',
+                1 => tr('once'),
+                final n => tr('{count} times', {'count': n}),
               }),
             ),
           ),
@@ -218,9 +222,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 children: [
                   Expanded(
                     child: Field(
-                      'Search every month',
+                      tr('Search every month'),
                       _search,
-                      hint: 'Search every month',
+                      hint: tr('Search every month'),
                       search: true,
                     ),
                   ),
@@ -236,7 +240,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       ),
                       child: searching
                           ? IconButton(
-                              tooltip: 'Clear',
+                              tooltip: tr('Clear'),
                               onPressed: _search.clear,
                               icon: Icon(Icons.close_rounded, color: p.ink),
                             )
@@ -256,7 +260,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 children: [
                   // Always in reach, however far the others are scrolled.
                   _Filter(
-                    'All',
+                    tr('All'),
                     on: picked.isEmpty,
                     onTap: () => setState(() => _budget = ''),
                   ),
@@ -313,7 +317,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     spends,
                     rise: true,
                     inMonth: false,
-                    empty: 'Nothing found. Try a shorter word.',
+                    empty: tr('Nothing found. Try a shorter word.'),
                   ),
               ],
             ),
@@ -459,7 +463,7 @@ class _RecapLink extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'See how ${monthName(recap.month)} went',
+              tr('See how {month} went', {'month': monthName(recap.month)}),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             ),
           ),
@@ -703,13 +707,13 @@ class _Spent extends StatelessWidget {
               builder: (context, now, _) => Text(
                 // Whole ringgit on the way, so the cents don't flicker.
                 rm(now == sen ? sen : now ~/ 100 * 100),
-                semanticsLabel: '${rm(sen)} spent',
+                semanticsLabel: tr('{money} spent', {'money': rm(sen)}),
                 style: big(46).copyWith(color: p.ink),
               ),
             ),
           ),
         ),
-        Quiet('spent\n$count', align: TextAlign.end),
+        Quiet('${tr('spent')}\n$count', align: TextAlign.end),
       ],
     );
   }
@@ -737,9 +741,9 @@ class _Day extends StatelessWidget {
 
   String _name(DateTime now) {
     final name = dayName(day, now);
-    if (!inMonth || name == 'Today' || name == 'Yesterday') return name;
+    if (!inMonth || name == tr('Today') || name == tr('Yesterday')) return name;
     final date = parseDay(day);
-    return '${_weekdays[date.weekday - 1]} ${date.day}';
+    return '${tr(weekdays[date.weekday - 1])} ${date.day}';
   }
 
   @override

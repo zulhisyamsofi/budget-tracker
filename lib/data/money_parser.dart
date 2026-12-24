@@ -1,5 +1,6 @@
 import 'book.dart';
 import 'chat.dart';
+import 'language.dart';
 import 'models.dart';
 import 'spend_parser.dart';
 
@@ -119,7 +120,7 @@ final _cashName = _re(r'\b(?:cash|tunai|purse|dompet)\b');
 
 /// The wallet for notes and coins, going by its name.
 Wallet? cashWallet(Iterable<Wallet> wallets) =>
-    wallets.where((w) => _cashName.hasMatch(w.name)).firstOrNull;
+    wallets.where((w) => w.names.any(_cashName.hasMatch)).firstOrNull;
 
 /// The wallet that [said] means, such as "my maybank account" or "tunai".
 Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
@@ -133,7 +134,9 @@ Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
   if (name.isEmpty) return null;
   Wallet? only(Iterable<Wallet> found) =>
       found.length == 1 ? found.single : null;
-  return wallets.where((w) => plain(w.name) == name).firstOrNull ??
+  return wallets
+          .where((w) => w.names.any((n) => plain(n) == name))
+          .firstOrNull ??
       only(
         wallets.where(
           (w) => name.length > 2 && plain(w.name).split(' ').first == name,
@@ -143,7 +146,7 @@ Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
           ? cashWallet(wallets)
           : null) ??
       (name == 'bank'
-          ? only(wallets.where((w) => !_cashName.hasMatch(w.name)))
+          ? only(wallets.where((w) => !w.names.any(_cashName.hasMatch)))
           : null);
 }
 
@@ -473,7 +476,7 @@ MoneyMessage? readMoney(
       _re('^(?:got|received|terima|dapat)\\s+').hasMatch(said)
           ? said.substring(said.indexOf(' ') + 1)
           : facts[Fact.person] != null
-          ? 'From ${facts[Fact.person]}'
+          ? tr('From {from}', {'from': facts[Fact.person]!})
           : said,
     );
   }
@@ -563,14 +566,14 @@ MoneyMessage? readMoney(
     return income(_re('gaji').hasMatch(said) ? 'Gaji' : 'Salary');
   }
   if (found(r'(.+?) (?:paid|gave) (?:me|us)') case final who?) {
-    return income('From ${readPerson(who) ?? who}');
+    return income(tr('From {from}', {'from': readPerson(who) ?? who}));
   }
   if (found(
         r'(?:got|received|terima|dapat)(?: money| duit)? '
         r'(?:from|dari|daripada) (.+)',
       )
       case final who?) {
-    return income('From $who');
+    return income(tr('From {from}', {'from': who}));
   }
   if (found('received|terima|dapat(?: duit)?|money in|duit masuk') != null) {
     // "Received 100 from Cash" leaves only the verb.

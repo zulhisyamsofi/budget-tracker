@@ -98,6 +98,14 @@ flutter test
 - `tool/emoji.py` makes the font with the emojis the app uses, and the list and font of every emoji
   to react with. Run it after using a new one.
 
+### Languages
+
+The code holds the English texts: `tr('{name} added', {'name': name})`. `lib/data/malay.dart` has the
+Malay for each. A test fails when one is missing, or when a name in braces differs. To add a language,
+add a file like it, and a line in `lib/data/language.dart`. The language belongs to the phone, like the
+colours. The usual categories and the first cash wallet are saved in English (`savedName`) and shown in
+each person's language (`name`), so a family can mix languages. Never save or compare `name`.
+
 ### Automatic backup
 
 `lib/data/cloud_backup.dart` sends a packed and encrypted copy a few seconds after the last change, and when

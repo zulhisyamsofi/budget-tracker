@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../language.dart';
 import '../book.dart';
 import '../models.dart';
 import '../store.dart';
@@ -108,7 +109,7 @@ class Family extends ChangeNotifier {
   List<int> get _key => base64Decode(_link['key']! as String);
   String get _at => 'families/$_fid';
 
-  String nameOf(String? member) => book.member(member)?.name ?? 'Someone';
+  String nameOf(String? member) => book.member(member)?.name ?? tr('Someone');
 
   /// Completes once everything so far is saved on this device.
   Future<void> get saved => _saving;
@@ -281,8 +282,9 @@ class Family extends ChangeNotifier {
         ..remove('refresh');
     }
     await _forget();
-    news =
-        'This phone is no longer in the family. An owner can invite you back.';
+    news = tr(
+      'This phone is no longer in the family. An owner can invite you back.',
+    );
     notifyListeners();
   }
 
@@ -530,7 +532,7 @@ class Family extends ChangeNotifier {
 
   /// Turns service errors into words. Nothing is changed when it throws.
   Future<T> _try<T>(Future<T> Function() action) async {
-    if (_busy) throw const FamilyProblem('One moment, still working.');
+    if (_busy) throw FamilyProblem(tr('One moment, still working.'));
     _busy = true;
     // Never in the middle of a sync, which uses the same place and key.
     try {
@@ -538,11 +540,11 @@ class Family extends ChangeNotifier {
       return await action();
     } on ServiceError catch (e) {
       throw FamilyProblem(switch (e.trouble) {
-        Trouble.offline => 'There is no connection. Please try again.',
-        Trouble.busy =>
-          'Sharing has reached its free limit for today. Please try again '
-              'tomorrow.',
-        _ => 'That did not work. Please try again.',
+        Trouble.offline => tr('There is no connection. Please try again.'),
+        Trouble.busy => tr(
+          'Sharing has reached its free limit for today. Please try again tomorrow.',
+        ),
+        _ => tr('That did not work. Please try again.'),
       });
     } finally {
       _busy = false;
@@ -551,7 +553,7 @@ class Family extends ChangeNotifier {
 
   static String _tidyName(String name) {
     final tidy = name.trim();
-    if (tidy.isEmpty) throw const FamilyProblem('Please add your name.');
+    if (tidy.isEmpty) throw FamilyProblem(tr('Please add your name.'));
     return tidy;
   }
 
@@ -648,18 +650,18 @@ class Family extends ChangeNotifier {
 
   /// Comes back as the owner this code belongs to.
   Future<void> recover(String code) => _try(() async {
-    if (inside) throw const FamilyProblem('You are already in a family.');
+    if (inside) throw FamilyProblem(tr('You are already in a family.'));
     final recovery = await Code.read(CodeType.recovery, code);
     if (recovery == null) {
-      throw const FamilyProblem(
-        'That is not a recovery code. Check each letter.',
+      throw FamilyProblem(
+        tr('That is not a recovery code. Check each letter.'),
       );
     }
     final uid = await _service.signIn();
     final id = await _pathOf(recovery, 'recovery');
     final doc = await _service.get('recovery/$id');
     if (doc == null) {
-      throw const FamilyGone('This recovery code no longer works.');
+      throw FamilyGone(tr('This recovery code no longer works.'));
     }
     final fid = doc.fields['f']! as String, me = doc.fields['m']! as String;
     final opened =
@@ -700,10 +702,12 @@ class Family extends ChangeNotifier {
   /// is asked for.
   Future<Invite> invite({String? back, bool another = false}) => _try(() async {
     if (back != null && !owner) {
-      throw const FamilyProblem('Only an owner can invite someone back.');
+      throw FamilyProblem(tr('Only an owner can invite someone back.'));
     }
     if (back == null && places.length >= familySize) {
-      throw const FamilyProblem('A family can have up to $familySize people.');
+      throw FamilyProblem(
+        tr('A family can have up to {count} people.', {'count': familySize}),
+      );
     }
     if (!another) {
       if (await _openInvite(back) case final open?) return open;
@@ -751,20 +755,21 @@ class Family extends ChangeNotifier {
 
   /// Asks to join. Then [waiting] is true until an owner answers.
   Future<void> ask(String code, String name) => _try(() async {
-    if (inside) throw const FamilyProblem('You are already in a family.');
+    if (inside) throw FamilyProblem(tr('You are already in a family.'));
     final tidy = _tidyName(name);
     final secret = await Code.read(CodeType.invite, code);
     if (secret == null) {
-      throw const FamilyProblem(
-        'This is not a valid invite. Copy the whole message you were sent, '
-        'then paste it again.',
+      throw FamilyProblem(
+        tr(
+          'This is not a valid invite. Copy the whole message you were sent, then paste it again.',
+        ),
       );
     }
     final uid = await _service.signIn();
     final id = await _pathOf(secret, 'invite');
     final door = await _service.get('doors/$id');
-    const old = FamilyProblem(
-      'This invite was already used or is too old. Ask for a new one.',
+    final old = FamilyProblem(
+      tr('This invite was already used or is too old. Ask for a new one.'),
     );
     if (door == null) throw old;
     final fid = door.fields['f']! as String;
@@ -803,7 +808,7 @@ class Family extends ChangeNotifier {
     if (_join != join) return; // Cancelled in the meantime.
     if (doc == null) {
       _link.remove('join');
-      news = 'Your request to join was not accepted.';
+      news = tr('Your request to join was not accepted.');
       await _save();
       notifyListeners();
       return;
@@ -835,7 +840,7 @@ class Family extends ChangeNotifier {
     }
     await _service.commit([Write.delete(path)]);
     await _readPeople();
-    news = 'You are in!';
+    news = tr('You are in!');
     notifyListeners();
   }
 
@@ -857,15 +862,17 @@ class Family extends ChangeNotifier {
     ];
     if (who.back == null) {
       if (places.length >= familySize) {
-        throw const FamilyProblem(
-          'A family can have up to $familySize people.',
+        throw FamilyProblem(
+          tr('A family can have up to {count} people.', {'count': familySize}),
         );
       }
       bool taken(Member m) => m.name.toLowerCase() == who.name.toLowerCase();
       if (book.members.any(taken)) {
         throw FamilyProblem(
-          'There is already a ${who.name} here. If they lost their phone, use '
-          '“Invite back” instead. If not, ask them to add another name.',
+          tr(
+            'There is already a {name} here. If they lost their phone, use “Invite back” instead. If not, ask them to add another name.',
+            {'name': who.name},
+          ),
         );
       }
     }
@@ -929,7 +936,9 @@ class Family extends ChangeNotifier {
     if (book.members.any(
       (m) => m.id != me && m.name.toLowerCase() == tidy.toLowerCase(),
     )) {
-      throw FamilyProblem('There is already a $tidy in the family.');
+      throw FamilyProblem(
+        tr('There is already a {name} in the family.', {'name': tidy}),
+      );
     }
     await change(put: [Member(me!, name: tidy)]);
   }
@@ -941,8 +950,8 @@ class Family extends ChangeNotifier {
     await _readPeople();
     final others = places.where((p) => p.uid != _service.uid);
     if (owner && others.isNotEmpty && !others.any((p) => p.owner)) {
-      throw const FamilyProblem(
-        'You are the only owner. Make someone else an owner first.',
+      throw FamilyProblem(
+        tr('You are the only owner. Make someone else an owner first.'),
       );
     }
     if (others.isEmpty) {

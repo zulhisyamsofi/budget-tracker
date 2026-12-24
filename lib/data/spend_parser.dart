@@ -14,17 +14,17 @@ class ParsedSpend {
 /// Words that point at one of the usual budgets, in English and Malay.
 const _words = {
   'groceries':
-      'grocery grocer market supermarket pasar pasaraya milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu udang prawn banana pisang shampoo soap sabun toothpaste diaper pampers',
+      'grocery grocer market supermarket pasar pasaraya dapur milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu tempe udang sotong prawn banana pisang shampoo soap sabun toothpaste diaper pampers',
   'eating':
-      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet iftar sahur',
+      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet iftar sahur makanan minuman kuih bubur kari sup ais jajan',
   'transport':
-      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle',
+      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle pengangkutan tambang kereta motosikal bengkel',
   billsBudget:
-      'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription astro umobile hotlink postpaid prepaid topup mortgage loan syabas sewerage',
+      'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription astro umobile hotlink postpaid prepaid topup mortgage loan syabas sewerage telefon langganan',
   'fun':
-      'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday steam playstation nintendo disney bowling badminton futsal arcade zoo gsc tgv museum hotel airbnb',
+      'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday steam playstation nintendo disney bowling badminton futsal arcade zoo gsc tgv museum hotel airbnb hiburan filem konsert permainan mainan hobi cuti percutian',
   'health':
-      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol guardian watsons dental physio vaccine vaksin supplement paracetamol',
+      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol guardian watsons dental physio vaccine vaksin supplement paracetamol kesihatan rawatan gigi pergigian',
 };
 
 /// Words that mean something else together. Null is for asking.
@@ -49,6 +49,15 @@ const _phrases = {
   'night market': 'eating',
   'pasar malam': 'eating',
   'ubat gigi': 'groceries',
+  'berus gigi': 'groceries',
+  'minyak masak': 'groceries',
+  'minyak hitam': 'transport',
+  'cuci kereta': 'transport',
+  'cukai jalan': 'transport',
+  'mainan kucing': null,
+  'makanan kucing': null,
+  'makanan anjing': null,
+  'makanan bayi': null,
   'cooking oil': 'groceries',
   'cooking gas': 'groceries',
   'engine oil': 'transport',
@@ -94,7 +103,7 @@ String? _only(Set<String> found) => found.length == 1 ? found.single : null;
 /// The budget whose own name is in [words], if there is just one.
 String? _named(Set<String> words, Iterable<Budget> budgets) => _only({
   for (final b in budgets)
-    if (_stems(b.name).any(words.contains)) b.id,
+    if (_stems(b.savedName).any(words.contains)) b.id,
 });
 
 String? _phrase(String low) =>
@@ -160,13 +169,16 @@ String? parseBudget(
   for (final b in budgets) {
     if (_clean(b.name) == low) return b.id;
   }
+  for (final b in budgets) {
+    if (b.names.any((n) => _clean(n) == low)) return b.id;
+  }
   final words = _stems(low);
   final found =
       _named(words, budgets) ??
       _only({
         for (final b in budgets)
           if (_stems(
-            b.name,
+            '${b.name} ${b.savedName}',
           ).any((n) => words.any((w) => w.length > 2 && n.startsWith(w))))
             b.id,
       }) ??
@@ -214,7 +226,9 @@ ParsedSpend parseSpend(
   final low = _clean(name);
   if (low.isEmpty) return ParsedSpend(sen: sen);
 
-  final plain = _clean(low.replaceAll(RegExp(r'\b(pay|paid|bills?)\b'), ' '));
+  final plain = _clean(
+    low.replaceAll(RegExp(r'\b(pay|paid|bayar|bills?|bil)\b'), ' '),
+  );
   for (final bill in bills) {
     final known = _clean(bill.name);
     if (known == low || known == plain) {
@@ -235,10 +249,14 @@ ParsedSpend parseSpend(
   for (final b in budgets) {
     budget ??= _clean(b.name) == low ? b.id : null;
   }
+  for (final b in budgets) {
+    budget ??= b.names.any((n) => _clean(n) == low) ? b.id : null;
+  }
   final words = _stems(low);
   budget ??= _named(words, budgets);
   if (budget == null &&
       (words.contains('bill') ||
+          words.contains('bil') ||
           bills.any((b) {
             final known = _clean(b.name);
             final letters = low.replaceAll(RegExp(r'\d'), '').trim();

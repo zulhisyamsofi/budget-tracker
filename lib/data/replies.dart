@@ -1,16 +1,18 @@
 import 'book.dart';
+import 'language.dart';
 import 'models.dart';
 import 'money.dart';
 import 'recap.dart';
 
 /// Answers a message that is not about a spend.
-const notASpend =
-    'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, '
-    'like “Lunch 18”.';
+String get notASpend => tr(
+  'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, like “Lunch 18”.',
+);
 
 /// The same, where money in and loans can be written too.
-const notUnderstood =
-    'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.';
+String get notUnderstood => tr(
+  'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.',
+);
 
 /// How a budget is doing right after a spend.
 enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
@@ -36,9 +38,9 @@ const _faces = {
   final planned = budget.monthly > 0;
   final money = rm(planned ? left.abs() : spent);
   final days = switch (daysLeft(parseDay(entry.day))) {
-    0 => 'and today is the last day',
-    1 => 'with 1 day to go',
-    final n => 'with $n days to go',
+    0 => tr('and today is the last day'),
+    1 => tr('with 1 day to go'),
+    final n => tr('with {count} days to go', {'count': n}),
   };
 
   final mood = bills && book.paidLastBill(entry) && (!planned || left >= 0)
@@ -60,40 +62,40 @@ const _faces = {
   final said = switch (mood) {
     Mood.billsPaid => ['That was the last bill. All paid for this month!'],
     Mood.noPlan => [
-      'Got it! That makes $money on $name this month.',
-      'Noted. You’ve spent $money on $name this month.',
+      'Got it! That makes {money} on {name} this month.',
+      'Noted. You’ve spent {money} on {name} this month.',
     ],
     Mood.fine when bills => [
-      'Got it, that one is paid. $money left for $name.',
-      'Paid and noted! $name still has $money left.',
+      'Got it, that one is paid. {money} left for {name}.',
+      'Paid and noted! {name} still has {money} left.',
     ],
     Mood.fine => [
-      'Got it! You have $money left for $name.',
-      'Done. $name still has $money left.',
-      'Noted! That leaves $money for $name.',
-      'Okay, taken from $name. $money left.',
+      'Got it! You have {money} left for {name}.',
+      'Done. {name} still has {money} left.',
+      'Noted! That leaves {money} for {name}.',
+      'Okay, taken from {name}. {money} left.',
     ],
     Mood.half => [
-      'Got it! You’re past halfway on $name, $money left.',
-      'Noted. More than half of $name is used, $money left.',
+      'Got it! You’re past halfway on {name}, {money} left.',
+      'Noted. More than half of {name} is used, {money} left.',
     ],
     Mood.low => [
-      'Heads up, $name is running low. Only $money left, $days.',
-      'Careful with $name! Just $money left, $days.',
-      'Noted, but go easy on $name. $money left, $days.',
+      'Heads up, {name} is running low. Only {money} left, {days}.',
+      'Careful with {name}! Just {money} left, {days}.',
+      'Noted, but go easy on {name}. {money} left, {days}.',
     ],
     Mood.empty => [
-      'That’s all of $name used up. Try to hold off until the 1st.',
-      'Nothing left for $name now. It starts fresh on the 1st.',
+      'That’s all of {name} used up. Try to hold off until the 1st.',
+      'Nothing left for {name} now. It starts fresh on the 1st.',
     ],
     // Only the spend that crossed the line is news.
     Mood.over when before >= 0 => [
-      'Oops, that puts $name over by $money. Try to hold off until the 1st.',
-      'Uh-oh, $name just went over by $money. Maybe slow down a little?',
+      'Oops, that puts {name} over by {money}. Try to hold off until the 1st.',
+      'Uh-oh, {name} just went over by {money}. Maybe slow down a little?',
     ],
     Mood.over => [
-      '$name is now $money over. Can the next one wait until the 1st?',
-      'Noted. That’s $money over for $name this month.',
+      '{name} is now {money} over. Can the next one wait until the 1st?',
+      'Noted. That’s {money} over for {name} this month.',
     ],
   };
   final faces = switch (mood) {
@@ -109,18 +111,35 @@ const _faces = {
   final turn = book.spendsUntil(entry);
   return (
     mood: mood,
-    text: '${said[turn % said.length]} ${faces[turn % faces.length]}',
+    text:
+        '${tr(said[turn % said.length], {'name': name, 'money': money, 'days': days})} '
+        '${faces[turn % faces.length]}',
   );
 }
 
 /// Tells how a finished month went. [name] is the month's, [next] the one after.
 String recapText(Recap recap, String name, String next) {
-  final spent = '$name is wrapped up! You spent ${rm(recap.spent)}';
-  if (recap.plan == 0) return '$spent in all. 👌';
   final under = recap.plan - recap.spent;
-  return under < 0
-      ? '$spent, ${rm(-under)} over plan. $next is a fresh start. 🍀'
+  final values = {
+    'name': name,
+    'spent': rm(recap.spent),
+    'money': rm(under.abs()),
+    'next': next,
+  };
+  return recap.plan == 0
+      ? tr('{name} is wrapped up! You spent {spent} in all. 👌', values)
+      : under < 0
+      ? tr(
+          '{name} is wrapped up! You spent {spent}, {money} over plan. {next} is a fresh start. 🍀',
+          values,
+        )
       : under == 0
-      ? '$spent, exactly your plan. 🎉'
-      : '$spent, ${rm(under)} under plan. 🎉';
+      ? tr(
+          '{name} is wrapped up! You spent {spent}, exactly your plan. 🎉',
+          values,
+        )
+      : tr(
+          '{name} is wrapped up! You spent {spent}, {money} under plan. 🎉',
+          values,
+        );
 }

@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
+import 'data/language.dart';
 import 'data/controller.dart';
 import 'data/legal.dart';
 import 'data/open_native.dart'
@@ -10,6 +13,9 @@ import 'ui/app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   addLicences();
+  // Until the settings are read.
+  language =
+      Language.of(PlatformDispatcher.instance.locale.languageCode) ?? language;
   runApp(const Opening());
 }
 
@@ -46,17 +52,17 @@ class _OpeningState extends State<Opening> {
                       mainAxisSize: MainAxisSize.min,
                       spacing: 16,
                       children: [
-                        const Text(
-                          'Your saved budget could not be opened. Nothing was '
-                          'deleted. In a browser, private browsing can cause '
-                          'this.',
+                        Text(
+                          tr(
+                            'Your saved budget could not be opened. Nothing was deleted. In a browser, private browsing can cause this.',
+                          ),
                           textAlign: TextAlign.center,
                         ),
                         FilledButton(
                           onPressed: () => setState(() {
                             _data = _open();
                           }),
-                          child: const Text('Try again'),
+                          child: Text(tr('Try again')),
                         ),
                       ],
                     ),

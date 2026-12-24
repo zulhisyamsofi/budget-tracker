@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/controller.dart';
 import '../data/money.dart';
 import 'scope.dart';
@@ -13,14 +14,14 @@ class MoneySheet extends StatefulWidget {
     required this.walletLabel,
     required this.button,
     required this.onSave,
-    this.amountLabel = 'How much? (RM)',
+    this.amountLabel,
     this.start,
     this.max,
     this.fromWallet = false,
     this.note,
   });
-  final String title, walletLabel, button, amountLabel;
-  final String? note;
+  final String title, walletLabel, button;
+  final String? amountLabel, note;
   final int? start, max;
 
   /// The wallet must hold enough.
@@ -53,12 +54,13 @@ class _MoneySheetState extends State<MoneySheet> {
     final sen = parseSen(_amount.text) ?? 0;
     final max = widget.max;
     final problem = max != null && sen > max
-        ? 'That is more than ${rm(max)}.'
+        ? tr('That is more than {money}.', {'money': rm(max)})
         : widget.fromWallet && sen > data.personal.balance(wallet)
         ? data.hidden
-              ? 'That is more than this wallet has.'
-              : 'There is only ${rm(data.personal.balance(wallet))} in this '
-                    'wallet.'
+              ? tr('That is more than this wallet has.')
+              : tr('There is only {money} in this wallet.', {
+                  'money': rm(data.personal.balance(wallet)),
+                })
         : null;
     void save() {
       if (sen == 0 || problem != null) return;
@@ -71,7 +73,7 @@ class _MoneySheetState extends State<MoneySheet> {
       title: widget.title,
       children: [
         Field(
-          widget.amountLabel,
+          widget.amountLabel ?? tr('How much? (RM)'),
           _amount,
           hint: '0',
           money: true,

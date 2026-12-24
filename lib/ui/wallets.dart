@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/money_parser.dart';
@@ -21,7 +22,7 @@ class WalletsScreen extends StatelessWidget {
     final p = scope.palette;
     final data = scope.data;
     final book = data.personal;
-    const label = Quiet('in all your wallets', size: 18);
+    final label = Quiet(tr('in all your wallets'), size: 18);
     return Screen(
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -30,25 +31,28 @@ class WalletsScreen extends StatelessWidget {
         children: [
           if (book.wallets.length > 1)
             BigButton(
-              'Move money',
+              tr('Move money'),
               colour: p.card,
               ink: p.ink,
               onTap: () => openSheet(context, const MoveSheet()),
             ),
           BigButton(
-            'Add money in',
+            tr('Add money in'),
             colour: p.mine,
             ink: p.onMine,
             onTap: () => openSheet(
               context,
               MoneySheet(
-                title: 'Money in',
-                amountLabel: 'How much came in? (RM)',
-                walletLabel: 'Into which wallet?',
-                button: 'Add money',
+                title: tr('Money in'),
+                amountLabel: tr('How much came in? (RM)'),
+                walletLabel: tr('Into which wallet?'),
+                button: tr('Add money'),
                 onSave: (sen, wallet) => (
                   undo: scope.data.income(sen, wallet),
-                  text: '${rm(sen)} added to ${book.wallet(wallet)!.name}',
+                  text: tr('{money} added to {name}', {
+                    'money': rm(sen),
+                    'name': book.wallet(wallet)!.name,
+                  }),
                 ),
               ),
             ),
@@ -67,7 +71,7 @@ class WalletsScreen extends StatelessWidget {
                       children: [
                         Text(
                           'RM $covered',
-                          semanticsLabel: 'Amounts are hidden',
+                          semanticsLabel: tr('Amounts are hidden'),
                           style: big(46),
                         ),
                         label,
@@ -76,7 +80,7 @@ class WalletsScreen extends StatelessWidget {
                   : MoneyText(book.allWallets, size: 46, label: label, gap: 6),
             ),
             IconButton(
-              tooltip: data.hidden ? 'Show amounts' : 'Hide amounts',
+              tooltip: data.hidden ? tr('Show amounts') : tr('Hide amounts'),
               onPressed: () => data.set('hide', data.hidden ? '0' : '1'),
               icon: Icon(
                 data.hidden
@@ -103,7 +107,7 @@ class WalletsScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(left: 16),
             child: LinkButton(
-              'Add a wallet',
+              tr('Add a wallet'),
               onTap: () => openSheet(context, const WalletSheet()),
             ),
           ),
@@ -170,25 +174,31 @@ class _WalletSheetState extends State<WalletSheet> {
         ? sen
         : edit.opening + sen - data.personal.balance(edit.id);
     return SheetFrame(
-      title: edit == null ? 'New wallet' : edit.name,
+      title: edit == null ? tr('New wallet') : edit.name,
       children: [
-        Field('Name', _name, hint: 'Savings account', autofocus: edit == null),
+        Field(
+          tr('Name'),
+          _name,
+          hint: tr('Savings account'),
+          autofocus: edit == null,
+        ),
         Field(
           widget.onAdded == null
-              ? 'How much is in it now? (RM)'
+              ? tr('How much is in it now? (RM)')
               // The message is about to change it.
-              : 'How much was in it before this? (RM)',
+              : tr('How much was in it before this? (RM)'),
           _amount,
           hint: edit != null && data.hidden ? covered : '0',
           money: true,
         ),
         if (edit != null)
-          const Quiet(
-            'Change this if it does not match your real balance. It does not '
-            'count as spending or income.',
+          Quiet(
+            tr(
+              'Change this if it does not match your real balance. It does not count as spending or income.',
+            ),
           ),
         BigButton(
-          edit == null ? 'Add wallet' : 'Save',
+          edit == null ? tr('Add wallet') : tr('Save'),
           colour: p.mine,
           ink: p.onMine,
           onTap: opening == null || _name.text.trim().isEmpty
@@ -203,18 +213,18 @@ class _WalletSheetState extends State<WalletSheet> {
                   if (widget.onAdded case final added?) {
                     added(data.wallets.last.id);
                   } else {
-                    scope.notice.show('Wallet saved', undo);
+                    scope.notice.show(tr('Wallet saved'), undo);
                   }
                 },
         ),
         if (edit != null && data.canRemove(edit))
           Center(
             child: LinkButton(
-              'Remove this wallet',
+              tr('Remove this wallet'),
               onTap: () {
                 final undo = data.removeWallet(edit);
                 Navigator.pop(context);
-                scope.notice.show('Wallet removed', undo);
+                scope.notice.show(tr('Wallet removed'), undo);
               },
             ),
           ),
@@ -271,20 +281,26 @@ class _MoveSheetState extends State<MoveSheet> {
     final problem = sen <= has
         ? null
         : data.hidden
-        ? 'That is more than this wallet has.'
-        : 'There is only ${rm(has)} in ${names[from]}.';
+        ? tr('That is more than this wallet has.')
+        : tr('There is only {money} in {name}.', {
+            'money': rm(has),
+            'name': names[from]!,
+          });
     void save() {
       if (sen == 0 || problem != null) return;
       final undo = data.move(sen, from: from, to: to, edit: edit);
       Navigator.pop(context);
-      scope.notice.show('${rm(sen)} moved to ${names[to]}', undo);
+      scope.notice.show(
+        tr('{money} moved to {name}', {'money': rm(sen), 'name': names[to]!}),
+        undo,
+      );
     }
 
     return SheetFrame(
-      title: 'Move money',
+      title: tr('Move money'),
       children: [
         Field(
-          'How much? (RM)',
+          tr('How much? (RM)'),
           _amount,
           hint: '0',
           money: true,
@@ -293,7 +309,7 @@ class _MoveSheetState extends State<MoveSheet> {
         ),
         if (problem != null) Quiet(problem),
         Labelled(
-          'From',
+          tr('From'),
           Chips(
             names,
             from,
@@ -305,7 +321,7 @@ class _MoveSheetState extends State<MoveSheet> {
           ),
         ),
         Labelled(
-          'To',
+          tr('To'),
           Chips(
             names,
             to,
@@ -315,9 +331,9 @@ class _MoveSheetState extends State<MoveSheet> {
             }),
           ),
         ),
-        const Quiet('It does not count as spending or income.'),
+        Quiet(tr('It does not count as spending or income.')),
         BigButton(
-          edit == null ? 'Move it' : 'Save',
+          edit == null ? tr('Move it') : tr('Save'),
           colour: p.mine,
           ink: p.onMine,
           onTap: sen == 0 || problem != null ? null : save,
@@ -325,11 +341,11 @@ class _MoveSheetState extends State<MoveSheet> {
         if (edit != null)
           Center(
             child: LinkButton(
-              'Remove it',
+              tr('Remove it'),
               onTap: () {
                 final undo = data.removeEntry(edit);
                 Navigator.pop(context);
-                scope.notice.show('Removed', undo);
+                scope.notice.show(tr('Removed'), undo);
               },
             ),
           ),

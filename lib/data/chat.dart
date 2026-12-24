@@ -60,14 +60,17 @@ const _chatter = {
   ...{'spend', 'paid', 'pay', 'bought', 'buy', 'got', 'used', 'for', 'on'},
   ...{'at', 'a', 'an', 'the', 'some', 'it', 'its', "it's", 'it’s', 'was'},
   ...{'is', 'about', 'around', 'to', 'beli', 'bayar', 'untuk', 'saya'},
+  ...{'aku', 'kami', 'kita', 'dah', 'sudah', 'telah', 'belanja', 'habis'},
+  ...{'guna', 'pakai', 'sebanyak', 'dekat', 'kat', 'di', 'pada', 'tu', 'ni'},
+  ...{'itu', 'ini', 'je', 'sahaja', 'kena', 'nak'},
 };
 
 final _otherDay = RegExp(
-  r'\b(yesterday|semalam|last night)\b',
+  r'\b(yesterday|malam semalam|malam tadi|semalam|last night)\b',
   caseSensitive: false,
 );
 final _sameDay = RegExp(
-  r'\b(today|tonight|just now|hari ini|tadi)\b',
+  r'\b(today|tonight|just now|hari ini|hari ni|(?:pagi |tengah hari |petang )?tadi|malam ini|malam ni)\b',
   caseSensitive: false,
 );
 final _moneyWord = RegExp(
@@ -76,11 +79,11 @@ final _moneyWord = RegExp(
 );
 final _question = RegExp(
   r'\?\s*$|^(what|how|why|when|where|who|which|can|could|do|does|did|is|are|'
-  r'show|tell|help|apa|berapa|kenapa|bila|siapa|macam|boleh|tolong)\s',
+  r'show|tell|help|apa|berapa|kenapa|bila|siapa|macam|bagaimana|mana|adakah|apakah|tunjuk|boleh|tolong)\s',
   caseSensitive: false,
 );
 final _cancel = RegExp(
-  r'^(cancel|never ?mind|forget it|skip|no|batal|tak jadi)[.!]*$',
+  r'^(cancel|never ?mind|forget it|skip|no|batal|batalkan|tak jadi|tak payah|tak|tidak|lupakan)[.!]*$',
   caseSensitive: false,
 );
 
@@ -103,7 +106,9 @@ const _banks = [
   Iterable<Wallet> wallets, {
   bool private = false,
 }) {
-  const by = r'(?:(?:paid|using|with|from|by|via)\s+)+(?:my\s+)?';
+  const by =
+      r'(?:(?:paid|using|with|from|by|via|bayar|guna|pakai|dengan|dari|daripada|'
+      r'melalui)\s+)+(?:my\s+|duit\s+)?';
   const money = r'(?:rm\s*)?[\d.,]*';
   String? without(String name, {bool anywhere = false}) {
     final n = RegExp.escape(name.trim());
@@ -128,10 +133,12 @@ const _banks = [
   final all = wallets.toList()
     ..sort((a, b) => b.name.length.compareTo(a.name.length));
   for (final w in all) {
-    if (without(w.name, anywhere: private) case final rest?) {
-      text = rest;
-      wallet ??= w.id;
-      if (!private) return (text: text, wallet: wallet);
+    for (final name in w.names) {
+      if (without(name, anywhere: private) case final rest?) {
+        text = rest;
+        wallet ??= w.id;
+        if (!private) return (text: text, wallet: wallet);
+      }
     }
   }
   // "maybank" is enough for the wallet "Maybank Savings".
@@ -198,7 +205,10 @@ Message readMessage(
   if (read.name.isNotEmpty) name = read.name;
   if (read.budget == billsBudget && read.bill == null) {
     name = name
-        .replaceAll(RegExp(r'^bills?\b|\bbills?$', caseSensitive: false), '')
+        .replaceAll(
+          RegExp(r'^(bills?|bil)\b|\b(bills?|bil)$', caseSensitive: false),
+          '',
+        )
         .trim();
   }
   final start = name.split(' ').first;
@@ -384,7 +394,10 @@ extension Chat on Controller {
 
     final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
     final parts = text.split(
-      RegExp(r',\s+|;|&|\+|\s(?:and|then|dan)\s', caseSensitive: false),
+      RegExp(
+        r',\s+|;|&|\+|\s(?:and|then|dan|lepas tu)\s',
+        caseSensitive: false,
+      ),
     );
     // "Lunch 18, petrol 50" is two spends. "Fish and chips 12" is one.
     final several =
@@ -446,7 +459,7 @@ extension Chat on Controller {
       _ => income(
         sen,
         wallet,
-        label: m.label.isEmpty ? 'Money in' : m.label,
+        label: m.label.isEmpty ? moneyIn : m.label,
         day: day,
       ),
     };

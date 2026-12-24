@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/recap.dart';
@@ -11,11 +12,12 @@ import 'palette.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
-String monthName(String month) => months[int.parse(month.substring(5, 7)) - 1];
+String monthName(String month) =>
+    tr(months[int.parse(month.substring(5, 7)) - 1]);
 
 /// The month after [month].
 String nextMonthName(String month) =>
-    months[int.parse(month.substring(5, 7)) % 12];
+    tr(months[int.parse(month.substring(5, 7)) % 12]);
 
 void showRecap(BuildContext context, Recap recap) {
   final scope = Scope.of(context);
@@ -108,7 +110,9 @@ class _RecapScreenState extends State<_RecapScreen>
                           _rise(
                             0,
                             Quiet(
-                              'You spent in ${monthName(r.month)}',
+                              tr('You spent in {month}', {
+                                'month': monthName(r.month),
+                              }),
                               size: 18,
                             ),
                           ),
@@ -145,16 +149,31 @@ class _RecapScreenState extends State<_RecapScreen>
                               [
                                 if (r.plan > 0)
                                   under < 0
-                                      ? '${rm(-under)} over plan. '
-                                            '${nextMonthName(r.month)} is a '
-                                            'fresh start.'
+                                      ? tr(
+                                          '{money} over plan. {next} is a fresh start.',
+                                          {
+                                            'money': rm(-under),
+                                            'next': nextMonthName(r.month),
+                                          },
+                                        )
                                       : under == 0
-                                      ? 'Exactly your plan.'
-                                      : '${rm(under)} under plan!',
+                                      ? tr('Exactly your plan.')
+                                      : tr('{money} under plan!', {
+                                          'money': rm(under),
+                                        }),
                                 if (most != null)
-                                  'Most went to ${most.budget.name}'
-                                      '${_afterBills(r) ? ', after bills' : ''}'
-                                      ': ${rm(most.sen)}.',
+                                  _afterBills(r)
+                                      ? tr(
+                                          'Most went to {name}, after bills: {money}.',
+                                          {
+                                            'name': most.budget.name,
+                                            'money': rm(most.sen),
+                                          },
+                                        )
+                                      : tr('Most went to {name}: {money}.', {
+                                          'name': most.budget.name,
+                                          'money': rm(most.sen),
+                                        }),
                                 // The amount stays with its RM.
                               ].join('\n').replaceAll('RM ', 'RM\u00a0'),
                               style: TextStyle(
@@ -171,10 +190,17 @@ class _RecapScreenState extends State<_RecapScreen>
                               Words(
                                 r.kept == count
                                     ? count == 1
-                                          ? 'You kept to your budget'
-                                          : 'You kept to all $count budgets'
-                                    : 'You kept to ${r.kept} of $count '
-                                          '${count == 1 ? 'budget' : 'budgets'}',
+                                          ? tr('You kept to your budget')
+                                          : tr(
+                                              'You kept to all {count} budgets',
+                                              {'count': count},
+                                            )
+                                    : count == 1
+                                    ? tr('You kept to 0 of 1 budget')
+                                    : tr(
+                                        'You kept to {kept} of {count} budgets',
+                                        {'kept': r.kept, 'count': count},
+                                      ),
                                 style: big(24).copyWith(color: p.ink),
                               ),
                             ),
@@ -192,8 +218,10 @@ class _RecapScreenState extends State<_RecapScreen>
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 22),
                       child: BigButton(
                         r.month == scope.data.lastMonth
-                            ? 'Start ${nextMonthName(r.month)}'
-                            : 'Back',
+                            ? tr('Start {next}', {
+                                'next': nextMonthName(r.month),
+                              })
+                            : tr('Back'),
                         colour: p.mine,
                         ink: p.onMine,
                         onTap: () => Navigator.pop(context),
@@ -254,7 +282,9 @@ class _BudgetLine extends StatelessWidget {
             ),
           ),
           Text(
-            over > 0 ? '${rm(over)} over' : '${rm(-over)} left',
+            over > 0
+                ? tr('{money} over', {'money': rm(over)})
+                : tr('{money} left', {'money': rm(-over)}),
             style: TextStyle(fontSize: 15, color: over > 0 ? p.down : p.quiet),
           ),
           AnimatedBuilder(
@@ -273,7 +303,7 @@ class _BudgetLine extends StatelessWidget {
               over > 0
                   ? Icons.remove_circle_outline_rounded
                   : Icons.check_circle_rounded,
-              semanticLabel: over > 0 ? 'Went over' : 'Kept',
+              semanticLabel: over > 0 ? tr('Went over') : tr('Kept'),
               color: over > 0 ? p.down : p.up,
               size: 28,
             ),

@@ -1,11 +1,13 @@
 name: budget_tracker
 description: A simple budget and expense tracker for one person or a family.
 publish_to: none
-version: 0.15.0+17
+version: 0.16.0+18
 environment:
   sdk: ^3.10.0
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   drift: 2.30.0
   sqlite3: 2.9.4

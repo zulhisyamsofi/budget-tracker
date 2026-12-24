@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/language.dart';
 import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
@@ -114,6 +116,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     listenable: Listenable.merge([widget.data, _notice]),
     builder: (context, _) {
       final data = widget.data;
+      language = data.speaks;
       final settings = data.settings;
       final dark = switch (settings['mode']) {
         'light' => false,
@@ -135,6 +138,10 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
         child: MaterialApp(
           title: 'Budget Tracker',
           debugShowCheckedModeBanner: false,
+          // For the calendar, and for a screen reader's voice.
+          locale: Locale(language.name),
+          supportedLocales: [for (final l in Language.values) Locale(l.name)],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: ThemeData(
             brightness: brightness,
             fontFamily: 'Onest',
@@ -183,11 +190,12 @@ enum Tabs { home, wallets, owed, savings, people, settings }
 /// Why the family side may be behind, in words. Null when it is up to date.
 String? _status(Family family) => switch (family.trouble) {
   null => null,
-  Trouble.busy =>
+  Trouble.busy => tr(
     'Sharing is paused until tomorrow. Everything you add is kept.',
-  _ when family.unsent => 'Not sent yet. It goes when you are online.',
-  Trouble.offline => 'Offline. You may not see the latest.',
-  _ => 'Sharing is not working right now.',
+  ),
+  _ when family.unsent => tr('Not sent yet. It goes when you are online.'),
+  Trouble.offline => tr('Offline. You may not see the latest.'),
+  _ => tr('Sharing is not working right now.'),
 };
 
 /// Says that this app is older than the family's, or that a newer one is out.
@@ -227,19 +235,24 @@ class _NewVersionState extends State<_NewVersion> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(
                   !behind
-                      ? 'New version available'
-                      : 'Your family added something this version can’t show, '
-                            'so amounts may be off. ${apk != null
-                                ? ''
-                                : kIsWeb
-                                ? 'Close the app and open it again to update.'
-                                : 'It will show after the next update.'}',
+                      ? tr('New version available')
+                      : [
+                          tr(
+                            'Your family added something this version can’t show, so amounts may be off.',
+                          ),
+                          if (apk == null)
+                            kIsWeb
+                                ? tr(
+                                    'Close the app and open it again to update.',
+                                  )
+                                : tr('It will show after the next update.'),
+                        ].join(' '),
                 ),
               ),
             ),
             if (apk != null)
               LinkButton(
-                'Download',
+                tr('Download'),
                 onTap: () async {
                   final notice = scope.notice;
                   var opened = false;
@@ -248,15 +261,16 @@ class _NewVersionState extends State<_NewVersion> {
                   } catch (_) {}
                   notice.show(
                     opened
-                        ? 'Open the downloaded file to update. Your records '
-                              'stay.'
-                        : 'The download could not be opened.',
+                        ? tr(
+                            'Open the downloaded file to update. Your records stay.',
+                          )
+                        : tr('The download could not be opened.'),
                   );
                 },
               ),
             if (!behind)
               IconButton(
-                tooltip: 'Not now',
+                tooltip: tr('Not now'),
                 onPressed: () => setState(() => _later = apk),
                 icon: Icon(Icons.close_rounded, color: p.ink),
               ),
@@ -289,8 +303,8 @@ class _SpaceSwitch extends StatelessWidget {
           child: Row(
             children: [
               for (final (key, name, on) in [
-                ('mine', 'Personal', !family),
-                ('family', 'Family', family),
+                ('mine', tr('Personal'), !family),
+                ('family', tr('Family'), family),
               ])
                 Expanded(
                   child: TurningColour(
@@ -408,14 +422,16 @@ class _ShellState extends State<Shell> {
     }
 
     final tabs = [
-      (Tabs.home, grid ? 'Budgets' : 'Chat'),
-      if (!shared) (Tabs.wallets, 'Wallets'),
-      if (!shared) (Tabs.owed, 'Owed'),
-      (Tabs.savings, 'Savings'),
+      (Tabs.home, grid ? tr('Budgets') : tr('Chat')),
+      if (!shared) (Tabs.wallets, tr('Wallets')),
+      if (!shared) (Tabs.owed, tr('Owed')),
+      (Tabs.savings, tr('Savings')),
       if (shared)
         (
           Tabs.people,
-          family.asking.isEmpty ? 'People' : 'People (${family.asking.length})',
+          family.asking.isEmpty
+              ? tr('People')
+              : tr('People ({count})', {'count': family.asking.length}),
         ),
     ];
     const last = 44.0;
@@ -472,7 +488,7 @@ class _ShellState extends State<Shell> {
                           child: tab(
                             Tabs.settings,
                             const Icon(Icons.tune_rounded),
-                            label: 'Settings',
+                            label: tr('Settings'),
                           ),
                         ),
                       ],
@@ -543,7 +559,10 @@ class _ShellState extends State<Shell> {
                       if (scope.data.problem != null)
                         TextButton(
                           onPressed: scope.data.dismissProblem,
-                          child: Text('OK', style: TextStyle(color: p.back)),
+                          child: Text(
+                            tr('OK'),
+                            style: TextStyle(color: p.back),
+                          ),
                         )
                       else if (scope.notice.undo case final undo?)
                         TextButton(
@@ -552,7 +571,7 @@ class _ShellState extends State<Shell> {
                             undo();
                           },
                           child: Text(
-                            'Undo',
+                            tr('Undo'),
                             style: TextStyle(
                               color: p.back,
                               fontSize: 16,

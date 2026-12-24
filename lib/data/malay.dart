@@ -1,0 +1,878 @@
+/// The app in Malay, by the English words in the code. Friendly, everyday
+/// Malaysian Malay: “dah” and “tak” are on purpose. What Chat says
+/// is looser and mixes in English, the way young Malaysians text. Names in {braces} are
+/// filled in, and must be the same on both sides. A test checks that every
+/// text of the app is here.
+const malay = <String, String>{
+  'Sharing is paused until tomorrow. Everything you add is kept.':
+      'Perkongsian berhenti sekejap sampai esok. Semua yang anda tambah tetap disimpan.',
+  'Not sent yet. It goes when you are online.':
+      'Belum dihantar. Ia dihantar bila anda dalam talian.',
+  'Offline. You may not see the latest.':
+      'Tiada internet. Mungkin ada yang terbaru belum nampak.',
+  'Sharing is not working right now.': 'Perkongsian ada masalah sekarang.',
+  'New version available': 'Versi baharu dah ada',
+  'Your family added something this version can’t show, so amounts may be off.':
+      'Keluarga anda tambah sesuatu yang versi ini tak boleh tunjuk, jadi jumlah mungkin tak tepat.',
+  'Close the app and open it again to update.':
+      'Tutup aplikasi dan buka semula untuk kemas kini.',
+  'It will show after the next update.':
+      'Ia akan nampak selepas kemas kini nanti.',
+  'Download': 'Muat turun',
+  'Open the downloaded file to update. Your records stay.':
+      'Buka fail yang dimuat turun untuk kemas kini. Rekod anda kekal.',
+  'The download could not be opened.': 'Muat turun tak dapat dibuka.',
+  'Not now': 'Nanti dulu',
+  'Personal': 'Peribadi',
+  'Family': 'Keluarga',
+  'Budgets': 'Bajet',
+  'Chat': 'Sembang',
+  'Wallets': 'Dompet',
+  'Owed': 'Hutang',
+  'Savings': 'Tabung',
+  'People': 'Ahli',
+  'People ({count})': 'Ahli ({count})',
+  'Settings': 'Tetapan',
+  'OK': 'OK',
+  'Undo': 'Buat asal',
+  'No copy yet': 'Belum ada salinan',
+  'Last copy: {moment}': 'Salinan terakhir: {moment}',
+  'Off. Your own records are only on this phone':
+      'Tutup. Rekod anda cuma ada dalam telefon ini',
+  'One more step: keep your code': 'Satu langkah lagi: simpan kod anda',
+  'On. {lastCopy}': 'Hidup. {lastCopy}',
+  'Waiting for the internet. {lastCopy}': 'Tunggu internet. {lastCopy}',
+  'Paused until tomorrow. {lastCopy}': 'Berhenti sampai esok. {lastCopy}',
+  'Not working right now. {lastCopy}': 'Ada masalah sekarang. {lastCopy}',
+  'Show my code': 'Tunjuk kod saya',
+  'Yes, keep them safe': 'Ya, tolong simpan',
+  'Automatic backup': 'Sandaran automatik',
+  'It runs by itself': 'Jalan sendiri',
+  'After you add something, while the app is open and online.':
+      'Selepas anda tambah sesuatu, semasa aplikasi dibuka dan ada internet.',
+  'Only you can read it': 'Hanya anda boleh baca',
+  'Your phone locks the copy before it is sent.':
+      'Telefon anda kunci salinan itu sebelum dihantar.',
+  'One code brings it back': 'Satu kod untuk dapat semula',
+  'You get the code next. Without it, nobody can open the copy.':
+      'Lepas ini anda dapat kodnya. Tanpa kod itu, tiada siapa boleh buka salinan ini.',
+  'Turn on': 'Hidupkan',
+  'Save a file instead': 'Simpan sebagai fail',
+  'Last file saved: {day}': 'Fail terakhir disimpan: {day}',
+  'Keep this code safe': 'Simpan kod ini baik-baik',
+  'Your backup code': 'Kod sandaran anda',
+  'You need it to get your records back on a new phone. Keep it outside this phone too, such as in a password manager. Anyone who has it can read your records.':
+      'Kod ini perlu untuk dapatkan semula rekod anda di telefon baharu. Simpan juga di luar telefon ini, contohnya dalam pengurus kata laluan. Sesiapa yang ada kod ini boleh baca rekod anda.',
+  'Copy the code': 'Salin kod',
+  'Budget Tracker backup code: {code}': 'Kod sandaran Budget Tracker: {code}',
+  'Copied. Save it now.': 'Dah disalin. Simpan sekarang.',
+  'I have written it down': 'Saya dah tulis',
+  'Your records are safe now': 'Rekod anda selamat sekarang',
+  'Your records are safe': 'Rekod anda selamat',
+  '{backupStatus}. There is one for each of the last seven days you used the app.':
+      '{backupStatus}. Ada satu salinan untuk setiap tujuh hari terakhir anda guna aplikasi ini.',
+  'Show my backup code': 'Tunjuk kod sandaran saya',
+  'Save a file as well': 'Simpan fail juga',
+  'The file is not locked': 'Fail ini tidak dikunci',
+  'Turn off and delete the online copy': 'Tutup dan padam salinan dalam talian',
+  'Turn off the backup?': 'Tutup sandaran?',
+  'Every online copy will be deleted, and your backup code will stop working. The records on this phone stay.':
+      'Semua salinan dalam talian akan dipadam, dan kod sandaran anda tak boleh dipakai lagi. Rekod dalam telefon ini kekal.',
+  'Turn off and delete': 'Tutup dan padam',
+  'Automatic backup is off': 'Sandaran automatik ditutup',
+  'Choose a day': 'Pilih hari',
+  'Restore a backup': 'Pulihkan sandaran',
+  'Backup code': 'Kod sandaran',
+  'Find my records': 'Cari rekod saya',
+  'Use a backup file instead': 'Guna fail sandaran',
+  '1 wallet': '1 dompet',
+  '{count} wallets': '{count} dompet',
+  '1 savings jar': '1 tabung',
+  '{count} savings jars': '{count} tabung',
+  'Found them 🎉': 'Dah jumpa 🎉',
+  '1 record': '1 rekod',
+  '{count} records': '{count} rekod',
+  'and': 'dan',
+  'This copy is from {moment}.': 'Salinan ini dari {moment}.',
+  'Your family budget comes back too.': 'Bajet keluarga anda pun akan kembali.',
+  'To come back to your family, ask an owner to invite you back.':
+      'Untuk kembali ke keluarga anda, minta pemilik jemput anda semula.',
+  'Everything of your own on this phone now will be replaced.':
+      'Semua rekod anda sendiri dalam telefon ini akan diganti.',
+  'Bring everything back': 'Kembalikan semua',
+  'Welcome back. Your records are here': 'Selamat kembali. Rekod anda dah ada',
+  'Your records are here. Ask an owner to invite you back to your family.':
+      'Rekod anda dah ada. Minta pemilik jemput anda semula ke keluarga.',
+  'Choose another day': 'Pilih hari lain',
+  'AM': 'PG',
+  'PM': 'PTG',
+  '{name} paid, {money}': '{name} dah dibayar, {money}',
+  'Okay, not this month': 'Okey, bukan bulan ini',
+  'Not this month': 'Bukan bulan ini',
+  'All paid': 'Semua dah dibayar',
+  'Still to pay': 'Belum dibayar',
+  'Tap one when you’ve paid it.': 'Tekan bila dah bayar.',
+  'Done': 'Siap',
+  'Over': 'Terlebih',
+  'Left': 'Baki',
+  'Not set': 'Belum ditetapkan',
+  'Spent': 'Belanja',
+  'This month': 'Bulan ini',
+  'Remembered bills': 'Bil yang diingati',
+  '{name}, paid': '{name}, dah dibayar',
+  'Forget {name}': 'Lupakan {name}',
+  'Name': 'Nama',
+  'Each month (RM)': 'Setiap bulan (RM)',
+  'Save budget': 'Simpan bajet',
+  'Budget saved': 'Bajet disimpan',
+  'Remove this category': 'Buang kategori ini',
+  'Category removed': 'Kategori dibuang',
+  'It can be removed once nothing is recorded in it.':
+      'Ia boleh dibuang bila tiada rekod di dalamnya.',
+  'New category': 'Kategori baharu',
+  'Pets': 'Kucing',
+  'You already have {name}.': '{name} dah ada.',
+  'You can leave the amount empty and set it later.':
+      'Jumlah boleh dikosongkan dulu dan diisi kemudian.',
+  'Add category': 'Tambah kategori',
+  '{name} added': '{name} ditambah',
+  'Your budgets': 'Bajet anda',
+  'How much for each, every month? You can skip any.':
+      'Berapa untuk setiap satu, setiap bulan? Boleh langkau mana-mana.',
+  'Each month': 'Setiap bulan',
+  'Save budgets': 'Simpan bajet',
+  'by {who}': 'oleh {who}',
+  'Removing it also removes any payments on this debt.':
+      'Kalau dibuang, semua bayaran untuk hutang ini pun akan dibuang.',
+  'Remove it': 'Buang',
+  'Removed': 'Dah dibuang',
+  'Only {who} can change this.': 'Hanya {who} boleh ubah ini.',
+  'Open the Family side to change this.':
+      'Buka bahagian Keluarga untuk ubah ini.',
+  'Pick an emoji': 'Pilih emoji',
+  'Close': 'Tutup',
+  'Search': 'Cari',
+  'Happy, cake, kucing': 'Gembira, kek, kucing',
+  'The emojis could not be loaded. Check your connection.':
+      'Emoji tak dapat dimuatkan. Semak internet anda.',
+  'Try again': 'Cuba lagi',
+  'Getting the emojis…': 'Sedang ambil emoji…',
+  'No emoji found for “{text}”.': 'Tiada emoji untuk “{text}”.',
+  'Smileys and people': 'Senyuman dan orang',
+  'Animals and nature': 'Haiwan dan alam',
+  'Food and drink': 'Makanan dan minuman',
+  'Activities': 'Aktiviti',
+  'Travel and places': 'Perjalanan dan tempat',
+  'Objects': 'Objek',
+  'Symbols': 'Simbol',
+  'Flags': 'Bendera',
+  'Love': 'Sayang',
+  'Good': 'Bagus',
+  'Funny': 'Kelakar',
+  'Wow': 'Wah',
+  'Well done': 'Syabas',
+  'Oops': 'Alamak',
+  'Close reactions': 'Tutup reaksi',
+  'More emojis': 'Lagi emoji',
+  'You': 'Anda',
+  'Someone': 'Seseorang',
+  'That did not work. Please try again.': 'Tak berjaya. Sila cuba lagi.',
+  'One moment': 'Sekejap',
+  'Stop waiting': 'Berhenti tunggu',
+  'Almost in': 'Sikit lagi',
+  'An owner of the family now has to let you in. Tell them this number, so they know that it is you.':
+      'Sekarang pemilik keluarga perlu benarkan anda masuk. Beritahu dia nombor ini, supaya dia tahu itu memang anda.',
+  'You can close the app and come back later.':
+      'Anda boleh tutup aplikasi dan datang semula nanti.',
+  'Start a family': 'Mulakan keluarga',
+  'I have an invite': 'Saya ada jemputan',
+  'I have a recovery code': 'Saya ada kod pemulihan',
+  'One budget for all of you': 'Satu bajet untuk semua',
+  'Everyone sees the family budgets, and who paid for what.':
+      'Semua orang nampak bajet keluarga, dan siapa bayar apa.',
+  'Your family never sees your own budget, wallets and balances.':
+      'Keluarga anda tak akan nampak bajet, dompet dan baki anda sendiri.',
+  'Family records go online, locked so that only your family can read them.':
+      'Rekod keluarga disimpan dalam talian dan dikunci, jadi hanya keluarga anda boleh baca.',
+  'No account, email or password.': 'Tak perlu akaun, e-mel atau kata laluan.',
+  'Your name': 'Nama anda',
+  'What they call you': 'Nama panggilan anda',
+  'Your family sees this name next to what you add.':
+      'Keluarga anda nampak nama ini di sebelah apa yang anda tambah.',
+  'Start': 'Mula',
+  'Join your family': 'Sertai keluarga anda',
+  'Invite': 'Jemputan',
+  'Ask to join': 'Minta untuk sertai',
+  'Please paste your invite first.': 'Sila tampal jemputan anda dulu.',
+  'Come back as an owner': 'Kembali sebagai pemilik',
+  'Recovery code': 'Kod pemulihan',
+  'Your name and family records come back. Your old phone is taken out of the family. Your own wallets and records come back only from your backup file.':
+      'Nama dan rekod keluarga anda akan kembali. Telefon lama anda dikeluarkan dari keluarga. Dompet dan rekod anda sendiri hanya kembali dari fail sandaran anda.',
+  'Come back': 'Kembali',
+  'Please add your recovery code first.':
+      'Sila masukkan kod pemulihan anda dulu.',
+  'Pasting was not allowed. Tap Paste again and allow it, or type the code.':
+      'Tampal tidak dibenarkan. Tekan Tampal sekali lagi dan benarkan, atau taip kod itu.',
+  'There is nothing to paste. Copy the code first.':
+      'Tiada apa untuk ditampal. Salin kod itu dulu.',
+  'What you copied is not an invite. Copy the whole message you were sent, then tap Paste.':
+      'Yang anda salin bukan jemputan. Salin seluruh mesej yang anda terima, kemudian tekan Tampal.',
+  'What you copied is not a backup code. Copy it again, then tap Paste.':
+      'Yang anda salin bukan kod sandaran. Salin sekali lagi, kemudian tekan Tampal.',
+  'What you copied is not a recovery code. Copy it again, then tap Paste.':
+      'Yang anda salin bukan kod pemulihan. Salin sekali lagi, kemudian tekan Tampal.',
+  'Paste': 'Tampal',
+  'Your recovery code': 'Kod pemulihan anda',
+  'There is no account, so this code is your way back if you lose this phone. Keep it somewhere private, such as a password manager. Anyone who has it can open the family budget as you.':
+      'Tiada akaun, jadi kod inilah jalan kembali kalau telefon ini hilang. Simpan di tempat peribadi, contohnya dalam pengurus kata laluan. Sesiapa yang ada kod ini boleh buka bajet keluarga sebagai anda.',
+  'today': 'hari ini',
+  'tomorrow': 'esok',
+  'Your invite': 'Jemputan anda',
+  'Invite {name} back': 'Jemput {name} semula',
+  'It works for one person, once, until {when}. After they use it, you check their number and let them in.':
+      'Untuk seorang sahaja, sekali guna, sampai {when}. Selepas dia guna, anda semak nombornya dan benarkan dia masuk.',
+  'It is only for {name}, once, until {when}. After they use it, you check their number and let them in.':
+      'Hanya untuk {name}, sekali guna, sampai {when}. Selepas dia guna, anda semak nombornya dan benarkan dia masuk.',
+  'This is a new invite. The one before still works too.':
+      'Ini jemputan baharu. Yang sebelum ini pun masih boleh dipakai.',
+  'Copy the invite': 'Salin jemputan',
+  'Join our family budget. Open Budget Tracker, go to the family side, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.':
+      'Jom sertai bajet keluarga kita. Buka Budget Tracker, pergi ke bahagian Keluarga, pilih “Saya ada jemputan”, dan tampal mesej ini.\n\n{code}\n\nSekali guna sahaja, sampai {time} pada {date}.',
+  'Copied. Paste it in a message to them.':
+      'Dah disalin. Tampal dalam mesej kepada dia.',
+  'Invite another person': 'Jemput seorang lagi',
+  'Invite someone': 'Jemput seseorang',
+  'Your family': 'Keluarga anda',
+  'Looking up who is here.': 'Sedang lihat siapa ada di sini.',
+  'The list shows when you are online.': 'Senarai muncul bila ada internet.',
+  'Owner': 'Pemilik',
+  'Your way back if you lose this phone':
+      'Jalan kembali kalau telefon ini hilang',
+  'You are the only owner. Tap someone to make them an owner too, so they can help you back in.':
+      'Anda satu-satunya pemilik. Tekan nama seseorang untuk jadikan dia pemilik juga, supaya dia boleh bantu anda masuk semula.',
+  '{name} wants to join': '{name} nak sertai',
+  '{back} wants to come back': '{back} nak kembali',
+  'Ask them for the number on their phone. Let them in only if it is this one.':
+      'Tanya dia nombor di telefonnya. Benarkan masuk hanya kalau nombornya sama dengan ini.',
+  'They wrote their name as {name}.': 'Dia tulis namanya sebagai {name}.',
+  'Let them in': 'Benarkan masuk',
+  'No': 'Tidak',
+  'They are no longer in the family.': 'Dia dah tiada dalam keluarga ini.',
+  'Remove {name}?': 'Keluarkan {name}?',
+  'They get nothing new from now on. What {name} added stays in the family budget. The app cannot erase what they already saw.':
+      'Mulai sekarang dia tak akan dapat apa-apa yang baharu. Apa yang {name} dah tambah kekal dalam bajet keluarga. Aplikasi tak boleh padam apa yang dia dah nampak.',
+  'Remove {name}': 'Keluarkan {name}',
+  '{name} was removed': '{name} dah dikeluarkan',
+  'Keep {name}': 'Kekalkan {name}',
+  'Invite back': 'Jemput semula',
+  'For when {name} has a new phone or installed the app again. They keep their name and what they added. The old phone is taken out.':
+      'Untuk bila {name} tukar telefon atau pasang semula aplikasi. Nama dan apa yang dia dah tambah tetap ada. Telefon lamanya dikeluarkan.',
+  'Make {name} an owner': 'Jadikan {name} pemilik',
+  '{name} is an owner now': '{name} kini pemilik',
+  'Owners let people in and remove them. They can also remove you.':
+      'Pemilik boleh benarkan orang masuk dan keluarkan orang. Dia juga boleh keluarkan anda.',
+  'Remove from the family': 'Keluarkan dari keluarga',
+  'Leave the family?': 'Keluar dari keluarga?',
+  'You are the only one here, so the family budget is erased for good. Your own records and wallets stay.':
+      'Hanya anda seorang di sini, jadi bajet keluarga akan dipadam terus. Rekod dan dompet anda sendiri kekal.',
+  'The family budget goes away on this phone. What you added stays with the others. Your own records and wallets stay with you.':
+      'Bajet keluarga akan hilang dari telefon ini. Apa yang anda dah tambah kekal dengan yang lain. Rekod dan dompet anda sendiri kekal dengan anda.',
+  'Leave and erase it': 'Keluar dan padam',
+  'Leave': 'Keluar',
+  'You left the family': 'Anda dah keluar dari keluarga',
+  'Stay': 'Kekal di sini',
+  'Save name': 'Simpan nama',
+  'Name saved': 'Nama disimpan',
+  'Leave the family': 'Keluar dari keluarga',
+  'Nothing spent this month yet.': 'Belum ada belanja bulan ini.',
+  'Nothing spent in {month}.': 'Tiada belanja pada bulan {month}.',
+  'Back': 'Kembali',
+  '{count} found, {money}': '{count} dijumpai, {money}',
+  'Month before': 'Bulan sebelum',
+  'Month after': 'Bulan selepas',
+  'once': 'sekali',
+  '{count} times': '{count} kali',
+  'Search every month': 'Cari semua bulan',
+  'Clear': 'Kosongkan',
+  'All': 'Semua',
+  'Nothing found. Try a shorter word.':
+      'Tak jumpa. Cuba perkataan yang lebih pendek.',
+  'See how {month} went': 'Lihat macam mana bulan {month}',
+  '{money} spent': 'Belanja {money}',
+  'spent': 'belanja',
+  'See all {count} categories': 'Lihat semua {count} kategori',
+  'All categories': 'Semua kategori',
+  'Add a category': 'Tambah kategori',
+  'Paid': 'Dibayar',
+  'Set': 'Tetapkan',
+  '{money} over': 'Terlebih {money}',
+  'last day': 'hari terakhir',
+  '1 more day': '1 hari lagi',
+  '{count} more days': '{count} hari lagi',
+  'spent in': 'belanja bulan',
+  'over budget on the': 'terlebih bajet,',
+  'over budget with': 'terlebih bajet,',
+  'left for the': 'baki untuk',
+  'left for': 'baki untuk',
+  'Opens your history': 'Buka sejarah belanja anda',
+  'Set your budgets': 'Tetapkan bajet anda',
+  'See what you have left, not only what you spent.':
+      'Lihat berapa lagi yang ada, bukan cuma apa yang dah dibelanja.',
+  'See your {name}': 'Lihat bulan {name} anda',
+  'Added to another day': 'Ditambah ke hari lain',
+  'Tell me what you spend': 'Spend apa hari ni?',
+  'Write it like a message, such as “Lunch 18”.':
+      'Type je macam chat biasa, contohnya “Nasi lemak 8”.',
+  'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.':
+      'Yang ni belum settle bulan ni. Tap je bila dah bayar, atau type harga baru, macam “{name} {money}”.',
+  'One more step': 'Satu langkah lagi',
+  'Keep your records safe?': 'Nak simpan rekod anda dengan selamat?',
+  'Keep your backup code somewhere safe. Without it, I can’t bring your records back.':
+      'Simpan kod sandaran tu elok-elok tau. Kalau hilang, rekod dah tak boleh recover.',
+  'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.':
+      'Rekod sendiri semua ada dalam phone ni je. Boleh simpan satu copy online, siap lock lagi, just in case.',
+  'You kept to your plan last week.': 'Minggu lepas on track, nice!',
+  'You kept to your plan last week': 'Minggu lepas anda ikut rancangan',
+  'See how you did': 'Lihat pencapaian anda',
+  'Which category should I take it from?': 'Ni nak tolak dari kategori mana?',
+  'Message': 'Mesej',
+  'What did you spend?': 'Belanja apa tadi?',
+  'Add with details': 'Tambah dengan butiran',
+  'Send': 'Hantar',
+  'Bill': 'Bil',
+  'How much was it? Just send the price, like “18”.':
+      'Berapa harganya? Send harga je, macam “18”.',
+  'What was it for?': 'Ni untuk apa ya?',
+  'Which bill was it?': 'Bil yang mana satu ni?',
+  'I don’t have “{text}”. Pick one of these, or add it.':
+      '“{text}” takde lagi. Pilih satu kat bawah, atau add baru.',
+  'See all {count}': 'Lihat semua {count}',
+  '+ New': '+ Baharu',
+  '+ Add “{text}”': '+ Tambah “{text}”',
+  'Clear this': 'Buang mesej ini',
+  'Don’t add this': 'Jangan tambah',
+  'Cleared': 'Dah dibuang',
+  'Not added': 'Tidak ditambah',
+  'Which category?': 'Kategori mana?',
+  'Money in': 'Duit masuk',
+  'From {from}': 'Dari {from}',
+  'Hold the message to react': 'Tekan lama pada mesej untuk beri reaksi',
+  'Want to set a monthly budget for {name}?':
+      'Nak set bajet bulanan untuk {name} tak?',
+  '{money} for {label}': '{money} untuk {label}',
+  '{money} in': '{money} masuk',
+  'You lent {who} {money}': 'Anda pinjamkan {money} kepada {who}',
+  'You borrowed {money} from {who}': 'Anda pinjam {money} dari {who}',
+  '{who} paid you back {money}': '{who} bayar balik {money} kepada anda',
+  'You paid {who} back {money}': 'Anda bayar balik {money} kepada {who}',
+  '{money} saved for {goal}': '{money} disimpan untuk {goal}',
+  '{money} taken out of {goal}': '{money} dikeluarkan dari {goal}',
+  '{money} for the family, {label}': '{money} untuk keluarga, {label}',
+  '{money} back from the family, {label}':
+      '{money} balik dari keluarga, {label}',
+  '{month} is wrapped up!': '{month} dah selesai!',
+  'See how it went': 'Lihat macam mana hasilnya',
+  '1 bill still to pay': '1 bil belum dibayar',
+  '{count} bills still to pay': '{count} bil belum dibayar',
+  'Keep your backup code': 'Simpan kod sandaran anda',
+  'Turn on automatic backup': 'Hidupkan sandaran automatik',
+  'Add to {name}': 'Tambah ke {name}',
+  'How much? (RM)': 'Berapa? (RM)',
+  'That is more than {money}.': 'Itu lebih daripada {money}.',
+  'That is more than this wallet has.':
+      'Itu lebih daripada yang ada dalam dompet ini.',
+  'There is only {money} in this wallet.': 'Dompet ini cuma ada {money}.',
+  'Set a budget': 'Tetapkan bajet',
+  'Add what you have now': 'Isi berapa yang ada sekarang',
+  'Then your wallets show the right amounts.':
+      'Barulah dompet anda tunjuk jumlah yang betul.',
+  'Don’t remind me': 'Jangan ingatkan saya',
+  'What do you have now?': 'Berapa duit yang ada sekarang?',
+  'A rough amount is fine. You can skip any.':
+      'Anggaran pun boleh. Boleh langkau mana-mana.',
+  'Save': 'Simpan',
+  'Wallets saved': 'Dompet disimpan',
+  'Add a debt': 'Tambah hutang',
+  'Who owes who': 'Siapa hutang siapa',
+  'Owed to you': 'Akan dapat',
+  'You owe': 'Perlu bayar',
+  'All settled. Nobody owes anybody.':
+      'Semua dah selesai. Tiada siapa berhutang.',
+  'Settled': 'Selesai',
+  'You owe {person}': 'Anda hutang {person}',
+  '{person} paid you back': '{person} bayar balik',
+  'You paid {person}': 'Anda bayar {person}',
+  'How much of the {money}?': 'Berapa daripada {money}?',
+  'Into which wallet?': 'Masuk dompet mana?',
+  'Paid from': 'Bayar dari',
+  'Debt paid': 'Hutang dah dibayar',
+  'Settled with {person}': 'Hutang dengan {person} dah selesai',
+  '{money} still to go': 'Tinggal {money} lagi',
+  'They owe me': 'Dia hutang saya',
+  'I owe them': 'Saya hutang dia',
+  'Who?': 'Siapa?',
+  'You lent it from': 'Anda pinjamkan dari',
+  'You put it in': 'Anda masukkan ke',
+  'This changes your wallet. It does not count as spending or income.':
+      'Ini mengubah dompet anda. Ia tak dikira sebagai belanja atau pendapatan.',
+  'Save debt': 'Simpan hutang',
+  'Debt saved': 'Hutang disimpan',
+  'You spent in {month}': 'Belanja anda pada bulan {month}',
+  '{money} over plan. {next} is a fresh start.':
+      '{money} lebih dari rancangan. {next} kita mula semula.',
+  'Exactly your plan.': 'Tepat ikut rancangan.',
+  '{money} under plan!': '{money} kurang dari rancangan!',
+  'Most went to {name}, after bills: {money}.':
+      'Paling banyak ke {name}, selepas bil: {money}.',
+  'Most went to {name}: {money}.': 'Paling banyak ke {name}: {money}.',
+  'You kept to your budget': 'Anda ikut bajet',
+  'You kept to all {count} budgets': 'Anda ikut semua {count} bajet',
+  'You kept to 0 of 1 budget': 'Anda ikut 0 daripada 1 bajet',
+  'You kept to {kept} of {count} budgets':
+      'Anda ikut {kept} daripada {count} bajet',
+  'Start {next}': 'Mulakan {next}',
+  '{money} left': 'Baki {money}',
+  'Went over': 'Terlebih',
+  'Kept': 'Ikut bajet',
+  '{money} to go': 'Lagi {money}',
+  'You reached your goal!': 'Anda dah capai sasaran!',
+  'Start a savings jar': 'Mulakan tabung',
+  'What are you saving for?': 'Menabung untuk apa?',
+  'Pick a goal and pour money in when you can. Money in the jar is set aside, not spent.':
+      'Pilih sasaran dan tuang duit bila boleh. Duit dalam tabung diasingkan, bukan dibelanjakan.',
+  'Add a jar': 'Tambah tabung',
+  'set aside in your jars': 'diasingkan dalam tabung anda',
+  'Pour money in': 'Tuang duit',
+  'From which wallet?': 'Dari dompet mana?',
+  'Pour': 'Tuang',
+  'It is set aside for your goal, so it does not count as spending.':
+      'Ia diasingkan untuk sasaran anda, jadi tak dikira sebagai belanja.',
+  '{money} poured in': '{money} dituang',
+  'All jars': 'Semua tabung',
+  'Edit goal': 'Ubah sasaran',
+  'of {money}': 'daripada {money}',
+  'Empty the jar': 'Kosongkan tabung',
+  'Take money out': 'Keluarkan duit',
+  'Add another jar': 'Tambah tabung lain',
+  'Move it and finish': 'Pindahkan dan selesai',
+  'Take out': 'Keluarkan',
+  'The money goes back to your wallet, ready for {name}.':
+      'Duit kembali ke dompet anda, sedia untuk {name}.',
+  'It goes back to your wallet.': 'Ia kembali ke dompet anda.',
+  '{name} is done': '{name} dah selesai',
+  '{money} taken out': '{money} dikeluarkan',
+  'Your goal': 'Sasaran anda',
+  'Langkawi trip': 'Cuti ke Langkawi',
+  'How much do you need? (RM)': 'Berapa yang anda perlukan? (RM)',
+  'Save goal': 'Simpan sasaran',
+  'Goal saved': 'Sasaran disimpan',
+  'Remove this jar': 'Buang tabung ini',
+  'Jar removed': 'Tabung dibuang',
+  'To remove this jar, take its money out first.':
+      'Untuk buang tabung ini, keluarkan duitnya dulu.',
+  'Appearance': 'Paparan',
+  'Auto': 'Auto',
+  'Light': 'Cerah',
+  'Dark': 'Gelap',
+  'Grid': 'Grid',
+  'Language': 'Bahasa',
+  'Only for you. Your family can pick their own.':
+      'Untuk anda sahaja. Keluarga anda boleh pilih bahasa sendiri.',
+  'Family budget': 'Bajet keluarga',
+  'Share with your family': 'Kongsi dengan keluarga',
+  'Open the family side': 'Buka bahagian Keluarga',
+  'Family budgets each month': 'Bajet keluarga setiap bulan',
+  'Monthly budgets': 'Bajet bulanan',
+  'Backup': 'Sandaran',
+  'With your backup code or a file': 'Dengan kod sandaran atau fail',
+  'Erase everything': 'Padam semua',
+  'Erase everything?': 'Padam semua?',
+  'All wallets, spending, debts and savings on this device will be gone.':
+      'Semua dompet, belanja, hutang dan tabung dalam peranti ini akan hilang.',
+  'Your online copy stays, and your backup code can bring it back.':
+      'Salinan dalam talian anda kekal, dan kod sandaran anda boleh kembalikannya.',
+  'This cannot be undone.': 'Ini tak boleh dibuat asal.',
+  'To come back to your family, you will need your recovery code or another owner.':
+      'Untuk kembali ke keluarga, anda perlukan kod pemulihan anda atau pemilik lain.',
+  'To come back to your family, you will need an owner.':
+      'Untuk kembali ke keluarga, anda perlukan seorang pemilik.',
+  'Erase': 'Padam',
+  'Backup saved': 'Sandaran disimpan',
+  'The backup could not be saved.': 'Sandaran tak dapat disimpan.',
+  'Nothing was changed': 'Tiada apa yang berubah',
+  'This file could not be read.': 'Fail ini tak dapat dibaca.',
+  'Backup restored': 'Sandaran dipulihkan',
+  'Restore this backup?': 'Pulihkan sandaran ini?',
+  'It has 1 record. Everything on this device now will be replaced. This cannot be undone.':
+      'Ada 1 rekod di dalamnya. Semua yang ada dalam peranti ini sekarang akan diganti. Ini tak boleh dibuat asal.',
+  'It has {count} records. Everything on this device now will be replaced. This cannot be undone.':
+      'Ada {count} rekod di dalamnya. Semua yang ada dalam peranti ini sekarang akan diganti. Ini tak boleh dibuat asal.',
+  'Replace': 'Ganti',
+  'That did not work. Nothing was changed.':
+      'Tak berjaya. Tiada apa yang berubah.',
+  'Keep what I have': 'Kekalkan yang ada',
+  'See my budget': 'Lihat bajet saya',
+  'Back to Settings': 'Kembali ke Tetapan',
+  'Layout': 'Susun atur',
+  'Light or dark': 'Cerah atau gelap',
+  'Colour': 'Warna',
+  'Blue and yellow': 'Biru dan kuning',
+  'Orange and sky': 'Oren dan biru langit',
+  'Teal and mango': 'Hijau laut dan mangga',
+  'Tomato and peach': 'Tomato dan pic',
+  'Green and lime': 'Hijau dan limau',
+  'Navy and pink': 'Biru tua dan merah jambu',
+  'Turquoise and coral': 'Firus dan karang',
+  'Add an amount, with a space before it':
+      'Tambah harga, dengan jarak di depannya',
+  'Add an amount': 'Tambah harga',
+  'Which budget is it for?': 'Untuk bajet mana?',
+  'Which bill is it?': 'Bil yang mana satu?',
+  '{money} for {name}, in {category}': '{money} untuk {name}, dalam {category}',
+  '{money} added': '{money} ditambah',
+  'Changed': 'Dah diubah',
+  'Change this': 'Ubah ini',
+  'Write it like a message': 'Tulis macam mesej',
+  'Lunch 18': 'Nasi lemak 8',
+  'Budget': 'Bajet',
+  'Your bills': 'Bil anda',
+  'When': 'Bila',
+  'Today': 'Hari ini',
+  'Yesterday': 'Semalam',
+  'Another day': 'Hari lain',
+  'Bank': 'Bank',
+  'First your own wallets. Your family never sees them. A rough amount is fine.':
+      'Mula dengan dompet anda sendiri. Keluarga anda tak akan nampak. Anggaran pun boleh.',
+  'A rough amount is fine. You can change it or add more wallets later.':
+      'Anggaran pun boleh. Anda boleh ubah atau tambah dompet lain nanti.',
+  'Name of your bank': 'Nama bank anda',
+  'In the bank (RM)': 'Dalam bank (RM)',
+  'In cash (RM)': 'Tunai (RM)',
+  'Hello. Who is this budget for?': 'Helo. Bajet ini untuk siapa?',
+  'Just me': 'Saya sahaja',
+  'Write what you spend, and your budgets answer.':
+      'Tulis apa yang anda belanja, dan bajet anda akan jawab.',
+  'Me and my family': 'Saya dan keluarga',
+  'Share a budget. Your own wallets stay private.':
+      'Kongsi satu bajet. Dompet anda sendiri kekal peribadi.',
+  'Coming in a later update. You will be able to switch and keep your records.':
+      'Akan datang. Nanti anda boleh tukar dan rekod anda tetap ada.',
+  'Compare with your wallets': 'Banding dengan dompet anda',
+  'Your wallets': 'Dompet anda',
+  'More than you have now': 'Lebih daripada yang anda ada sekarang',
+  'more than you have now': 'lebih daripada yang anda ada sekarang',
+  'You have enough for this now': 'Duit anda cukup untuk ini sekarang',
+  'All of it is planned': 'Semuanya dah dirancang',
+  'not planned yet': 'belum dirancang',
+  'in your wallets': 'dalam dompet anda',
+  'still to spend in Family': 'lagi untuk dibelanja di Keluarga',
+  'still to spend in Personal': 'lagi untuk dibelanja di Peribadi',
+  'still to spend in your budgets': 'lagi untuk dibelanja dalam bajet anda',
+  'Others in your family may pay part of it.':
+      'Ahli keluarga lain mungkin bayar sebahagiannya.',
+  'in all your wallets': 'dalam semua dompet anda',
+  'Add money in': 'Tambah duit masuk',
+  'How much came in? (RM)': 'Berapa yang masuk? (RM)',
+  'Add money': 'Tambah duit',
+  '{money} added to {name}': '{money} ditambah ke {name}',
+  'Amounts are hidden': 'Jumlah disembunyikan',
+  'Show amounts': 'Tunjuk jumlah',
+  'Hide amounts': 'Sembunyikan jumlah',
+  'Add a wallet': 'Tambah dompet',
+  'New wallet': 'Dompet baharu',
+  'Savings account': 'Akaun simpanan',
+  'How much is in it now? (RM)': 'Berapa ada di dalamnya sekarang? (RM)',
+  'Change this if it does not match your real balance. It does not count as spending or income.':
+      'Ubah kalau tak sama dengan baki sebenar anda. Ia tak dikira sebagai belanja atau pendapatan.',
+  'Add wallet': 'Tambah dompet',
+  'Wallet saved': 'Dompet disimpan',
+  'Remove this wallet': 'Buang dompet ini',
+  'Wallet removed': 'Dompet dibuang',
+  'You kept to it': 'Anda berjaya',
+  'Last week ended {money} under plan.':
+      'Minggu lepas tamat {money} kurang dari rancangan.',
+  'That makes {count} weeks in a row.': 'Dah {count} minggu berturut-turut.',
+  'You filled the jar': 'Tabung dah penuh',
+  '{name} is fully saved. Enjoy it.':
+      'Duit untuk {name} dah cukup. Selamat menikmati.',
+  'Your saved budget could not be opened. Nothing was deleted. In a browser, private browsing can cause this.':
+      'Bajet anda tak dapat dibuka. Tiada apa yang dipadam. Dalam pelayar web, mod peribadi boleh jadi puncanya.',
+  'That could not be saved. Check your free space.':
+      'Tak dapat disimpan. Semak ruang kosong telefon anda.',
+  'This phone is no longer in the family. An owner can invite you back.':
+      'Telefon ini dah tiada dalam keluarga. Pemilik boleh jemput anda semula.',
+  'One moment, still working.': 'Sekejap, belum siap lagi.',
+  'There is no connection. Please try again.':
+      'Tiada internet. Sila cuba lagi.',
+  'Sharing has reached its free limit for today. Please try again tomorrow.':
+      'Perkongsian dah capai had percuma untuk hari ini. Sila cuba lagi esok.',
+  'Please add your name.': 'Sila isi nama anda.',
+  'You are already in a family.': 'Anda dah ada dalam satu keluarga.',
+  'That is not a recovery code. Check each letter.':
+      'Itu bukan kod pemulihan. Semak setiap huruf.',
+  'This recovery code no longer works.':
+      'Kod pemulihan ini dah tak boleh dipakai.',
+  'Only an owner can invite someone back.':
+      'Hanya pemilik boleh jemput seseorang semula.',
+  'A family can have up to {count} people.':
+      'Satu keluarga boleh ada sampai {count} orang.',
+  'This is not a valid invite. Copy the whole message you were sent, then paste it again.':
+      'Jemputan ini tidak sah. Salin seluruh mesej yang anda terima, kemudian tampal sekali lagi.',
+  'This invite was already used or is too old. Ask for a new one.':
+      'Jemputan ini dah digunakan atau dah tamat tempoh. Minta yang baharu.',
+  'Your request to join was not accepted.':
+      'Permintaan anda untuk sertai tidak diterima.',
+  'You are in!': 'Anda dah masuk!',
+  'There is already a {name} here. If they lost their phone, use “Invite back” instead. If not, ask them to add another name.':
+      'Dah ada {name} di sini. Kalau telefonnya hilang, guna “Jemput semula”. Kalau tidak, minta dia guna nama lain.',
+  'There is already a {name} in the family.':
+      'Dah ada {name} dalam keluarga ini.',
+  'You are the only owner. Make someone else an owner first.':
+      'Anda satu-satunya pemilik. Jadikan orang lain pemilik dulu.',
+  'Your records are too many for the automatic backup. Please save a file in Settings instead.':
+      'Rekod anda terlalu banyak untuk sandaran automatik. Sila simpan fail di Tetapan.',
+  'The online backup was deleted from another phone, so automatic backup is off.':
+      'Sandaran dalam talian dah dipadam dari telefon lain, jadi sandaran automatik ditutup.',
+  'Your backup now belongs to another phone, so automatic backup is off here.':
+      'Sandaran anda kini milik telefon lain, jadi sandaran automatik ditutup di sini.',
+  'The backup has reached its free limit for today. Please try again tomorrow.':
+      'Sandaran dah capai had percuma untuk hari ini. Sila cuba lagi esok.',
+  'This code is for your family budget. Use it in Family, under “I have a recovery code”.':
+      'Kod ini untuk bajet keluarga anda. Guna di Keluarga, di bawah “Saya ada kod pemulihan”.',
+  'That is not a backup code. Check each letter.':
+      'Itu bukan kod sandaran. Semak setiap huruf.',
+  'There is no backup for this code. It may have been deleted.':
+      'Tiada sandaran untuk kod ini. Mungkin ia dah dipadam.',
+  'This copy could not be opened. Try an older day.':
+      'Salinan ini tak dapat dibuka. Cuba hari yang lebih lama.',
+  'This file is not a budget backup.': 'Fail ini bukan sandaran bajet.',
+  'This backup is damaged, so nothing was changed.':
+      'Sandaran ini rosak, jadi tiada apa yang diubah.',
+  'This backup is from a newer version. Update the app first.':
+      'Sandaran ini dari versi yang lebih baharu. Kemas kini aplikasi dulu.',
+  'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, like “Lunch 18”.':
+      'Eh, ni macam bukan spending 🤔 Type je apa yang dibeli, lepas tu harga. Macam “Nasi lemak 8”.',
+  'and today is the last day': 'hari ni last day dah',
+  'with 1 day to go': 'sehari je lagi nak survive',
+  'with {count} days to go': '{count} hari lagi nak survive',
+  'That was the last bill. All paid for this month!':
+      'Yesss, tu bil last. Semua dah settle bulan ni!',
+  'Got it! That makes {money} on {name} this month.':
+      'Okay noted! Bulan ni dah {money} untuk {name}.',
+  'Noted. You’ve spent {money} on {name} this month.':
+      'Dah settle record spending tu. {name} dah {money} bulan ni.',
+  'Got it, that one is paid. {money} left for {name}.':
+      'Nice, yang tu dah settle. {name} ada lagi {money}.',
+  'Paid and noted! {name} still has {money} left.':
+      'Paid and noted! Baki {name} tinggal {money}.',
+  'Got it! You have {money} left for {name}.':
+      'Okay noted, dah settle record spending tu. {name} ada lagi {money}.',
+  'Done. {name} still has {money} left.':
+      'Done, dah masuk! {name} masih ada {money}.',
+  'Noted! That leaves {money} for {name}.':
+      'Noted! Tinggal {money} untuk {name}.',
+  'Okay, taken from {name}. {money} left.':
+      'Okay, dah tolak dari {name}. Baki {money}.',
+  'Got it! You’re past halfway on {name}, {money} left.':
+      'Okay noted! {name} dah lebih separuh guna, tinggal {money}.',
+  'Noted. More than half of {name} is used, {money} left.':
+      'Noted. Heads up, {name} dah lepas half. Baki {money}.',
+  'Heads up, {name} is running low. Only {money} left, {days}.':
+      'Uish, {name} dah nak habis. Tinggal {money} je, {days}.',
+  'Careful with {name}! Just {money} left, {days}.':
+      'Laju sangat spending {name} ni! Baki {money} je, {days}.',
+  'Noted, but go easy on {name}. {money} left, {days}.':
+      'Noted, tapi slow down sikit {name} tu. Tinggal {money}, {days}.',
+  'That’s all of {name} used up. Try to hold off until the 1st.':
+      '{name} dah licin. Cuba tahan sampai 1hb, boleh?',
+  'Nothing left for {name} now. It starts fresh on the 1st.':
+      '{name} dah zero. Takpe, 1hb nanti reset balik.',
+  'Oops, that puts {name} over by {money}. Try to hold off until the 1st.':
+      'Alamak, {name} dah over {money}. Tahan dulu sampai 1hb, okay?',
+  'Uh-oh, {name} just went over by {money}. Maybe slow down a little?':
+      'Uish, laju sangat spending tu. {name} dah over {money}. Slow down sikit!',
+  '{name} is now {money} over. Can the next one wait until the 1st?':
+      '{name} dah over {money}. Yang lain tu tunggu 1hb boleh?',
+  'Noted. That’s {money} over for {name} this month.':
+      'Okay noted. {name} dah over {money} bulan ni, tahan sikit tau.',
+  '{name} is wrapped up! You spent {spent} in all. 👌':
+      '{name} dah wrap! Total spending {spent}. 👌',
+  '{name} is wrapped up! You spent {spent}, {money} over plan. {next} is a fresh start. 🍀':
+      '{name} dah wrap! Total spending {spent}, over {money} dari plan. Takpe, {next} kita start fresh. 🍀',
+  '{name} is wrapped up! You spent {spent}, exactly your plan. 🎉':
+      '{name} dah wrap! Total spending {spent}, ngam-ngam dengan plan! 🎉',
+  '{name} is wrapped up! You spent {spent}, {money} under plan. 🎉':
+      '{name} dah wrap! Total spending {spent} je, {money} bawah plan. Power! 🎉',
+  'Groceries': 'Barang dapur',
+  'Eating out': 'Makan luar',
+  'Transport': 'Pengangkutan',
+  'Bills': 'Bil',
+  'Fun': 'Hiburan',
+  'Health': 'Kesihatan',
+  'Cash': 'Tunai',
+  'January': 'Januari',
+  'February': 'Februari',
+  'March': 'Mac',
+  'April': 'April',
+  'May': 'Mei',
+  'June': 'Jun',
+  'July': 'Julai',
+  'August': 'Ogos',
+  'September': 'September',
+  'October': 'Oktober',
+  'November': 'November',
+  'December': 'Disember',
+  'Monday': 'Isnin',
+  'Tuesday': 'Selasa',
+  'Wednesday': 'Rabu',
+  'Thursday': 'Khamis',
+  'Friday': 'Jumaat',
+  'Saturday': 'Sabtu',
+  'Sunday': 'Ahad',
+  'About': 'Tentang',
+  'About this app': 'Tentang aplikasi ini',
+  'Privacy, disclaimer and copyright': 'Privasi, penafian dan hak cipta',
+  'Privacy and disclaimer': 'Privasi dan penafian',
+  'Disclaimer': 'Penafian',
+  'Free, with no guarantees': 'Percuma, tanpa jaminan',
+  'Privacy': 'Privasi',
+  'What stays here and what goes online':
+      'Apa yang kekal di sini dan apa yang ke dalam talian',
+  'Copyright': 'Hak cipta',
+  'All rights reserved': 'Hak cipta terpelihara',
+  'Open-source licences': 'Lesen sumber terbuka',
+  'Fonts, emojis and parts made by others':
+      'Fon, emoji dan bahagian buatan orang lain',
+  'This is a translation. If it differs, the English counts.':
+      'Ini terjemahan. Jika ada perbezaan, versi Inggeris yang diguna pakai.',
+  '© 2026 zulhisyamsofi. All rights reserved.':
+      '© 2026 zulhisyamsofi. Hak cipta terpelihara.',
+  'Free, and as it is': 'Percuma, dan seadanya',
+  'Budget Tracker is a free personal project. It comes as it is, with no guarantee that it is free of mistakes, always works or suits your needs.':
+      'Budget Tracker ialah projek peribadi yang percuma. Ia diberikan seadanya, tanpa jaminan bahawa ia bebas daripada kesilapan, sentiasa berfungsi atau sesuai dengan keperluan anda.',
+  'Check what matters': 'Semak yang penting',
+  'Amounts can be wrong and records can be lost. Compare important amounts with your bank, and keep a backup. A bill reminder is only a help, so keep track of due dates yourself.':
+      'Jumlah boleh jadi salah dan rekod boleh hilang. Bandingkan jumlah yang penting dengan bank anda, dan simpan sandaran. Peringatan bil hanyalah bantuan, jadi pantau sendiri tarikh akhir bayaran.',
+  'Not financial advice': 'Bukan nasihat kewangan',
+  'The app only adds up what you write. It is not connected to your bank and cannot move money.':
+      'Aplikasi ini hanya mengira apa yang anda tulis. Ia tidak disambungkan ke bank anda dan tidak boleh memindahkan duit.',
+  'Responsibility': 'Tanggungjawab',
+  'As far as the law allows, the developer is not responsible for any loss that comes from using the app or not being able to use it, such as wrong amounts, lost records or missed bills. This does not take away rights that the law says you always have.':
+      'Setakat yang dibenarkan undang-undang, pembangun tidak bertanggungjawab atas sebarang kerugian akibat menggunakan aplikasi ini atau tidak dapat menggunakannya, seperti jumlah yang salah, rekod yang hilang atau bil yang terlepas. Ini tidak menghapuskan hak yang sentiasa anda miliki di sisi undang-undang.',
+  'In short': 'Ringkasnya',
+  'Your records stay on your device unless you turn on family sharing or automatic backup. There are no accounts, ads or trackers, and nothing is sold.':
+      'Rekod anda kekal dalam peranti anda melainkan anda hidupkan perkongsian keluarga atau sandaran automatik. Tiada akaun, iklan atau penjejak, dan tiada apa yang dijual.',
+  'On your device': 'Dalam peranti anda',
+  'Your wallets, spending, debts, savings and settings are kept here. The app does not add a lock of its own, so use the lock on your phone. A backup file that you save is not locked either.':
+      'Dompet, belanja, hutang, tabung dan tetapan anda disimpan di sini. Aplikasi ini tiada kunci sendiri, jadi gunakan kunci telefon anda. Fail sandaran yang anda simpan juga tidak dikunci.',
+  'If you share or back up online':
+      'Jika anda berkongsi atau buat sandaran dalam talian',
+  'Records are locked (encrypted) on your device before they are sent, and the developer does not have the key. They are kept with Google Firebase in Singapore. What is not locked: random IDs, who is an owner, which ID added a record, and the number, size and time of records.':
+      'Rekod dikunci (disulitkan) dalam peranti anda sebelum dihantar, dan pembangun tidak mempunyai kuncinya. Rekod disimpan di Google Firebase di Singapura. Yang tidak dikunci: ID rawak, siapa pemilik, ID mana yang menambah sesuatu rekod, serta bilangan, saiz dan masa rekod.',
+  'What your family sees': 'Apa yang keluarga anda nampak',
+  'Your name in the family, and the spends, budgets, bills, savings and reactions on the family side. Never your wallets or your personal records.':
+      'Nama anda dalam keluarga, serta belanja, bajet, bil, tabung dan reaksi di bahagian Keluarga. Dompet dan rekod peribadi anda tidak sekali-kali ditunjukkan.',
+  'Who else is contacted': 'Siapa lagi yang dihubungi',
+  'Sharing and backup use a hidden ID from Google, which handles it in the United States and keeps IP addresses for a few weeks. The Android app asks GitHub for new versions. The web app comes from GitHub, and gets some fonts from Google. Like any website, they can see your IP address and type of device. Your records are not sent to GitHub, and only locked ones go to Google.':
+      'Perkongsian dan sandaran menggunakan ID tersembunyi daripada Google, yang mengendalikannya di Amerika Syarikat dan menyimpan alamat IP selama beberapa minggu. Aplikasi Android bertanya GitHub tentang versi baharu. Aplikasi web datang dari GitHub, dan mengambil beberapa fon dari Google. Seperti mana-mana laman web, mereka boleh melihat alamat IP dan jenis peranti anda. Rekod anda tidak dihantar ke GitHub, dan hanya rekod yang dikunci dihantar ke Google.',
+  'Deleting': 'Memadam',
+  'Erasing or removing the app clears this device only. To delete the online backup, turn off automatic backup first. If you leave a family, your family spends stay with the others. A spend you delete there stays online as a locked copy. When the last person leaves in the app, all the family’s records are deleted. A few random IDs can remain.':
+      'Memadam data atau membuang aplikasi hanya mengosongkan peranti ini. Untuk memadam sandaran dalam talian, tutup sandaran automatik dahulu. Jika anda keluar dari keluarga, belanja keluarga anda kekal dengan yang lain. Belanja yang anda padam di situ kekal dalam talian sebagai salinan berkunci. Apabila orang terakhir keluar melalui aplikasi, semua rekod keluarga itu dipadam. Beberapa ID rawak mungkin masih tinggal.',
+  'Keep your codes': 'Simpan kod anda',
+  'The developer cannot open your records, find them for you or replace a lost code.':
+      'Pembangun tidak boleh membuka rekod anda, mencarinya untuk anda atau menggantikan kod yang hilang.',
+  'Questions': 'Soalan',
+  'Ask at github.com/zulhisyamsofi/budget-tracker/issues. Everyone can read that page, so never post your codes, records or backup file.':
+      'Tanya di github.com/zulhisyamsofi/budget-tracker/issues. Semua orang boleh membaca halaman itu, jadi jangan sekali-kali letakkan kod, rekod atau fail sandaran anda.',
+  'You may use the app for free for your own budget.':
+      'Anda boleh menggunakan aplikasi ini secara percuma untuk bajet anda sendiri.',
+  'The code': 'Kod sumber',
+  'The code can be read on GitHub, but it is not open source. Please do not copy, change, share or sell it, or use it in another app, without written permission.':
+      'Kod sumber boleh dibaca di GitHub, tetapi ia bukan sumber terbuka. Tolong jangan salin, ubah, kongsi atau jual, atau gunakannya dalam aplikasi lain, tanpa kebenaran bertulis.',
+  'Made by others': 'Buatan orang lain',
+  'Fonts, emojis and other parts made by other people keep their own licences. See Open-source licences.':
+      'Fon, emoji dan bahagian lain buatan orang lain mengekalkan lesen masing-masing. Lihat Lesen sumber terbuka.',
+  'Want me to keep your records safe?': 'Nak backup rekod tak?',
+  'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.':
+      'Eh, tak faham la 🤔 Cuba macam “Nasi lemak 8”, “Gaji 5000” atau “Pinjamkan Ali 50”.',
+  'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.':
+      'Type je macam chat biasa, contohnya “Nasi lemak 8”. “Gaji 5000” dengan “Pinjamkan Ali 50” pun boleh.',
+  'Lent {who}': 'Pinjamkan {who}',
+  'Borrowed from {who}': 'Pinjam dari {who}',
+  '{who} paid me back': '{who} dah bayar balik',
+  'Paid {who} back': 'Bayar balik {who}',
+  'Took out cash': 'Keluarkan tunai',
+  'Moved to {name}': 'Pindah ke {name}',
+  'Moved money': 'Pindahkan duit',
+  '{name} is below zero now, so check its amount in Wallets.':
+      '{name} dah negatif, cuba check amount dia kat Dompet.',
+  'Nice! Added to {name}. 🎉': 'Nice, duit masuk! Dah tambah ke {name}. 🎉',
+  'Nice! {name} now has {money}. 🎉':
+      'Nice, duit masuk! {name} sekarang ada {money}. 🎉',
+  'Noted! {who} owes you {money} in all now. 👌':
+      'Noted! Total hutang {who} sekarang {money}. 👌',
+  'Noted! {who} owes you {money}. I’ll remember it. 👌':
+      'Noted! {who} hutang {money}. Jangan risau, ni takkan lupa. 👌',
+  'Noted. You owe {who} {money} in all now. 👀':
+      'Noted. Total hutang dengan {who} sekarang {money}. 👀',
+  'Noted. You owe {who} {money}. I’ll remember it. 👀':
+      'Noted. Hutang dengan {who} {money}. Nanti jangan lupa bayar tau. 👀',
+  'All settled with {who}! 🎉': 'Yesss, {who} dah settle semua! 🎉',
+  'Got it! {who} still owes you {money}. 👍':
+      'Okay noted! {who} ada baki hutang {money} lagi. 👍',
+  'All settled! You owe {who} nothing now. 🎉':
+      'Settle! Hutang dengan {who} dah zero. 🎉',
+  'Got it! You still owe {who} {money}. 👍':
+      'Okay noted! Hutang dengan {who} tinggal {money} lagi. 👍',
+  'Done! Moved to {name}. Your budgets stay the same. 👌':
+      'Done! Dah pindah ke {name}. Bajet tak berubah pun. 👌',
+  'Done! {name} now has {money}. Your budgets stay the same. 👌':
+      'Done! {name} sekarang ada {money}. Bajet tak berubah pun. 👌',
+  'This looks like your own money, so I won’t show it to your family. Add it to your own records?':
+      'Ni macam duit sendiri, so family takkan nampak. Nak masuk rekod peribadi?',
+  'Did this come in, or did you pay it?': 'Ni duit masuk ke duit keluar?',
+  'Did you lend it, or borrow it?': 'Ni bagi pinjam ke pinjam?',
+  'Who did you lend it to?': 'Bagi pinjam kat siapa?',
+  'Who did you borrow it from?': 'Pinjam dari siapa?',
+  '{who} owes you {money}. How much came back?':
+      '{who} hutang {money}. Dia dah bayar berapa?',
+  'You owe {who} {money}. How much did you pay?':
+      'Hutang dengan {who} {money}. Dah bayar berapa?',
+  'How much was it? Just send the amount, like “50”.':
+      'Berapa tu? Send amount je, macam “50”.',
+  'I don’t have a loan to {who}. What was this?':
+      'Takde rekod {who} hutang pun. Ni untuk apa ya?',
+  'I don’t have a debt to {who}. What was this?':
+      'Takde rekod hutang dengan {who} pun. Ni untuk apa ya?',
+  '{who} only owes you {money}. How much of it was for that?':
+      '{who} hutang {money} je. Berapa yang untuk bayar hutang tu?',
+  'You only owe {who} {money}. How much of it was for that?':
+      'Hutang dengan {who} {money} je. Berapa yang untuk bayar hutang tu?',
+  'Which wallet did it come out of?': 'Keluar dari dompet mana?',
+  'Which wallet did it go into?': 'Masuk ke dompet mana?',
+  'I don’t have a wallet called “{name}”. Pick one of these, or add it.':
+      'Dompet “{name}” takde lagi. Pilih satu kat bawah, atau add baru.',
+  'Added to your own records': 'Ditambah ke rekod peribadi anda',
+  'Yes, add it': 'Ya, tambah',
+  'No, it’s a family spend': 'Tak, ini belanja keluarga',
+  'It came in': 'Duit masuk',
+  'I paid it': 'Duit keluar',
+  'I lent it': 'Saya bagi pinjam',
+  'I borrowed it': 'Saya pinjam',
+  'All of it, {money}': 'Semua, {money}',
+  'A spend': 'Belanja',
+  'Into {to}': 'Ke {to}',
+  '{money} moved from {from} to {to}':
+      '{money} dipindahkan dari {from} ke {to}',
+  'Move money': 'Pindahkan duit',
+  'How much was in it before this? (RM)':
+      'Berapa ada di dalamnya sebelum ini? (RM)',
+  'There is only {money} in {name}.': 'Hanya ada {money} dalam {name}.',
+  '{money} moved to {name}': '{money} dipindahkan ke {name}',
+  'From': 'Dari',
+  'To': 'Ke',
+  'It does not count as spending or income.':
+      'Ini tidak dikira sebagai belanja atau duit masuk.',
+  'Move it': 'Pindahkan',
+  'Wallet': 'Dompet',
+};

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/language.dart';
 import '../data/bills.dart';
 import '../data/book.dart';
 import '../data/chat.dart';
@@ -50,7 +51,9 @@ class SeeAll extends StatelessWidget {
   const SeeAll({super.key});
   @override
   Widget build(BuildContext context) => LinkButton(
-    'See all ${Scope.of(context).data.book.budgets.length} categories',
+    tr('See all {count} categories', {
+      'count': Scope.of(context).data.book.budgets.length,
+    }),
     onTap: () => openSheet(context, const EveryBudgetSheet()),
   );
 }
@@ -60,7 +63,7 @@ class EveryBudgetSheet extends StatelessWidget {
   const EveryBudgetSheet({super.key});
   @override
   Widget build(BuildContext context) => SheetFrame(
-    title: 'All categories',
+    title: tr('All categories'),
     children: [
       BudgetTiles(Scope.of(context).data.book.budgets),
       const Align(alignment: Alignment.centerLeft, child: AddCategory()),
@@ -72,7 +75,7 @@ class AddCategory extends StatelessWidget {
   const AddCategory({super.key});
   @override
   Widget build(BuildContext context) => LinkButton(
-    'Add a category',
+    tr('Add a category'),
     onTap: () => openSheet(context, const NewBudgetSheet()),
   );
 }
@@ -105,10 +108,19 @@ class BudgetTiles extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Words(
-                      b.name,
-                      lines: 1,
-                      style: TextStyle(fontSize: 14, color: p.quiet),
+                    // A little smaller before it is cut off.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (box.maxWidth / 3 - 28) * 1.3,
+                        ),
+                        child: Words(
+                          b.name,
+                          lines: 1,
+                          style: TextStyle(fontSize: 14, color: p.quiet),
+                        ),
+                      ),
                     ),
                     FittedBox(
                       fit: BoxFit.scaleDown,
@@ -134,14 +146,16 @@ String leftText(Book book, Budget budget, String month) {
   if (budget.id == billsBudget &&
       book.allBillsPaid(month) &&
       book.left(budget, month) >= 0) {
-    return 'Paid';
+    return tr('Paid');
   }
   if (budget.monthly == 0) {
     final spent = book.spent(budget.id, month);
-    return spent == 0 ? 'Set' : '${amount(spent)} spent';
+    return spent == 0
+        ? tr('Set')
+        : tr('{money} spent', {'money': amount(spent)});
   }
   final left = book.left(budget, month);
-  return left < 0 ? '${amount(-left)} over' : rm(left);
+  return left < 0 ? tr('{money} over', {'money': amount(-left)}) : rm(left);
 }
 
 /// The one big number, and what it means.
@@ -149,22 +163,28 @@ String leftText(Book book, Budget budget, String month) {
   final month = Book.monthOf(today);
   final days = daysLeft(today);
   final time = switch (days) {
-    0 => 'last day',
-    1 => '1 more day',
-    _ => '$days more days',
+    0 => tr('last day'),
+    1 => tr('1 more day'),
+    _ => tr('{count} more days', {'count': days}),
   };
   if (book.planned.isEmpty) {
     final spent = book.spends(month).fold(0, (sum, e) => sum + e.sen);
-    return (sen: spent, over: 'spent in', under: months[today.month - 1]);
+    return (
+      sen: spent,
+      over: tr('spent in'),
+      under: tr(months[today.month - 1]),
+    );
   }
   final left = book.leftTotal(month);
   return (
     sen: left,
     over: left < 0
-        ? 'over budget${days == 0 ? ' on the' : ' with'}'
+        ? days == 0
+              ? tr('over budget on the')
+              : tr('over budget with')
         : days == 0
-        ? 'left for the'
-        : 'left for',
+        ? tr('left for the')
+        : tr('left for'),
     under: time,
   );
 }
@@ -202,7 +222,7 @@ class _BigNumber extends StatelessWidget {
     );
     return MergeSemantics(
       child: Semantics(
-        hint: 'Opens your history',
+        hint: tr('Opens your history'),
         child: Tap(
           onTap: onTap,
           radius: 16,
@@ -219,8 +239,8 @@ class _SetBudgets extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Glow(
     child: RowCard(
-      'Set your budgets',
-      sub: 'See what you have left, not only what you spent.',
+      tr('Set your budgets'),
+      sub: tr('See what you have left, not only what you spent.'),
       icon: Icons.chevron_right_rounded,
       onTap: () => openSheet(context, const AllBudgetsSheet()),
     ),
@@ -258,7 +278,7 @@ class _RecapView extends StatelessWidget {
               radius: 22,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Text(
-                'See your $name',
+                tr('See your {name}', {'name': name}),
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -281,8 +301,8 @@ void _tell(Scope scope, Undo? Function() change) {
   if (undo == null) return;
   scope.notice.show(
     data.shared && own() > before
-        ? 'Added to your own records'
-        : 'Added to another day',
+        ? tr('Added to your own records')
+        : tr('Added to another day'),
     undo,
   );
 }
@@ -480,13 +500,14 @@ class _ChatState extends State<_Chat> {
                         if (entries.isEmpty && waiting.isEmpty)
                           _Bubble(
                             mine: false,
-                            title: 'Tell me what you spend',
+                            title: tr('Tell me what you spend'),
                             text: scope.data.shared
-                                ? 'Write it like a message, such as '
-                                      '“Lunch 18”.'
-                                : 'Write it like a message, such as '
-                                      '“Lunch 18”. “Salary 5000” and “Lent Ali '
-                                      '50” work too.',
+                                ? tr(
+                                    'Write it like a message, such as “Lunch 18”.',
+                                  )
+                                : tr(
+                                    'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
+                                  ),
                           ),
                         // One nudge at a time: the newest reply may ask.
                         if (book.planned.isEmpty &&
@@ -506,11 +527,13 @@ class _ChatState extends State<_Chat> {
                               children: [
                                 _Bubble(
                                   mine: false,
-                                  text:
-                                      'Still to pay this month. Tap one when '
-                                      'it’s paid, or type the new price, like '
-                                      '“${bills.last.bill.name} '
-                                      '${amount(bills.last.sen + 500)}”.',
+                                  text: tr(
+                                    'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
+                                    {
+                                      'name': bills.last.bill.name,
+                                      'money': amount(bills.last.sen + 500),
+                                    },
+                                  ),
                                 ),
                                 const BillChips(),
                               ],
@@ -520,15 +543,15 @@ class _ChatState extends State<_Chat> {
                           _Bubble(
                             mine: false,
                             title: scope.data.backup.on
-                                ? 'One more step'
-                                : 'Keep your records safe?',
+                                ? tr('One more step')
+                                : tr('Want me to keep your records safe?'),
                             text: scope.data.backup.on
-                                ? 'Keep your backup code somewhere safe. '
-                                      'Without it, I can’t bring your records '
-                                      'back.'
-                                : 'Your own records are only on this phone. '
-                                      'I can keep a locked copy online by '
-                                      'myself, just in case.',
+                                ? tr(
+                                    'Keep your backup code somewhere safe. Without it, I can’t bring your records back.',
+                                  )
+                                : tr(
+                                    'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.',
+                                  ),
                           ),
                           const Padding(
                             padding: EdgeInsets.only(top: 6, bottom: 8),
@@ -539,9 +562,11 @@ class _ChatState extends State<_Chat> {
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              const Text('You kept to your plan last week. '),
+                              Text(
+                                '${tr('You kept to your plan last week.')} ',
+                              ),
                               LinkButton(
-                                'See how you did',
+                                tr('See how you did'),
                                 onTap: () => showWeek(context, win),
                               ),
                             ],
@@ -629,11 +654,11 @@ class _AllCategories extends StatelessWidget {
       colour: Scope.of(context).palette.card,
       radius: 22,
       padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
-      child: const Row(
+      child: Row(
         children: [
           Expanded(
             child: Text(
-              'All categories',
+              tr('All categories'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
           ),
@@ -679,7 +704,7 @@ class _FadingTop extends StatelessWidget {
 /// Below this height, most likely with the keyboard up, the talk goes first.
 const _roomy = 500.0;
 
-const _whichBudget = 'Which category should I take it from?';
+String get _whichBudget => tr('Which category should I take it from?');
 
 /// Where to write. Empty, its button opens the form with every detail. With
 /// something in it, the button sends.
@@ -725,9 +750,9 @@ class _ChatBarState extends State<_ChatBar> {
             Expanded(
               key: _field,
               child: Field(
-                'Message',
+                tr('Message'),
                 _text,
-                hint: 'What did you spend?',
+                hint: tr('What did you spend?'),
                 chat: true,
                 onDone: _send,
               ),
@@ -746,7 +771,7 @@ class _ChatBarState extends State<_ChatBar> {
                         onTap: empty
                             ? () => openSheet(context, const SpendSheet())
                             : _send,
-                        label: empty ? 'Add with details' : 'Send',
+                        label: empty ? tr('Add with details') : tr('Send'),
                         colour: p.mine,
                         ink: p.onMine,
                         radius: 23,
@@ -807,7 +832,7 @@ class _WaitingView extends StatelessWidget {
     void take(String budget, {String? bill}) {
       final undo = data.answer(index, budget, bill: bill);
       scope.notice.clear();
-      if (undo != null) scope.notice.show('Added to another day', undo);
+      if (undo != null) scope.notice.show(tr('Added to another day'), undo);
     }
 
     void add(String name) =>
@@ -830,7 +855,7 @@ class _WaitingView extends StatelessWidget {
               title: read.name.isNotEmpty
                   ? read.name
                   : missing == Missing.bill
-                  ? 'Bill'
+                  ? tr('Bill')
                   : waiting.text,
               text: waiting.day == data.today
                   ? null
@@ -843,7 +868,7 @@ class _WaitingView extends StatelessWidget {
             ),
           ),
           if (tried != null) ...[
-            const _Bubble(mine: false, text: _whichBudget),
+            _Bubble(mine: false, text: _whichBudget),
             _Landing(
               arrival?.fresh == Fresh.answer ? arrival : null,
               (place) => _Bubble(place: place, mine: true, title: tried),
@@ -862,12 +887,15 @@ class _WaitingView extends StatelessWidget {
                     text: switch (missing) {
                       Missing.amount when read.talk && data.shared => notASpend,
                       Missing.amount when read.talk => notUnderstood,
-                      Missing.amount =>
+                      Missing.amount => tr(
                         'How much was it? Just send the price, like “18”.',
-                      Missing.name => 'What was it for?',
-                      Missing.bill => 'Which bill was it?',
-                      Missing.budget when tried != null =>
-                        'I don’t have “$tried”. Pick one of these, or add it.',
+                      ),
+                      Missing.name => tr('What was it for?'),
+                      Missing.bill => tr('Which bill was it?'),
+                      Missing.budget when tried != null => tr(
+                        'I don’t have “{text}”. Pick one of these, or add it.',
+                        {'text': tried},
+                      ),
                       Missing.budget => _whichBudget,
                     },
                   ),
@@ -886,8 +914,12 @@ class _WaitingView extends StatelessWidget {
                       {
                         for (final b in shown) b.id: b.name,
                         if (shown.length < book.budgets.length)
-                          '': 'See all ${book.budgets.length}',
-                        '+': tried == null ? '+ New' : '+ Add “$tried”',
+                          '': tr('See all {count}', {
+                            'count': book.budgets.length,
+                          }),
+                        '+': tried == null
+                            ? tr('+ New')
+                            : tr('+ Add “{text}”', {'text': tried}),
                       },
                       null,
                       (id) => switch (id) {
@@ -904,9 +936,9 @@ class _WaitingView extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: LinkButton(
-                    read.talk ? 'Clear this' : 'Don’t add this',
+                    read.talk ? tr('Clear this') : tr('Don’t add this'),
                     onTap: () => scope.notice.show(
-                      read.talk ? 'Cleared' : 'Not added',
+                      read.talk ? tr('Cleared') : tr('Not added'),
                       data.dropWaiting(index),
                     ),
                   ),
@@ -960,32 +992,34 @@ class _WaitingMoney extends StatelessWidget {
         if (d.owedToMe == (m.kind == Kind.paidBack)) d.person,
     };
     final Map<Map<String, String>, String> chips = switch (m.ask) {
-      Ask.own => const {
-        {Fact.own: '1'}: 'Yes, add it',
-        {Fact.kind: Fact.spend}: 'No, it’s a family spend',
+      Ask.own => {
+        const {Fact.own: '1'}: tr('Yes, add it'),
+        const {Fact.kind: Fact.spend}: tr('No, it’s a family spend'),
       },
-      Ask.inOrOut => const {
-        {Fact.kind: Fact.income}: 'It came in',
-        {Fact.kind: Fact.spend}: 'I paid it',
+      Ask.inOrOut => {
+        const {Fact.kind: Fact.income}: tr('It came in'),
+        const {Fact.kind: Fact.spend}: tr('I paid it'),
       },
-      Ask.direction => const {
-        {Fact.kind: Fact.lend}: 'I lent it',
-        {Fact.kind: Fact.borrow}: 'I borrowed it',
+      Ask.direction => {
+        const {Fact.kind: Fact.lend}: tr('I lent it'),
+        const {Fact.kind: Fact.borrow}: tr('I borrowed it'),
       },
       Ask.amount || Ask.tooMuch when m.owed > 0 => {
-        {Fact.sen: '${m.owed}'}: 'All of it, ${rm(m.owed)}',
+        {Fact.sen: '${m.owed}'}: tr('All of it, {money}', {
+          'money': rm(m.owed),
+        }),
       },
       Ask.debt => {
         for (final p in people) {Fact.person: p}: p,
         if (m.kind == Kind.paidBack)
-          const {Fact.kind: Fact.income}: 'Money in'
+          const {Fact.kind: Fact.income}: tr(moneyIn)
         else
-          const {Fact.kind: Fact.spend}: 'A spend',
+          const {Fact.kind: Fact.spend}: tr('A spend'),
       },
       Ask.from || Ask.to || Ask.into => {
         for (final w in data.wallets)
           if (w.id != other) {walletFact: w.id}: w.name,
-        const {}: '+ New',
+        const {}: tr('+ New'),
       },
       _ => const {},
     };
@@ -1005,7 +1039,7 @@ class _WaitingMoney extends StatelessWidget {
           ? openSheet(
               context,
               WalletSheet(
-                name: tried ?? (m.ask == Ask.to ? 'Cash' : null),
+                name: tried ?? (m.ask == Ask.to ? tr(cashName) : null),
                 onAdded: (id) => take({walletFact: id}),
               ),
             )
@@ -1056,8 +1090,10 @@ class _WaitingMoney extends StatelessWidget {
                   child: _Bubble(
                     mine: false,
                     text: tried != null && asksWallet
-                        ? 'I don’t have a wallet called “$tried”. Pick one of '
-                              'these, or add it.'
+                        ? tr(
+                            'I don’t have a wallet called “{name}”. Pick one of these, or add it.',
+                            {'name': tried},
+                          )
                         : question,
                   ),
                 ),
@@ -1071,9 +1107,11 @@ class _WaitingMoney extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: LinkButton(
-                    'Don’t add this',
-                    onTap: () =>
-                        scope.notice.show('Not added', data.dropWaiting(index)),
+                    tr('Don’t add this'),
+                    onTap: () => scope.notice.show(
+                      tr('Not added'),
+                      data.dropWaiting(index),
+                    ),
                   ),
                 ),
               ],
@@ -1091,7 +1129,7 @@ class _PickBudget extends StatelessWidget {
   final ValueChanged<String> onPick;
   @override
   Widget build(BuildContext context) => SheetFrame(
-    title: 'Which category?',
+    title: tr('Which category?'),
     children: [
       Chips<String>(
         {for (final b in Scope.of(context).data.book.budgets) b.id: b.name},
@@ -1309,7 +1347,7 @@ class _EntryViewState extends State<_EntryView> {
           other: other != null,
           title: entry.kind == Kind.spend
               ? entry.label
-              : entry.kind == Kind.income && told
+              : entry.kind == Kind.income && told && entry.label != moneyIn
               ? entry.label
               : moneyTitle(
                   entry.kind,
@@ -1320,12 +1358,12 @@ class _EntryViewState extends State<_EntryView> {
           text: comesIn
               ? from == null || !told
                     ? from
-                    : 'Into $from'
+                    : tr('Into {to}', {'to': from})
               : other != null
               ? [other, ?budget?.name].join(', ')
               : from == null
               ? null
-              : 'From $from',
+              : tr('From {from}', {'from': from}),
           value: '${comesIn ? '+' : ''}${amount(entry.sen)}',
         );
     Future<void> pick() async {
@@ -1377,14 +1415,14 @@ class _EntryViewState extends State<_EntryView> {
                   fresh: _newReactions,
                 ),
               if (scope.data.showsHowToReact(entry))
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(6, 3, 0, 0),
-                  child: Quiet('Hold the message to react', size: 14),
+                  child: Quiet(tr('Hold the message to react'), size: 14),
                 ),
             ],
           ),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
-            const _Bubble(mine: false, text: _whichBudget),
+            _Bubble(mine: false, text: _whichBudget),
             _Landing(
               answers ? arrival : null,
               (place) => _Bubble(place: place, mine: true, title: budget.name),
@@ -1413,7 +1451,9 @@ class _EntryViewState extends State<_EntryView> {
                   if (scope.data.asksForBudget(entry)) ...[
                     _Bubble(
                       mine: false,
-                      text: 'Want to set a monthly budget for ${budget.name}?',
+                      text: tr('Want to set a monthly budget for {name}?', {
+                        'name': budget.name,
+                      }),
                     ),
                     BudgetNudge(budget),
                   ],
@@ -1431,19 +1471,39 @@ String describe(Book book, Entry e) {
   final who = book.debts.where((d) => d.id == e.debt).firstOrNull?.person ?? '';
   final goal = book.jars.where((j) => j.id == e.jar).firstOrNull?.name ?? '';
   return switch (e.kind) {
-    Kind.spend => '$money for ${e.label}',
-    Kind.income => '$money in',
-    Kind.lend => 'You lent $who $money',
-    Kind.borrow => 'You borrowed $money from $who',
-    Kind.paidBack => '$who paid you back $money',
-    Kind.payBack => 'You paid $who back $money',
-    Kind.save => '$money saved for $goal',
-    Kind.unsave => '$money taken out of $goal',
-    Kind.toFamily => '$money for the family, ${e.label}',
-    Kind.move =>
-      '$money moved from ${book.wallet(e.wallet)?.name} to '
-          '${book.wallet(e.to)?.name}',
-    Kind.fromFamily => '$money back from the family, ${e.label}',
+    Kind.spend => tr('{money} for {label}', {'money': money, 'label': e.label}),
+    Kind.income => tr('{money} in', {'money': money}),
+    Kind.lend => tr('You lent {who} {money}', {'who': who, 'money': money}),
+    Kind.borrow => tr('You borrowed {money} from {who}', {
+      'money': money,
+      'who': who,
+    }),
+    Kind.paidBack => tr('{who} paid you back {money}', {
+      'who': who,
+      'money': money,
+    }),
+    Kind.payBack => tr('You paid {who} back {money}', {
+      'who': who,
+      'money': money,
+    }),
+    Kind.save => tr('{money} saved for {goal}', {'money': money, 'goal': goal}),
+    Kind.unsave => tr('{money} taken out of {goal}', {
+      'money': money,
+      'goal': goal,
+    }),
+    Kind.toFamily => tr('{money} for the family, {label}', {
+      'money': money,
+      'label': e.label,
+    }),
+    Kind.move => tr('{money} moved from {from} to {to}', {
+      'money': money,
+      'from': '${book.wallet(e.wallet)?.name}',
+      'to': '${book.wallet(e.to)?.name}',
+    }),
+    Kind.fromFamily => tr('{money} back from the family, {label}', {
+      'money': money,
+      'label': e.label,
+    }),
   };
 }
 
@@ -1520,9 +1580,9 @@ class _Grid extends StatelessWidget {
                               fontSize: 15,
                               height: 1.15,
                             ),
-                            children: const [
+                            children: [
                               TextSpan(
-                                text: '\nspent',
+                                text: '\n${tr('spent')}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w400,
                                   fontSize: 12,
@@ -1549,8 +1609,10 @@ class _Grid extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: RowCard(
-                  '${monthName(recap.month)} is wrapped up!',
-                  sub: 'See how it went',
+                  tr('{month} is wrapped up!', {
+                    'month': monthName(recap.month),
+                  }),
+                  sub: tr('See how it went'),
                   icon: Icons.chevron_right_rounded,
                   onTap: () => showRecap(context, recap),
                 ),
@@ -1560,8 +1622,10 @@ class _Grid extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: RowCard(
                   bills.length == 1
-                      ? '1 bill still to pay'
-                      : '${bills.length} bills still to pay',
+                      ? tr('1 bill still to pay')
+                      : tr('{count} bills still to pay', {
+                          'count': bills.length,
+                        }),
                   sub: bills.map((b) => b.bill.name).join(', '),
                   icon: Icons.chevron_right_rounded,
                   onTap: () => openSheet(context, const BillsSheet()),
@@ -1572,11 +1636,11 @@ class _Grid extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8),
                 child: RowCard(
                   scope.data.backup.on
-                      ? 'Keep your backup code'
-                      : 'Keep your records safe?',
+                      ? tr('Keep your backup code')
+                      : tr('Keep your records safe?'),
                   sub: scope.data.backup.on
-                      ? 'One more step'
-                      : 'Turn on automatic backup',
+                      ? tr('One more step')
+                      : tr('Turn on automatic backup'),
                   icon: Icons.chevron_right_rounded,
                   onTap: () => openBackup(context),
                 ),
@@ -1585,8 +1649,8 @@ class _Grid extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: RowCard(
-                  'You kept to your plan last week',
-                  sub: 'See how you did',
+                  tr('You kept to your plan last week'),
+                  sub: tr('See how you did'),
                   icon: Icons.chevron_right_rounded,
                   onTap: () => showWeek(context, win),
                 ),
@@ -1626,7 +1690,7 @@ class _GridRow extends StatelessWidget {
     final month = scope.data.month;
     final colour = rowColour(budget.id, book.budgets.map((b) => b.id));
     final text = leftText(book, budget, month);
-    final paid = text == 'Paid';
+    final paid = text == tr('Paid');
     final full = paid
         ? 8
         : budget.monthly == 0
@@ -1687,7 +1751,7 @@ class _GridRow extends StatelessWidget {
                   child: Tap(
                     onTap: () =>
                         openSheet(context, SpendSheet(budget: budget.id)),
-                    label: 'Add to ${budget.name}',
+                    label: tr('Add to {name}', {'name': budget.name}),
                     colour: scope.dark ? colour : Colors.white,
                     ink: rowInk,
                     radius: 16,

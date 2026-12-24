@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 
+import 'language.dart';
 import 'backup.dart';
 import 'family/family.dart';
 import 'family/service.dart';
@@ -208,9 +209,10 @@ class CloudBackup extends ChangeNotifier {
     );
     final parts = (sealed.length / _partSize).ceil();
     if (parts > _maxParts) {
-      throw const BackupProblem(
-        'Your records are too many for the automatic backup. Please save a '
-        'file in Settings instead.',
+      throw BackupProblem(
+        tr(
+          'Your records are too many for the automatic backup. Please save a file in Settings instead.',
+        ),
       );
     }
     final device = state['device']! as String;
@@ -253,10 +255,12 @@ class CloudBackup extends ChangeNotifier {
     }
     await forget();
     news = head == null
-        ? 'The online backup was deleted from another phone, so automatic '
-              'backup is off.'
-        : 'Your backup now belongs to another phone, so automatic backup is '
-              'off here.';
+        ? tr(
+            'The online backup was deleted from another phone, so automatic backup is off.',
+          )
+        : tr(
+            'Your backup now belongs to another phone, so automatic backup is off here.',
+          );
   }
 
   // What the person does.
@@ -267,11 +271,11 @@ class CloudBackup extends ChangeNotifier {
     } on ServiceError catch (e) {
       if (e.trouble == Trouble.signedOut) await _family.dropId();
       throw BackupProblem(switch (e.trouble) {
-        Trouble.offline => 'There is no connection. Please try again.',
-        Trouble.busy =>
-          'The backup has reached its free limit for today. Please try again '
-              'tomorrow.',
-        _ => 'That did not work. Please try again.',
+        Trouble.offline => tr('There is no connection. Please try again.'),
+        Trouble.busy => tr(
+          'The backup has reached its free limit for today. Please try again tomorrow.',
+        ),
+        _ => tr('That did not work. Please try again.'),
       });
     }
   }
@@ -338,9 +342,10 @@ class CloudBackup extends ChangeNotifier {
     if (secret == null) {
       throw BackupProblem(
         await Code.read(CodeType.recovery, text) != null
-            ? 'This code is for your family budget. Use it in Family, under '
-                  '“I have a recovery code”.'
-            : 'That is not a backup code. Check each letter.',
+            ? tr(
+                'This code is for your family budget. Use it in Family, under “I have a recovery code”.',
+              )
+            : tr('That is not a backup code. Check each letter.'),
       );
     }
     final path = await _pathOf(secret);
@@ -354,8 +359,8 @@ class CloudBackup extends ChangeNotifier {
           CopyInfo(slot, parts, at.toLocal()),
     ]..sort((a, b) => b.at.compareTo(a.at));
     if (copies.isEmpty) {
-      throw const BackupProblem(
-        'There is no backup for this code. It may have been deleted.',
+      throw BackupProblem(
+        tr('There is no backup for this code. It may have been deleted.'),
       );
     }
     return FoundBackup(secret, copies);
@@ -368,8 +373,8 @@ class CloudBackup extends ChangeNotifier {
       for (var i = 0; i < copy.parts; i++)
         _service.get(_part(path, copy.slot, i)),
     ]);
-    const damaged = BackupProblem(
-      'This copy could not be opened. Try an older day.',
+    final damaged = BackupProblem(
+      tr('This copy could not be opened. Try an older day.'),
     );
     final Map<String, Object?> opened;
     try {

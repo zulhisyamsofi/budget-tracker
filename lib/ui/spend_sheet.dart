@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/language.dart';
 import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -101,13 +102,17 @@ class _SpendSheetState extends State<SpendSheet> {
     final ready = sen > 0 && budget != null && name.isNotEmpty;
     final hint = sen == 0
         ? RegExp(r'[^\d\s,.]\d').hasMatch(_text.text)
-              ? 'Add an amount, with a space before it'
-              : 'Add an amount'
+              ? tr('Add an amount, with a space before it')
+              : tr('Add an amount')
         : budget == null
-        ? 'Which budget is it for?'
+        ? tr('Which budget is it for?')
         : name.isEmpty
-        ? 'Which bill is it?'
-        : '${rm(sen)} for $name, in ${budget.name}';
+        ? tr('Which bill is it?')
+        : tr('{money} for {name}, in {category}', {
+            'money': rm(sen),
+            'name': name,
+            'category': budget.name,
+          });
 
     final shown = _all
         ? book.budgets
@@ -130,7 +135,9 @@ class _SpendSheetState extends State<SpendSheet> {
       if (data.settings['wallet'] != wallet.id) data.set('wallet', wallet.id);
       Navigator.pop(context);
       scope.notice.show(
-        widget.edit == null ? '${rm(sen)} added' : 'Changed',
+        widget.edit == null
+            ? tr('{money} added', {'money': rm(sen)})
+            : tr('Changed'),
         undo,
       );
     }
@@ -139,12 +146,14 @@ class _SpendSheetState extends State<SpendSheet> {
       DateTime(data.now.year, data.now.month, data.now.day - 1),
     );
     return SheetFrame(
-      title: widget.edit == null ? 'What did you spend?' : 'Change this',
+      title: widget.edit == null
+          ? tr('What did you spend?')
+          : tr('Change this'),
       children: [
         Field(
-          'Write it like a message',
+          tr('Write it like a message'),
           _text,
-          hint: 'Lunch 18',
+          hint: tr('Lunch 18'),
           autofocus: widget.edit == null,
           onDone: send,
         ),
@@ -163,13 +172,15 @@ class _SpendSheetState extends State<SpendSheet> {
           ),
         ),
         Labelled(
-          'Budget',
+          tr('Budget'),
           Chips(
             {
               for (final b in shown) b.id: b.name,
               if (shown.length < book.budgets.length)
-                _allBudgets: 'See all ${book.budgets.length}',
-              _newBudget: '+ New',
+                _allBudgets: tr('See all {count}', {
+                  'count': book.budgets.length,
+                }),
+              _newBudget: tr('+ New'),
             },
             budget?.id,
             (id) => switch (id) {
@@ -182,7 +193,7 @@ class _SpendSheetState extends State<SpendSheet> {
         if (book.bills.isNotEmpty &&
             (budget == null || budget.id == billsBudget))
           Labelled(
-            'Your bills',
+            tr('Your bills'),
             Chips(
               {
                 for (final b in book.bills)
@@ -204,7 +215,7 @@ class _SpendSheetState extends State<SpendSheet> {
           ),
         if (edit == null || paidFrom != null)
           Labelled(
-            'Paid from',
+            tr('Paid from'),
             Chips(
               {for (final w in data.wallets) w.id: w.name},
               wallet.id,
@@ -212,13 +223,13 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
           ),
         Labelled(
-          'When',
+          tr('When'),
           Chips(
             {
-              data.today: 'Today',
-              yesterday: 'Yesterday',
+              data.today: tr('Today'),
+              yesterday: tr('Yesterday'),
               '': day == data.today || day == yesterday
-                  ? 'Another day'
+                  ? tr('Another day')
                   : dayName(day, data.now),
             },
             day == data.today || day == yesterday ? day : '',
@@ -238,10 +249,10 @@ class _SpendSheetState extends State<SpendSheet> {
         ),
         BigButton(
           widget.edit != null
-              ? 'Save'
+              ? tr('Save')
               : data.settings['layout'] == 'grid'
-              ? 'Save'
-              : 'Send',
+              ? tr('Save')
+              : tr('Send'),
           onTap: ready ? send : null,
           colour: p.mine,
           ink: p.onMine,
@@ -249,11 +260,11 @@ class _SpendSheetState extends State<SpendSheet> {
         if (widget.edit case final entry?)
           Center(
             child: LinkButton(
-              'Remove it',
+              tr('Remove it'),
               onTap: () {
                 final undo = data.removeEntry(entry);
                 Navigator.pop(context);
-                scope.notice.show('Removed', undo);
+                scope.notice.show(tr('Removed'), undo);
               },
             ),
           ),

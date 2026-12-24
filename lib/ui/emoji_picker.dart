@@ -3,13 +3,14 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/language.dart';
 import 'emoji_text.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
 typedef Emoji = ({String emoji, String label, String words});
 
-/// Every emoji by group, in the order of [_groups], made by tool/emoji.py.
+/// Every emoji by group, in the order of [emojiGroups], made by tool/emoji.py.
 Future<List<List<Emoji>>> loadEmojis() =>
     _emojis ??= _load().onError((Object error, trace) {
       _emojis = null; // Offline in a browser, so the next time may work.
@@ -50,7 +51,7 @@ List<Emoji> findEmojis(List<List<Emoji>> groups, String search) {
   return [...found.where(named), ...found.where((e) => !named(e))];
 }
 
-const _groups = [
+const emojiGroups = [
   (Icons.emoji_emotions_outlined, 'Smileys and people'),
   (Icons.pets_rounded, 'Animals and nature'),
   (Icons.restaurant_rounded, 'Food and drink'),
@@ -113,12 +114,12 @@ class _EmojiSheetState extends State<EmojiSheet> {
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                'Pick an emoji',
+                                tr('Pick an emoji'),
                                 style: big(28).copyWith(color: p.ink),
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Close',
+                              tooltip: tr('Close'),
                               onPressed: () => Navigator.pop(context),
                               icon: Icon(Icons.close_rounded, color: p.ink),
                             ),
@@ -127,23 +128,29 @@ class _EmojiSheetState extends State<EmojiSheet> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Field('Search', _search, hint: 'Happy, cake, kucing'),
+                  child: Field(
+                    tr('Search'),
+                    _search,
+                    hint: tr('Happy, cake, kucing'),
+                  ),
                 ),
                 Expanded(
                   child: FutureBuilder(
                     future: _all,
                     builder: (context, loaded) => switch (loaded) {
                       AsyncSnapshot(hasError: true) => _note(
-                        'The emojis could not be loaded. Check your connection.',
+                        tr(
+                          'The emojis could not be loaded. Check your connection.',
+                        ),
                         LinkButton(
-                          'Try again',
+                          tr('Try again'),
                           onTap: () => setState(() {
                             _all = loadEmojis();
                           }),
                         ),
                       ),
                       AsyncSnapshot(:final data?) => _list(data, search),
-                      _ => _note('Getting the emojis…'),
+                      _ => _note(tr('Getting the emojis…')),
                     },
                   ),
                 ),
@@ -177,11 +184,11 @@ class _EmojiSheetState extends State<EmojiSheet> {
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
             child: Row(
               children: [
-                for (final (i, (icon, name)) in _groups.indexed)
+                for (final (i, (icon, name)) in emojiGroups.indexed)
                   Expanded(
                     child: Tap(
                       onTap: () => setState(() => _group = i),
-                      label: name,
+                      label: tr(name),
                       selected: i == _group,
                       colour: i == _group ? p.mine : null,
                       ink: i == _group ? p.onMine : p.quiet,
@@ -194,7 +201,7 @@ class _EmojiSheetState extends State<EmojiSheet> {
           ),
         Expanded(
           child: shown.isEmpty
-              ? _note('No emoji found for “$search”.')
+              ? _note(tr('No emoji found for “{text}”.', {'text': search}))
               : GridView.builder(
                   // Another list starts from its top.
                   key: ValueKey((_group, search)),

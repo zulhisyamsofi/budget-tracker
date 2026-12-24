@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/language.dart';
 import '../data/cloud_backup.dart';
 import '../data/family/family.dart';
 import '../data/family/vault.dart';
@@ -58,7 +59,7 @@ class _WebButtonState extends State<WebButton> {
     } on BackupProblem catch (e) {
       problem = e.message;
     } catch (_) {
-      problem = 'That did not work. Please try again.';
+      problem = tr('That did not work. Please try again.');
     }
     if (!mounted) return;
     setState(() {
@@ -77,7 +78,7 @@ class _WebButtonState extends State<WebButton> {
       children: [
         if (_problem case final problem?) ProblemCard(problem),
         BigButton(
-          _busy ? 'One moment' : widget.text,
+          _busy ? tr('One moment') : widget.text,
           colour: widget.quiet ? p.card : p.mine,
           ink: widget.quiet ? p.ink : p.onMine,
           onTap: _busy || widget.action == null ? null : _run,
@@ -167,16 +168,17 @@ class FamilyIntro extends StatelessWidget {
       return _Watch(
         child: Screen(
           bottom: WebButton(
-            'Stop waiting',
+            tr('Stop waiting'),
             quiet: true,
             action: family.stopWaiting,
           ),
           children: [
-            Text('Almost in', style: big(38)),
+            Text(tr('Almost in'), style: big(38)),
             const SizedBox(height: 12),
-            const Quiet(
-              'An owner of the family now has to let you in. Tell them this '
-              'number, so they know that it is you.',
+            Quiet(
+              tr(
+                'An owner of the family now has to let you in. Tell them this number, so they know that it is you.',
+              ),
               size: 18,
             ),
             const SizedBox(height: 28),
@@ -195,8 +197,8 @@ class FamilyIntro extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Quiet(
-              'You can close the app and come back later.',
+            Quiet(
+              tr('You can close the app and come back later.'),
               align: TextAlign.center,
             ),
           ],
@@ -209,7 +211,7 @@ class FamilyIntro extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: BigButton(
-              'Start a family',
+              tr('Start a family'),
               colour: p.mine,
               ink: p.onMine,
               onTap: () => openSheet(context, const _StartSheet()),
@@ -219,37 +221,38 @@ class FamilyIntro extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: BigButton(
-              'I have an invite',
+              tr('I have an invite'),
               colour: p.theirs,
               ink: p.onTheirs,
               onTap: () => openSheet(context, const _JoinSheet()),
             ),
           ),
           LinkButton(
-            'I have a recovery code',
+            tr('I have a recovery code'),
             onTap: () => openSheet(context, const _RecoverSheet()),
           ),
         ],
       ),
       children: [
-        Text('One budget for all of you', style: big(38)),
+        Text(tr('One budget for all of you'), style: big(38)),
         const SizedBox(height: 14),
-        const Quiet(
-          'Everyone sees the family budgets, and who paid for what.',
+        Quiet(
+          tr('Everyone sees the family budgets, and who paid for what.'),
           size: 18,
         ),
         const SizedBox(height: 22),
         for (final (icon, text) in [
           (
             Icons.lock_outline_rounded,
-            'Your family never sees your own budget, wallets and balances.',
+            tr('Your family never sees your own budget, wallets and balances.'),
           ),
           (
             Icons.cloud_outlined,
-            'Family records go online, locked so that only your family can '
-                'read them.',
+            tr(
+              'Family records go online, locked so that only your family can read them.',
+            ),
           ),
-          (Icons.badge_outlined, 'No account, email or password.'),
+          (Icons.badge_outlined, tr('No account, email or password.')),
         ])
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
@@ -301,12 +304,17 @@ class _StartSheetState extends State<_StartSheet> with Typing {
     final data = Scope.of(context).data;
     if (data.family.inside) return const RecoverySheet(first: true);
     return SheetFrame(
-      title: 'Start a family',
+      title: tr('Start a family'),
       children: [
-        Field('Your name', _name, hint: 'What they call you', autofocus: true),
-        const Quiet('Your family sees this name next to what you add.'),
+        Field(
+          tr('Your name'),
+          _name,
+          hint: tr('What they call you'),
+          autofocus: true,
+        ),
+        Quiet(tr('Your family sees this name next to what you add.')),
         WebButton(
-          'Start',
+          tr('Start'),
           action: _name.text.trim().isEmpty
               ? null
               : () => data.startFamily(_name.text),
@@ -328,16 +336,16 @@ class _JoinSheetState extends State<_JoinSheet> with Typing {
   Widget build(BuildContext context) {
     final family = Scope.of(context).data.family;
     return SheetFrame(
-      title: 'Join your family',
+      title: tr('Join your family'),
       children: [
-        CodeField('Invite', _code, type: CodeType.invite),
-        Field('Your name', _name, hint: 'What they call you'),
+        CodeField(tr('Invite'), _code, type: CodeType.invite),
+        Field(tr('Your name'), _name, hint: tr('What they call you')),
         WebButton(
-          'Ask to join',
+          tr('Ask to join'),
           typed: '${_code.text} ${_name.text}',
           action: () async {
             if (_code.text.trim().isEmpty) {
-              throw const FamilyProblem('Please paste your invite first.');
+              throw FamilyProblem(tr('Please paste your invite first.'));
             }
             await family.ask(_code.text, _name.text);
           },
@@ -360,20 +368,20 @@ class _RecoverSheetState extends State<_RecoverSheet> with Typing {
   Widget build(BuildContext context) {
     final family = Scope.of(context).data.family;
     return SheetFrame(
-      title: 'Come back as an owner',
+      title: tr('Come back as an owner'),
       children: [
-        CodeField('Recovery code', _code, type: CodeType.recovery),
-        const Quiet(
-          'Your name and family records come back. Your old phone is taken '
-          'out of the family. Your own wallets and records come back only '
-          'from your backup file.',
+        CodeField(tr('Recovery code'), _code, type: CodeType.recovery),
+        Quiet(
+          tr(
+            'Your name and family records come back. Your old phone is taken out of the family. Your own wallets and records come back only from your backup file.',
+          ),
         ),
         WebButton(
-          'Come back',
+          tr('Come back'),
           typed: _code.text,
           action: () async {
             if (_code.text.trim().isEmpty) {
-              throw const FamilyProblem('Please add your recovery code first.');
+              throw FamilyProblem(tr('Please add your recovery code first.'));
             }
             await family.recover(_code.text);
           },
@@ -423,9 +431,9 @@ class _CodeFieldState extends State<CodeField> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _problem =
-              'Pasting was not allowed. Tap Paste again and allow it, or '
-              'type the code.',
+          () => _problem = tr(
+            'Pasting was not allowed. Tap Paste again and allow it, or type the code.',
+          ),
         );
       }
       return;
@@ -438,15 +446,18 @@ class _CodeFieldState extends State<CodeField> {
       () => _problem = code != null
           ? null
           : (text ?? '').trim().isEmpty
-          ? 'There is nothing to paste. Copy the code first.'
+          ? tr('There is nothing to paste. Copy the code first.')
           : widget.type == CodeType.invite
-          ? 'What you copied is not an invite. Copy the whole message you '
-                'were sent, then tap Paste.'
+          ? tr(
+              'What you copied is not an invite. Copy the whole message you were sent, then tap Paste.',
+            )
           : widget.type == CodeType.backup
-          ? 'What you copied is not a backup code. Copy it again, then tap '
-                'Paste.'
-          : 'What you copied is not a recovery code. Copy it again, then tap '
-                'Paste.',
+          ? tr(
+              'What you copied is not a backup code. Copy it again, then tap Paste.',
+            )
+          : tr(
+              'What you copied is not a recovery code. Copy it again, then tap Paste.',
+            ),
     );
   }
 
@@ -469,7 +480,12 @@ class _CodeFieldState extends State<CodeField> {
                 code: true,
               ),
             ),
-            BigButton('Paste', colour: p.mine, ink: p.onMine, onTap: _paste),
+            BigButton(
+              tr('Paste'),
+              colour: p.mine,
+              ink: p.onMine,
+              onTap: _paste,
+            ),
           ],
         ),
         if (_problem case final problem?) ProblemCard(problem),
@@ -539,26 +555,29 @@ class _RecoverySheetState extends State<RecoverySheet> {
     return FutureBuilder(
       future: _code,
       builder: (context, code) => SheetFrame(
-        title: widget.first ? 'Keep this code safe' : 'Your recovery code',
+        title: widget.first
+            ? tr('Keep this code safe')
+            : tr('Your recovery code'),
         children: [
-          const Quiet(
-            'There is no account, so this code is your way back if you lose '
-            'this phone. Keep it somewhere private, such as a password '
-            'manager. Anyone who has it can open the family budget as you.',
+          Quiet(
+            tr(
+              'There is no account, so this code is your way back if you lose this phone. Keep it somewhere private, such as a password manager. Anyone who has it can open the family budget as you.',
+            ),
             size: 17,
           ),
           CodeCard(code.data ?? '····-····-····-····-····-····-····'),
           BigButton(
-            'Copy the code',
+            tr('Copy the code'),
             colour: p.mine,
             ink: p.onMine,
             onTap: code.data == null
                 ? null
-                : () => copyCode(context, code.data!, 'Copied. Save it now.'),
+                : () =>
+                      copyCode(context, code.data!, tr('Copied. Save it now.')),
           ),
           if (widget.first)
             BigButton(
-              'I have written it down',
+              tr('I have written it down'),
               colour: p.card,
               ink: p.ink,
               onTap: () => Navigator.pop(context),
@@ -589,39 +608,53 @@ class _InviteSheetState extends State<_InviteSheet> {
     final expires = _invite.expires.toLocal();
     final words = MaterialLocalizations.of(context);
     final time = words.formatTimeOfDay(TimeOfDay.fromDateTime(expires));
-    final day = expires.day == DateTime.now().day ? 'today' : 'tomorrow';
+    final day = expires.day == DateTime.now().day
+        ? tr('today')
+        : tr('tomorrow');
     final until = '$time $day';
     return SheetFrame(
-      title: name == null ? 'Your invite' : 'Invite $name back',
+      title: name == null
+          ? tr('Your invite')
+          : tr('Invite {name} back', {'name': name}),
       children: [
         Quiet(
-          '${name == null ? 'It works for one person' : 'It is only for $name'}'
-          ', once, until $until. After they use it, you check their number '
-          'and let them in.',
+          name == null
+              ? tr(
+                  'It works for one person, once, until {when}. After they use it, you check their number and let them in.',
+                  {'when': until},
+                )
+              : tr(
+                  'It is only for {name}, once, until {when}. After they use it, you check their number and let them in.',
+                  {'name': name, 'when': until},
+                ),
           size: 17,
         ),
         if (_another)
-          const Quiet(
-            'This is a new invite. The one before still works too.',
+          Quiet(
+            tr('This is a new invite. The one before still works too.'),
             size: 17,
           ),
         CodeCard(_invite.code),
         BigButton(
-          'Copy the invite',
+          tr('Copy the invite'),
           colour: p.mine,
           ink: p.onMine,
           onTap: () => copyCode(
             context,
-            'Join our family budget. Open Budget Tracker, go to the family '
-                'side, choose '
-                '“I have an invite”, and paste this message.\n\n${_invite.code}'
-                '\n\nIt works once, until $time on ${words.formatMediumDate(expires)}.',
-            'Copied. Paste it in a message to them.',
+            tr(
+              'Join our family budget. Open Budget Tracker, go to the family side, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.',
+              {
+                'code': _invite.code,
+                'time': time,
+                'date': words.formatMediumDate(expires),
+              },
+            ),
+            tr('Copied. Paste it in a message to them.'),
           ),
         ),
         if (name == null)
           WebButton(
-            'Invite another person',
+            tr('Invite another person'),
             quiet: true,
             action: () async {
               final next = await scope.data.family.invite(another: true);
@@ -648,7 +681,7 @@ class PeopleScreen extends StatelessWidget {
     return _Watch(
       child: Screen(
         bottom: WebButton(
-          'Invite someone',
+          tr('Invite someone'),
           action: () async {
             final invite = await family.invite();
             if (context.mounted) {
@@ -657,7 +690,7 @@ class PeopleScreen extends StatelessWidget {
           },
         ),
         children: [
-          Text('Your family', style: big(34)),
+          Text(tr('Your family'), style: big(34)),
           const SizedBox(height: 18),
           for (final who in family.asking) ...[
             _AskingCard(who, key: ValueKey(who.invite)),
@@ -666,8 +699,8 @@ class PeopleScreen extends StatelessWidget {
           if (family.places.isEmpty)
             Quiet(
               family.trouble == null
-                  ? 'Looking up who is here.'
-                  : 'The list shows when you are online.',
+                  ? tr('Looking up who is here.')
+                  : tr('The list shows when you are online.'),
             ),
           for (final place in family.places)
             Padding(
@@ -675,8 +708,8 @@ class PeopleScreen extends StatelessWidget {
               child: RowCard(
                 family.nameOf(place.member),
                 sub: [
-                  if (place.member == family.me) 'You',
-                  if (place.owner) 'Owner',
+                  if (place.member == family.me) tr('You'),
+                  if (place.owner) tr('Owner'),
                 ].join(', ').nullIfEmpty,
                 icon: place.member == family.me || family.owner
                     ? Icons.chevron_right_rounded
@@ -691,8 +724,8 @@ class PeopleScreen extends StatelessWidget {
           if (family.owner) ...[
             const SizedBox(height: 14),
             RowCard(
-              'Your recovery code',
-              sub: 'Your way back if you lose this phone',
+              tr('Your recovery code'),
+              sub: tr('Your way back if you lose this phone'),
               icon: Icons.key_rounded,
               onTap: () => openSheet(context, const RecoverySheet()),
             ),
@@ -701,8 +734,9 @@ class PeopleScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
                 child: Text(
-                  'You are the only owner. Tap someone to make them an owner '
-                  'too, so they can help you back in.',
+                  tr(
+                    'You are the only owner. Tap someone to make them an owner too, so they can help you back in.',
+                  ),
                   style: TextStyle(color: p.quiet),
                 ),
               ),
@@ -742,19 +776,20 @@ class _AskingCard extends StatelessWidget {
           children: [
             Text(
               back == null
-                  ? '${who.name} wants to join'
-                  : '$back wants to come back',
+                  ? tr('{name} wants to join', {'name': who.name})
+                  : tr('{back} wants to come back', {'back': back}),
               style: big(25),
             ),
             Text(
-              'Ask them for the number on their phone. Let them in only if it '
-              'is this one.',
+              tr(
+                'Ask them for the number on their phone. Let them in only if it is this one.',
+              ),
             ),
             Text(who.number, style: big(44).copyWith(letterSpacing: 3)),
             if (back != null && back.toLowerCase() != who.name.toLowerCase())
-              Text('They wrote their name as ${who.name}.'),
-            WebButton('Let them in', action: () => family.approve(who)),
-            WebButton('No', quiet: true, action: () => family.decline(who)),
+              Text(tr('They wrote their name as {name}.', {'name': who.name})),
+            WebButton(tr('Let them in'), action: () => family.approve(who)),
+            WebButton(tr('No'), quiet: true, action: () => family.decline(who)),
           ],
         ),
       ),
@@ -782,28 +817,30 @@ class _MemberSheetState extends State<_MemberSheet> {
     if (place == null) {
       return SheetFrame(
         title: name,
-        children: const [Quiet('They are no longer in the family.', size: 17)],
+        children: [Quiet(tr('They are no longer in the family.'), size: 17)],
       );
     }
     if (_removing) {
       return SheetFrame(
-        title: 'Remove $name?',
+        title: tr('Remove {name}?', {'name': name}),
         children: [
           Quiet(
-            'They get nothing new from now on. What $name added stays in the '
-            'family budget. The app cannot erase what they already saw.',
+            tr(
+              'They get nothing new from now on. What {name} added stays in the family budget. The app cannot erase what they already saw.',
+              {'name': name},
+            ),
             size: 17,
           ),
           WebButton(
-            'Remove $name',
+            tr('Remove {name}', {'name': name}),
             action: () => family.remove(place),
             onDone: () {
               Navigator.pop(context);
-              scope.notice.show('$name was removed');
+              scope.notice.show(tr('{name} was removed', {'name': name}));
             },
           ),
           WebButton(
-            'Keep $name',
+            tr('Keep {name}', {'name': name}),
             quiet: true,
             action: () async => setState(() => _removing = false),
           ),
@@ -814,7 +851,7 @@ class _MemberSheetState extends State<_MemberSheet> {
       title: name,
       children: [
         WebButton(
-          'Invite back',
+          tr('Invite back'),
           action: () async {
             final invite = await family.invite(back: widget.member);
             if (!context.mounted) return;
@@ -823,26 +860,30 @@ class _MemberSheetState extends State<_MemberSheet> {
           },
         ),
         Quiet(
-          'For when $name has a new phone or installed the app again. They '
-          'keep their name and what they added. The old phone is taken out.',
+          tr(
+            'For when {name} has a new phone or installed the app again. They keep their name and what they added. The old phone is taken out.',
+            {'name': name},
+          ),
         ),
         if (!place.owner) ...[
           WebButton(
-            'Make $name an owner',
+            tr('Make {name} an owner', {'name': name}),
             quiet: true,
             action: () => family.makeOwner(place),
             onDone: () {
               Navigator.pop(context);
-              scope.notice.show('$name is an owner now');
+              scope.notice.show(tr('{name} is an owner now', {'name': name}));
             },
           ),
-          const Quiet(
-            'Owners let people in and remove them. They can also remove you.',
+          Quiet(
+            tr(
+              'Owners let people in and remove them. They can also remove you.',
+            ),
           ),
         ],
         Center(
           child: LinkButton(
-            'Remove from the family',
+            tr('Remove from the family'),
             onTap: () => setState(() => _removing = true),
           ),
         ),
@@ -871,28 +912,29 @@ class _MeSheetState extends State<_MeSheet> with Typing {
     if (_leaving) {
       final last = _family.places.length < 2;
       return SheetFrame(
-        title: 'Leave the family?',
+        title: tr('Leave the family?'),
         children: [
           Quiet(
             last
-                ? 'You are the only one here, so the family budget is erased '
-                      'for good. Your own records and wallets stay.'
-                : 'The family budget goes away on this phone. What you added '
-                      'stays with the others. Your own records and wallets '
-                      'stay with you.',
+                ? tr(
+                    'You are the only one here, so the family budget is erased for good. Your own records and wallets stay.',
+                  )
+                : tr(
+                    'The family budget goes away on this phone. What you added stays with the others. Your own records and wallets stay with you.',
+                  ),
             size: 17,
           ),
           WebButton(
-            last ? 'Leave and erase it' : 'Leave',
+            last ? tr('Leave and erase it') : tr('Leave'),
             action: _family.leave,
             onDone: () {
               Navigator.pop(context);
               scope.data.set('space', 'mine');
-              scope.notice.show('You left the family');
+              scope.notice.show(tr('You left the family'));
             },
           ),
           WebButton(
-            'Stay',
+            tr('Stay'),
             quiet: true,
             action: () async => setState(() => _leaving = false),
           ),
@@ -900,11 +942,11 @@ class _MeSheetState extends State<_MeSheet> with Typing {
       );
     }
     return SheetFrame(
-      title: 'You',
+      title: tr('You'),
       children: [
-        Field('Your name', _name),
+        Field(tr('Your name'), _name),
         WebButton(
-          'Save name',
+          tr('Save name'),
           action: _name.text.trim().isEmpty
               ? null
               : () async {
@@ -913,12 +955,12 @@ class _MeSheetState extends State<_MeSheet> with Typing {
                 },
           onDone: () {
             Navigator.pop(context);
-            scope.notice.show('Name saved');
+            scope.notice.show(tr('Name saved'));
           },
         ),
         Center(
           child: LinkButton(
-            'Leave the family',
+            tr('Leave the family'),
             onTap: () => setState(() => _leaving = true),
           ),
         ),

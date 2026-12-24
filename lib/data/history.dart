@@ -20,7 +20,7 @@ extension History on Book {
     return [
       for (final e in entries.reversed)
         if (e.kind == Kind.spend)
-          if ('${e.label} ${budget(e.budget)?.name ?? ''}'.toLowerCase()
+          if ([e.label, ...?budget(e.budget)?.names].join(' ').toLowerCase()
               case final name)
             if (words.every((w) => name.contains(w) || parseSen(w) == e.sen)) e,
     ];
