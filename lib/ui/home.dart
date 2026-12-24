@@ -196,26 +196,17 @@ class _BigNumber extends StatelessWidget {
       colour: sen < 0 ? scope.palette.down : null,
       // Without a plan it adds up what was spent, and nothing goes down.
       still: plan == 0,
-      mark: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: scope.palette.card,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.history_rounded,
-          size: 22,
-          semanticLabel: 'History',
-          color: scope.palette.link,
+    );
+    return MergeSemantics(
+      child: Semantics(
+        hint: 'Opens your history',
+        child: Tap(
+          onTap: onTap,
+          radius: 16,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: number,
         ),
       ),
-    );
-    return Tap(
-      onTap: onTap,
-      radius: 16,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: number,
     );
   }
 }

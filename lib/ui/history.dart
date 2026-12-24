@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/book.dart';
@@ -7,6 +9,7 @@ import '../data/money.dart';
 import '../data/recap.dart';
 import 'budget_sheets.dart';
 import 'emoji_text.dart';
+import 'grid_motion.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'recap.dart';
@@ -37,10 +40,19 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final _search = TextEditingController();
-  final _list = GlobalKey<PageSlideState>();
+  final _pages = PageController();
 
-  /// How many months back from this one.
-  var _back = 0;
+  /// How many months back from this one, and where the arrows are heading.
+  var _back = 0, _goal = 0;
+
+  /// An arrow turns the pages now, not a finger.
+  var _arrow = false;
+
+  /// The last month came from the left.
+  var _older = true;
+
+  /// Nothing was turned yet, so the list is part of the page opening.
+  var _first = true;
 
   /// The category picked, or '' for all.
   var _budget = '';
@@ -54,12 +66,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _pages.dispose();
     super.dispose();
   }
 
   void _turn(int by) {
-    _list.currentState?.turn(-by);
-    setState(() => _back += by);
+    _goal += by;
+    if (isStill(context)) return _pages.jumpToPage(_goal);
+    _arrow = true;
+    final goal = _goal;
+    _pages
+        .animateToPage(
+          goal,
+          duration: const Duration(milliseconds: 460),
+          curve: const Cubic(0.3, 0.6, 0.15, 1),
+        )
+        .whenComplete(() {
+          // Another tap may have moved the goal, or a finger stopped it.
+          if (!mounted || goal != _goal) return;
+          setState(() {
+            _arrow = false;
+            _goal = _back;
+          });
+        });
   }
 
   @override
@@ -69,23 +98,30 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final p = scope.palette;
     final book = data.book;
     final now = data.now;
-    final month = Book.monthOf(DateTime(now.year, now.month - _back));
-    final older = (book.firstMonth ?? month).compareTo(month) < 0;
+    String monthAt(int back) =>
+        Book.monthOf(DateTime(now.year, now.month - back));
+    final first = parseDay('${book.firstMonth ?? data.month}-01');
+    final count = max(
+      1,
+      (now.year - first.year) * 12 + now.month - first.month + 1,
+    );
+    final month = monthAt(_back);
     final searching = _search.text.trim().isNotEmpty;
 
-    final all = searching
-        ? book.find(_search.text)
-        : book.spends(month).toList().reversed.toList();
+    List<Entry> spendsOf(String month) =>
+        book.spends(month).toList().reversed.toList();
+    List<Entry> narrow(List<Entry> all) {
+      // The one picked may have nothing in this month.
+      if (all.every((e) => e.budget != _budget)) return all;
+      return all.where((e) => e.budget == _budget).toList();
+    }
+
+    final all = searching ? book.find(_search.text) : spendsOf(month);
     final used = {for (final e in all) e.budget};
     final budgets = book.budgets.where((b) => used.contains(b.id)).toList();
-    // The one picked may have nothing in this month.
     final picked = used.contains(_budget) ? _budget : '';
-    final spends = picked.isEmpty
-        ? all
-        : all.where((e) => e.budget == picked).toList();
+    final spends = narrow(all);
     final sen = spends.fold(0, (sum, e) => sum + e.sen);
-    final days = byDay(spends);
-    final recap = searching || picked.isNotEmpty ? null : data.recap(month);
     final year = month.startsWith('${now.year}')
         ? ''
         : ' ${month.substring(0, 4)}';
@@ -98,6 +134,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
       iconSize: 30,
       icon: Icon(icon),
     );
+
+    Widget page(int back) {
+      final month = monthAt(back);
+      final all = spendsOf(month);
+      final spends = narrow(all);
+      final recap = spends.length < all.length ? null : data.recap(month);
+      return _SpendList(
+        key: ValueKey((data.shared, month)),
+        spends,
+        rise: _first,
+        inMonth: true,
+        empty: back == 0
+            ? 'Nothing spent this month yet.'
+            : 'Nothing spent in ${monthName(month)}.',
+        top: recap == null ? null : _RecapLink(recap),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, box) => Column(
@@ -116,15 +169,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Expanded(
                   child: Semantics(
                     liveRegion: true,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        searching
-                            ? '${spends.length} found, ${rm(sen)}'
-                            : '${monthName(month)}$year',
-                        style: big(28).copyWith(color: p.ink),
-                      ),
+                    child: _Title(
+                      searching
+                          ? '${spends.length} found, ${rm(sen)}'
+                          : '${monthName(month)}$year',
+                      // What is found changes with every letter.
+                      turn: searching ? null : (_older ? -1 : 1),
                     ),
                   ),
                 ),
@@ -134,25 +184,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   arrow(
                     Icons.chevron_left_rounded,
                     'Month before',
-                    older ? () => _turn(1) : null,
+                    _goal < count - 1 ? () => _turn(1) : null,
                   ),
                   arrow(
                     Icons.chevron_right_rounded,
                     'Month after',
-                    _back > 0 ? () => _turn(-1) : null,
+                    _goal > 0 ? () => _turn(-1) : null,
                   ),
                 ],
               ],
             ),
           ),
-          if (!searching && box.maxHeight >= _roomy)
-            Padding(
+          _Fold(
+            show: !searching && box.maxHeight >= _roomy,
+            child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 6, 22, 0),
               child: _Spent(sen, switch (spends.length) {
                 1 => 'once',
                 final n => '$n times',
               }),
             ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
             // Next to the field and not over it: on an iPhone the field is the
@@ -174,92 +226,453 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   SizedBox(
                     width: 60,
-                    child: searching
-                        ? IconButton(
-                            tooltip: 'Clear',
-                            onPressed: _search.clear,
-                            icon: Icon(Icons.close_rounded, color: p.ink),
-                          )
-                        : Icon(Icons.search_rounded, color: p.quiet),
+                    child: AnimatedSwitcher(
+                      duration: isStill(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 260),
+                      transitionBuilder: (child, turn) => RotationTransition(
+                        turns: Tween(begin: 0.75, end: 1.0).animate(turn),
+                        child: ScaleTransition(scale: turn, child: child),
+                      ),
+                      child: searching
+                          ? IconButton(
+                              tooltip: 'Clear',
+                              onPressed: _search.clear,
+                              icon: Icon(Icons.close_rounded, color: p.ink),
+                            )
+                          : Icon(Icons.search_rounded, color: p.quiet),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          if (budgets.length > 1 && box.maxHeight >= 300)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-              child: Chips<String>(
-                {'': 'All', for (final b in budgets) b.id: b.name},
-                picked,
-                (id) => setState(() => _budget = id),
-              ),
-            ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: GestureDetector(
-              onHorizontalDragEnd: searching
-                  ? null
-                  : (drag) {
-                      final speed = drag.primaryVelocity ?? 0;
-                      if (speed > 250 && older) _turn(1);
-                      if (speed < -250 && _back > 0) _turn(-1);
-                    },
-              child: PageSlide(
-                key: _list,
-                child: ListView.builder(
-                  // Another list starts at its top.
-                  key: ValueKey((month, searching, picked)),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                  itemCount: days.length + 1,
-                  itemBuilder: (context, i) {
-                    if (i > 0) return _Day(days[i - 1], inMonth: !searching);
-                    if (days.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 36),
-                        child: Quiet(
-                          searching
-                              ? 'Nothing found. Try a shorter word.'
-                              : _back == 0
-                              ? 'Nothing spent this month yet.'
-                              : 'Nothing spent in ${monthName(month)}.',
-                          size: 17,
-                          align: TextAlign.center,
-                        ),
-                      );
-                    }
-                    if (recap == null) return const SizedBox.shrink();
-                    return Tap(
-                      onTap: () => showRecap(context, recap),
-                      colour: p.theirs,
-                      ink: p.onTheirs,
-                      radius: 22,
-                      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+          _Fold(
+            show: budgets.length > 1 && box.maxHeight >= 300,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 0, 0),
+              child: Row(
+                spacing: 6,
+                children: [
+                  // Always in reach, however far the others are scrolled.
+                  _Filter(
+                    'All',
+                    on: picked.isEmpty,
+                    onTap: () => setState(() => _budget = ''),
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(right: 18),
                       child: Row(
+                        spacing: 6,
                         children: [
-                          Expanded(
-                            child: Text(
-                              'See how ${monthName(month)} went',
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
+                          for (final b in budgets)
+                            _Filter(
+                              key: ValueKey(b.id),
+                              b.name,
+                              on: b.id == picked,
+                              // A second tap takes it off again.
+                              onTap: () => setState(
+                                () => _budget = b.id == picked ? '' : b.id,
                               ),
                             ),
-                          ),
-                          const Icon(Icons.chevron_right_rounded),
                         ],
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // It stays, so that a search ends in the month it began in.
+                Offstage(
+                  offstage: searching,
+                  child: PageView.builder(
+                    controller: _pages,
+                    // Older months lie to the left.
+                    reverse: true,
+                    itemCount: count,
+                    onPageChanged: (to) => setState(() {
+                      _older = to > _back;
+                      _back = to;
+                      if (!_arrow) _goal = to;
+                      _first = false;
+                    }),
+                    itemBuilder: (context, i) => page(i),
+                  ),
+                ),
+                if (searching)
+                  _SpendList(
+                    key: ValueKey(data.shared),
+                    spends,
+                    rise: true,
+                    inMonth: false,
+                    empty: 'Nothing found. Try a shorter word.',
+                  ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The month, which comes in from its side at every [turn].
+class _Title extends StatelessWidget {
+  const _Title(this.text, {required this.turn});
+  final String text;
+
+  /// Null for text that is just there.
+  final int? turn;
+  @override
+  Widget build(BuildContext context) {
+    final key = ValueKey(turn == null ? '' : text);
+    final words = FittedBox(
+      key: key,
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        style: big(28).copyWith(color: Scope.of(context).palette.ink),
+      ),
+    );
+    if (isStill(context)) return words;
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 380),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (now, before) =>
+            Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
+        transitionBuilder: (child, run) => FadeTransition(
+          opacity: run,
+          child: SlideTransition(
+            position: Tween(
+              begin: Offset(
+                0.35 * (turn ?? 0) * (child.key == key ? 1 : -1),
+                turn == null ? 0.5 : 0,
+              ),
+              end: Offset.zero,
+            ).animate(run),
+            child: child,
+          ),
+        ),
+        child: words,
+      ),
+    );
+  }
+}
+
+/// One category to narrow the list down to. It fills with colour and hops when
+/// it is picked, and comes into view.
+class _Filter extends StatefulWidget {
+  const _Filter(this.name, {super.key, required this.on, required this.onTap});
+  final String name;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  State<_Filter> createState() => _FilterState();
+}
+
+class _FilterState extends State<_Filter> with SingleTickerProviderStateMixin {
+  late final _hop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(_Filter old) {
+    super.didUpdateWidget(old);
+    if (!widget.on || old.on) return;
+    final still = isStill(context);
+    if (!still) _hop.forward(from: 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (Scrollable.maybeOf(context) == null) return;
+      Scrollable.ensureVisible(
+        context,
+        alignment: 0.5,
+        duration: still ? Duration.zero : const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _hop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return AnimatedBuilder(
+      animation: _hop,
+      builder: (context, child) => Transform.scale(
+        scale: 1 + 0.12 * sin(pi * Curves.easeOut.transform(_hop.value)),
+        child: child,
+      ),
+      child: TurningColour(
+        widget.on ? p.mine : p.card,
+        builder: (colour) => TurningColour(
+          widget.on ? p.onMine : p.ink,
+          builder: (ink) => Tap(
+            onTap: widget.onTap,
+            selected: widget.on,
+            colour: colour,
+            ink: ink,
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Words(
+              widget.name,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RecapLink extends StatelessWidget {
+  const _RecapLink(this.recap);
+  final Recap recap;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Tap(
+      onTap: () => showRecap(context, recap),
+      colour: p.theirs,
+      ink: p.onTheirs,
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'See how ${monthName(recap.month)} went',
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    );
+  }
+}
+
+/// Folds open and closed. With [fresh] it starts closed.
+class _Fold extends StatelessWidget {
+  const _Fold({
+    super.key,
+    required this.show,
+    this.fresh = false,
+    this.onEnd,
+    required this.child,
+  });
+  final bool show, fresh;
+  final VoidCallback? onEnd;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween(begin: fresh || !show ? 0.0 : 1.0, end: show ? 1.0 : 0.0),
+    duration: isStill(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 340),
+    curve: Curves.easeInOutCubic,
+    onEnd: onEnd,
+    child: child,
+    builder: (context, open, child) => open == 0
+        ? const SizedBox(width: double.infinity)
+        : ClipRect(
+            clipBehavior: open == 1 ? Clip.none : Clip.hardEdge,
+            child: Align(
+              alignment: Alignment.topCenter,
+              heightFactor: open,
+              child: Opacity(opacity: open, child: child),
+            ),
+          ),
+  );
+}
+
+/// Spends by day. When [spends] changes, those that go fold away, those that
+/// come fold open, and the rest moves up or down.
+class _SpendList extends StatefulWidget {
+  const _SpendList(
+    this.spends, {
+    super.key,
+    required this.rise,
+    required this.inMonth,
+    required this.empty,
+    this.top,
+  });
+  final List<Entry> spends;
+
+  /// The days come up one after another at first.
+  final bool rise;
+  final bool inMonth;
+  final String empty;
+  final Widget? top;
+  @override
+  State<_SpendList> createState() => _SpendListState();
+}
+
+class _SpendListState extends State<_SpendList>
+    with SingleTickerProviderStateMixin {
+  /// More than this at once is another list, which is just there.
+  static const _most = 60;
+
+  late final _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    value: widget.rise ? 0 : 1,
+  );
+  final _scroll = ScrollController();
+
+  /// Spends that just went, by id, still folding away. And ids just added.
+  final _going = <String, Entry>{};
+  var _fresh = <String>{};
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (isStill(context)) {
+      _enter.value = 1;
+    } else if (_enter.isDismissed) {
+      _enter.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_SpendList old) {
+    super.didUpdateWidget(old);
+    final now = {for (final e in widget.spends) e.id};
+    final before = {for (final e in old.spends) e.id};
+    final gone = old.spends.where((e) => !now.contains(e.id)).toList();
+    final came = now.difference(before);
+    _going.removeWhere((id, _) => now.contains(id));
+    if (gone.isEmpty && came.isEmpty) return;
+    if (isStill(context) || gone.length + came.length > _most) {
+      _going.clear();
+      _fresh = {};
+    } else {
+      _going.addAll({for (final e in gone) e.id: e});
+      _fresh = came;
+    }
+    if (_scroll.hasClients && _scroll.offset > 0 && gone.length > 1) {
+      isStill(context)
+          ? _scroll.jumpTo(0)
+          : _scroll.animateTo(
+              0,
+              duration: const Duration(milliseconds: 340),
+              curve: Curves.easeOutCubic,
+            );
+    }
+  }
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _gone(Iterable<Entry> spends) {
+    if (!mounted) return;
+    setState(() {
+      for (final e in spends) {
+        _going.remove(e.id);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = [...widget.spends, ..._going.values];
+    if (_going.isNotEmpty) {
+      list.sort((a, b) {
+        final day = b.day.compareTo(a.day);
+        return day != 0 ? day : b.at.compareTo(a.at);
+      });
+    }
+    final days = byDay(list);
+    return ListView.builder(
+      controller: _scroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+      itemCount: days.length + 1,
+      findChildIndexCallback: (key) {
+        final i = days.indexWhere((d) => ValueKey(d.day) == key);
+        return i < 0 ? null : i + 1;
+      },
+      itemBuilder: (context, i) {
+        if (i == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Fold(
+                show: widget.top != null,
+                child: _rise(0, widget.top ?? const SizedBox.shrink()),
+              ),
+              _Fold(
+                show: widget.spends.isEmpty,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 36),
+                  child: Quiet(widget.empty, size: 17, align: TextAlign.center),
+                ),
+              ),
+            ],
+          );
+        }
+        final day = days[i - 1];
+        final leaves = day.spends.every((e) => _going.containsKey(e.id));
+        return _Fold(
+          key: ValueKey(day.day),
+          show: !leaves,
+          fresh: day.spends.every((e) => _fresh.contains(e.id)),
+          onEnd: leaves ? () => _gone(day.spends) : null,
+          child: _rise(
+            i,
+            _Day(
+              day.day,
+              day.spends,
+              inMonth: widget.inMonth,
+              // A day that goes, goes in one piece.
+              going: leaves ? const {} : _going.keys.toSet(),
+              fresh: _fresh,
+              onGone: (e) => _gone([e]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _rise(int i, Widget child) {
+    final begin = min(i, 8) * 0.07;
+    return AnimatedBuilder(
+      animation: _enter,
+      builder: (context, child) {
+        final t = Interval(begin, begin + 0.44).transform(_enter.value);
+        return Opacity(
+          opacity: min(1, t * 2),
+          alwaysIncludeSemantics: true,
+          child: Transform.translate(
+            offset: Offset(0, 48 * (1 - spring.transform(t))),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
@@ -281,10 +694,11 @@ class _Spent extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.bottomLeft,
             child: TweenAnimationBuilder(
-              tween: Tween(end: sen.toDouble()),
+              // It counts up from nothing when the page opens.
+              tween: Tween(begin: 0.0, end: sen.toDouble()),
               duration: isStill(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 600),
+                  : const Duration(milliseconds: 700),
               curve: Curves.easeOutCubic,
               builder: (context, now, _) => Text(
                 // Whole ringgit on the way, so the cents don't flicker.
@@ -303,21 +717,35 @@ class _Spent extends StatelessWidget {
 
 /// One day's spends on one card.
 class _Day extends StatelessWidget {
-  const _Day(this.day, {required this.inMonth});
-  final ({String day, List<Entry> spends, int sen}) day;
+  const _Day(
+    this.day,
+    this.spends, {
+    required this.inMonth,
+    required this.going,
+    required this.fresh,
+    required this.onGone,
+  });
+  final String day;
+  final List<Entry> spends;
 
   /// The month is above the list already.
   final bool inMonth;
+
+  /// Ids of spends that fold away, and of those that fold open.
+  final Set<String> going, fresh;
+  final ValueChanged<Entry> onGone;
+
   String _name(DateTime now) {
-    final name = dayName(day.day, now);
+    final name = dayName(day, now);
     if (!inMonth || name == 'Today' || name == 'Yesterday') return name;
-    final date = parseDay(day.day);
+    final date = parseDay(day);
     return '${_weekdays[date.weekday - 1]} ${date.day}';
   }
 
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
+    final stay = spends.where((e) => !going.contains(e.id));
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(
@@ -330,7 +758,8 @@ class _Day extends StatelessWidget {
               children: [
                 Expanded(child: Quiet(_name(scope.data.now))),
                 // One spend already says it.
-                if (day.spends.length > 1) Quiet(amount(day.sen)),
+                if (stay.length > 1)
+                  Quiet(amount(stay.fold(0, (sum, e) => sum + e.sen))),
               ],
             ),
           ),
@@ -340,7 +769,21 @@ class _Day extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Column(children: [for (final e in day.spends) _Row(e)]),
+              child: Column(
+                children: [
+                  for (final e in spends)
+                    _Fold(
+                      key: ValueKey(e.id),
+                      show: !going.contains(e.id),
+                      // A new day opens in one piece.
+                      fresh:
+                          fresh.contains(e.id) &&
+                          !spends.every((e) => fresh.contains(e.id)),
+                      onEnd: going.contains(e.id) ? () => onGone(e) : null,
+                      child: _Row(e),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
@@ -398,7 +841,7 @@ class _Row extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Text(amount(entry.sen), style: big(20)),
+            SwapText(amount(entry.sen), style: big(20)),
           ],
         ),
       ),

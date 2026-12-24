@@ -221,10 +221,38 @@ class PageSlideState extends State<PageSlide>
   ({ui.Image image, double scale})? _old;
   var _way = 1;
 
+  /// Set while a page opens out of this place, or goes back into it.
+  Offset? _spot;
+  var _closing = false;
+
   /// Call this right before the page changes. The next one comes from the right
   /// when [way] is above 0, from the left below 0, and is just there at 0.
   void turn(int way) {
-    if (way == 0 || isStill(context)) return;
+    if (way == 0) return;
+    _spot = null;
+    _start(way);
+  }
+
+  /// Makes [change], the next page, open in a circle around [spot] on the
+  /// screen. With [closing], the page before shrinks away into it.
+  void open(Offset spot, VoidCallback change, {bool closing = false}) {
+    if (isStill(context)) return change();
+    // A tap inside the page makes it draw again, and no picture can be taken
+    // before it has.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        final box = context.findRenderObject()! as RenderBox;
+        _spot = box.globalToLocal(spot);
+        _closing = closing;
+        _start(1);
+        change();
+      })
+      ..scheduleFrame();
+  }
+
+  void _start(int way) {
+    if (isStill(context)) return;
     final picture = _pictureOf(_page);
     setState(() {
       _old?.image.dispose();
@@ -247,6 +275,11 @@ class PageSlideState extends State<PageSlide>
     super.dispose();
   }
 
+  Widget _picture(ui.Image image, double scale) => Align(
+    alignment: Alignment.topLeft,
+    child: RawImage(image: image, scale: scale),
+  );
+
   Widget _at(double Function(double) place, Widget? child) => AnimatedBuilder(
     animation: _run,
     builder: (context, child) => FractionalTranslation(
@@ -265,18 +298,22 @@ class PageSlideState extends State<PageSlide>
       fit: StackFit.expand,
       children: [
         _at(
-          (t) => _way * (1 - t),
+          (t) => _spot == null ? _way * (1 - t) : 0,
           RepaintBoundary(key: _page, child: widget.child),
         ),
         if (_old case (:final image, :final scale)?)
           IgnorePointer(
-            child: _at(
-              (t) => -_way * t,
-              Align(
-                alignment: Alignment.topLeft,
-                child: RawImage(image: image, scale: scale),
+            child: switch (_spot) {
+              null => _at((t) => -_way * t, _picture(image, scale)),
+              final spot => ClipPath(
+                clipper: _AroundCircle(_run, spot, inside: _closing),
+                // Pages have no background of their own.
+                child: ColoredBox(
+                  color: Theme.of(context).scaffoldBackgroundColor,
+                  child: _picture(image, scale),
+                ),
               ),
-            ),
+            },
           ),
       ],
     ),
@@ -362,31 +399,38 @@ class _SpreadState extends State<Spread> with SingleTickerProviderStateMixin {
   );
 }
 
-/// All but a circle that grows until it is past every corner.
+/// All but a circle that grows until it is past every corner. Or only what is
+/// [inside] one that shrinks from there.
 class _AroundCircle extends CustomClipper<Path> {
-  _AroundCircle(this.run, this.middle) : super(reclip: run);
+  _AroundCircle(this.run, this.middle, {this.inside = false})
+    : super(reclip: run);
   final Animation<double> run;
   final Offset middle;
+  final bool inside;
   @override
   Path getClip(Size size) {
     final far = Offset(
       max(middle.dx, size.width - middle.dx),
       max(middle.dy, size.height - middle.dy),
     ).distance;
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
+    final grown = Curves.easeInOutSine.transform(run.value);
+    final circle = Path()
       ..addOval(
         Rect.fromCircle(
           center: middle,
-          radius: far * Curves.easeInOutSine.transform(run.value),
+          radius: far * (inside ? 1 - grown : grown),
         ),
       );
+    if (inside) return circle;
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addPath(circle, Offset.zero);
   }
 
   @override
   bool shouldReclip(_AroundCircle old) =>
-      old.run != run || old.middle != middle;
+      old.run != run || old.middle != middle || old.inside != inside;
 }
 
 /// Springs up from below when it is new, while the rest makes room. With

@@ -338,6 +338,9 @@ class _ShellState extends State<Shell> {
   /// The history lies over the home page.
   var _history = false;
 
+  /// Where the big number was tapped. The history goes back into it.
+  var _number = Offset.zero;
+
   void _space(String space) {
     final data = Scope.of(context).data;
     if (data.settings['space'] == space) return;
@@ -351,11 +354,16 @@ class _ShellState extends State<Shell> {
   /// The next page comes from the side its tab is on, or from [way].
   void _go(Tabs tab, {int? way}) {
     Scope.of(context).notice.clear();
+    if (way == null && tab == _tab && _history) {
+      _page.currentState?.open(
+        _number,
+        () => setState(() => _history = false),
+        closing: true,
+      );
+      return;
+    }
     _page.currentState?.turn(
-      way ??
-          (tab == _tab && (_jar != null || _history)
-              ? -1
-              : tab.index - _tab.index),
+      way ?? (tab == _tab && _jar != null ? -1 : tab.index - _tab.index),
     );
     setState(() {
       _tab = tab;
@@ -491,8 +499,11 @@ class _ShellState extends State<Shell> {
                       Tabs.home => HomeScreen(
                         onHistory: () {
                           scope.notice.clear();
-                          _page.currentState?.turn(1);
-                          setState(() => _history = true);
+                          _number = lastTouch;
+                          _page.currentState?.open(
+                            _number,
+                            () => setState(() => _history = true),
+                          );
                         },
                       ),
                       Tabs.wallets => const WalletsScreen(),

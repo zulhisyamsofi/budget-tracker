@@ -8,6 +8,7 @@ import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/money_text.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Set SHOTS to a folder to save pictures.
 final shots = Platform.environment['SHOTS'];
+
+/// And FILM to save every move, 25 a second.
+final film = Platform.environment['FILM'];
 
 void main() {
   late Controller data;
@@ -43,14 +47,17 @@ void main() {
     }
   });
 
-  void spend(String day, String name, String budget, int sen, {int from = 0}) =>
-      data.spend(
-        sen: sen,
-        name: name,
-        budget: budget,
-        wallet: data.wallets[from].id,
-        day: day,
-      );
+  void spend(String day, String name, String budget, int sen, {int from = 0}) {
+    // No two in the same moment.
+    now = now.add(const Duration(seconds: 1));
+    data.spend(
+      sen: sen,
+      name: name,
+      budget: budget,
+      wallet: data.wallets[from].id,
+      day: day,
+    );
+  }
 
   /// A December with one budget over, seen from [at].
   Future<void> december(DateTime at) async {
@@ -119,12 +126,14 @@ void main() {
   /// January so far, with December behind it.
   Future<void> january(
     WidgetTester tester, {
+    bool still = true,
     Size? size,
     double text = 1,
   }) async {
     await open(
       tester,
       DateTime(2027, 1, 9, 20),
+      still: still,
       size: size ?? const Size(390, 844),
       text: text,
     );
@@ -159,7 +168,7 @@ void main() {
   testWidgets('the big number opens the history', (tester) async {
     await january(tester);
     await shot(tester, '1-chat');
-    await tester.tap(find.byIcon(Icons.history_rounded));
+    await tester.tap(find.byType(MoneyText));
     await tester.pumpAndSettle();
     expect(find.text('January'), findsOneWidget);
     expect(find.text('RM 1,410.20'), findsOneWidget);
@@ -205,7 +214,7 @@ void main() {
 
   testWidgets('an old spend is found, changed and removed', (tester) async {
     await january(tester);
-    await tester.tap(find.byIcon(Icons.history_rounded));
+    await tester.tap(find.byType(MoneyText));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'parking');
     await tester.pumpAndSettle();
@@ -246,19 +255,19 @@ void main() {
       ..set('mode', 'dark');
     await tester.pumpAndSettle();
     await shot(tester, '7-grid');
-    await tester.tap(find.byIcon(Icons.history_rounded));
+    await tester.tap(find.byType(MoneyText));
     await tester.pumpAndSettle();
     expect(find.text('January'), findsOneWidget);
     await shot(tester, '8-dark');
     // The tab it belongs to leads back.
     await tester.tap(find.text('Budgets'));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.history_rounded), findsOneWidget);
+    expect(find.byType(MoneyText), findsOneWidget);
   });
 
   testWidgets('a month without spends says so', (tester) async {
     await open(tester, DateTime(2027, 2, 2, 9));
-    await tester.tap(find.byIcon(Icons.history_rounded));
+    await tester.tap(find.byType(MoneyText));
     await tester.pumpAndSettle();
     expect(find.text('Nothing spent this month yet.'), findsOneWidget);
     await tester.tap(find.byTooltip('Month before'));
@@ -276,7 +285,7 @@ void main() {
     ) async {
       await january(tester, size: size, text: text);
       await shot(tester, '9-${size.width.toInt()}-chat');
-      await tester.tap(find.byIcon(Icons.history_rounded));
+      await tester.tap(find.byType(MoneyText));
       await tester.pumpAndSettle();
       await shot(tester, '9-${size.width.toInt()}-history');
       await tester.tap(find.byTooltip('Month before'));
@@ -287,14 +296,107 @@ void main() {
     });
   }
 
-  testWidgets('it moves', (tester) async {
-    await open(tester, DateTime(2027, 1, 2, 9), still: false);
-    await tester.tap(find.byIcon(Icons.history_rounded));
-    await tester.pump(const Duration(milliseconds: 200));
+  testWidgets('every step moves', (tester) async {
+    var frame = 0;
+    Future<void> play(int milliseconds) async {
+      for (var i = 0; i < milliseconds ~/ 40; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        if (film == null) continue;
+        await tester.runAsync(() async {
+          final box =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final image = await box.toImage(pixelRatio: 1.5);
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File(
+            '$film/f${'${frame++}'.padLeft(4, '0')}.png',
+          ).writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
+    }
+
+    await january(tester, still: false);
+    await play(800);
+
+    // The page opens out of the number, and the total counts up.
+    await tester.tap(find.byType(MoneyText));
+    await play(200);
+    expect(find.byKey(const ValueKey('talk')), findsNothing);
+    expect(find.byType(RawImage), findsOneWidget, reason: 'the page before');
+    expect(find.text('RM 1,410.20'), findsNothing);
+    await play(1600);
+    expect(find.text('RM 1,410.20'), findsOneWidget);
+
+    // The months follow the finger.
+    final at = tester.getTopLeft(find.text('Dinner')).dx;
+    final finger = await tester.startGesture(const Offset(100, 600));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(12, 0));
+      await play(40);
+    }
+    expect(tester.getTopLeft(find.text('Dinner').first).dx, isNot(at));
+    for (var i = 0; i < 5; i++) {
+      await finger.moveBy(const Offset(26, 0));
+      await play(40);
+    }
+    await finger.up();
+    await play(1400);
+    expect(find.text('December 2026'), findsOneWidget);
+    await tester.tap(find.byTooltip('Month after'));
+    await play(1400);
+    expect(find.text('January'), findsOneWidget);
+
+    // What a category leaves out folds away, and comes back.
+    await tester.tap(find.text('Transport').first);
+    await play(160);
+    expect(find.text('Lunch'), findsOneWidget, reason: 'it folds');
+    await play(1000);
+    expect(find.text('Lunch'), findsNothing);
+    await play(400);
+    await tester.tap(find.text('All'));
+    await play(1400);
+    expect(find.text('Lunch'), findsOneWidget);
+
+    for (var i = 1; i <= 'parking'.length; i++) {
+      await tester.enterText(find.byType(TextField), 'parking'.substring(0, i));
+      await play(160);
+    }
+    await play(1000);
+    expect(find.text('3 found, RM 15.50'), findsOneWidget);
+    final gone = data.book.find('parking').first;
+    final undo = data.removeEntry(gone);
+    await play(160);
+    expect(find.text('Parking'), findsNWidgets(3), reason: 'one folds away');
+    await play(900);
+    expect(find.text('Parking'), findsNWidgets(2));
+    undo();
+    await play(900);
+    expect(find.text('Parking'), findsNWidgets(3));
+    await tester.tap(find.byTooltip('Clear'));
+    await play(1000);
+
+    // Back into the number.
+    await tester.tap(find.byTooltip('Back'));
+    await play(200);
+    expect(find.byType(RawImage), findsOneWidget, reason: 'it shrinks');
+    await play(1200);
+    expect(find.byType(RawImage), findsNothing);
+    expect(find.byKey(const ValueKey('talk')), findsOneWidget);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('quick taps on the arrows all count', (tester) async {
+    await open(tester, DateTime(2027, 4, 2, 9), still: false);
+    await tester.tap(find.byType(MoneyText));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byTooltip('Month before'));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('January'), findsOneWidget);
     await tester.tap(find.byTooltip('Month before'));
-    await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('RM 3,210'), findsOneWidget);
   });
 }

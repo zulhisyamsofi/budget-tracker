@@ -8,6 +8,7 @@ import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_picker.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/money_text.dart';
 import 'package:budget_tracker/ui/reactions.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -211,7 +212,7 @@ void main() {
     await shot(tester, '47-family-chat');
 
     // The history says who, and only my own can be changed there.
-    await tap(tester, find.byIcon(Icons.history_rounded));
+    await tap(tester, find.byType(MoneyText));
     expect(find.text('RM 98'), findsOneWidget);
     expect(find.text('Groceries, Aina'), findsOneWidget);
     await shot(tester, '47a-history');

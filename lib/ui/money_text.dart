@@ -20,7 +20,6 @@ class MoneyText extends StatefulWidget {
     this.gap = 0,
     this.colour,
     this.still = false,
-    this.mark,
   });
   final int sen;
   final double size;
@@ -35,9 +34,6 @@ class MoneyText extends StatefulWidget {
 
   /// Changes without showing how.
   final bool still;
-
-  /// Right after the number.
-  final Widget? mark;
   @override
   State<MoneyText> createState() => _MoneyTextState();
 }
@@ -193,17 +189,7 @@ class _MoneyTextState extends State<MoneyText>
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     final moved = _gain ? p.up : p.down;
-    final sum = _number(widget.colour ?? p.ink, moved);
-    final number = widget.mark == null
-        ? sum
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(child: sum),
-              const SizedBox(width: 10),
-              widget.mark!,
-            ],
-          );
+    final number = _number(widget.colour ?? p.ink, moved);
     final middle = widget.beside ? Alignment.centerRight : Alignment.centerLeft;
     final label = CompositedTransformTarget(
       link: _place,
