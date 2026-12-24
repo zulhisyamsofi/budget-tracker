@@ -64,7 +64,7 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 <div class="ends"><span id="from"></span><span id="say" aria-live="polite"></span><span>Today</span></div>
 </div></header>
 <main class="in"><div class="grid">
-<section><h2>Do they come back?</h2><p>Phones by the week they started, and how many opened the app in the last 7 days.</p><div class="rows" id="back"></div></section>
+<section><h2>Do they come back?</h2><p>Phones that started at least a week ago, and how many opened the app in the last 7 days.</p><div class="rows" id="back"></div></section>
 <section><h2>Which version they have</h2><p id="behind"></p><div class="rows" id="version"></div></section>
 <section class="third"><h2>What they use</h2><p>Counted by phone or browser.</p><div class="rows" id="kind"></div></section>
 <section class="third"><h2>What they turned on</h2><p>Out of the active phones.</p><div class="rows" id="on"></div></section>
@@ -92,8 +92,8 @@ function draw(){
  const on=within(0,N),T=on.length,perDay=Array.from({length:N},(_,i)=>{const d=N-1-i;return[d,phones.filter(p=>p.days.includes(d)).length,phones.filter(p=>p.since===d).length]});
  const before=within(N,2*N).length,fresh=phones.filter(p=>p.since<N).length;
  $('head').textContent=`${T} ${T===1?'phone':'phones'} used the app in the last ${N} days`;
- $('key').replaceChildren(...[['Today',perDay[N-1][1],`${perDay[N-2][1]} yesterday`],['Typical day',(a=>a<10?Math.round(a*10)/10:Math.round(a))(perDay.reduce((a,x)=>a+x[1],0)/N),'average per day'],['New phones',fresh,`in ${N} days`],['Change',(T>=before?'+':'−')+Math.abs(T-before),`from ${before} in the ${N} days before`]].map(([a,b,c])=>{const w=el('div'),d=el('dd',b);d.append(el('small',c));w.append(el('dt',a),d);return w}));
- const max=Math.max(...perDay.map(x=>x[1]),1),rest=`Busiest day: ${max}`;
+ $('key').replaceChildren(...[['Today',perDay[N-1][1],`${perDay[N-2][1]} yesterday`],['Typical day',(a=>a<10?Math.round(a*10)/10:Math.round(a))(perDay.reduce((a,x)=>a+x[1],0)/N),'average per day'],['New phones',fresh,`in ${N} days`],['Change',(T>before?'+':T<before?'−':'')+Math.abs(T-before),`from ${before} in the ${N} days before`]].map(([a,b,c])=>{const w=el('div'),d=el('dd',b);d.append(el('small',c));w.append(el('dt',a),d);return w}));
+ const top=Math.max(...perDay.map(x=>x[1])),max=Math.max(top,1),rest=top?`Busiest day: ${top}`:'No phones counted yet';
  $('say').textContent=rest;$('from').textContent=day(N-1);
  $('days').replaceChildren(...perDay.map(([d,n,f])=>{const b=el('button'),i=el('i'),t=`${day(d)}: ${n} active, ${f} new`;b.setAttribute('aria-label',t);i.style.height=n/max*100+'%';b.append(i);b.onpointerenter=b.onfocus=()=>$('say').textContent=t;b.onpointerleave=b.onblur=()=>$('say').textContent=rest;return b}));
  $('tab').replaceChildren(...[...perDay].reverse().map(x=>{const t=el('tr');t.append(el('td',day(x[0])),el('td',x[1]),el('td',x[2]));return t}));
