@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:budget_tracker/data/bills.dart';
+import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/config.dart';
 import 'package:budget_tracker/data/family/family.dart';
 import 'package:budget_tracker/data/family/service.dart';
 import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/models.dart';
 import 'package:budget_tracker/data/book.dart';
+import 'package:budget_tracker/data/recap.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/version.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -143,6 +146,62 @@ void main() {
 
   int left(Phone p) =>
       p.family.book.left(p.family.book.budget('groceries')!, '2026-12');
+
+  test('the family has its own recap, and one of them pays a bill', () async {
+    var now = DateTime(2026, 12, 20);
+    Future<Controller> open() async {
+      final c = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => now,
+        config: config,
+        client: Line(),
+      );
+      addTearDown(c.dispose);
+      await c.load();
+      c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
+      return c;
+    }
+
+    final a = await open(), b = await open();
+    await a.startFamily('Hisyam');
+    await b.family.ask((await a.family.invite()).code, 'Aina');
+    await a.family.sync(people: true);
+    await a.family.approve(a.family.asking.single);
+    await b.family.sync(people: true);
+    Future<void> both() async {
+      for (final c in [a, b, a]) {
+        await c.family.saved;
+        await c.family.sync();
+      }
+    }
+
+    a
+      ..set('space', 'family')
+      ..saveBudgets(const {'bills': 20000});
+    b.set('space', 'family');
+    await both();
+    a.spend(sen: 9000, name: 'Water', budget: 'bills', wallet: a.wallets[1].id);
+    await both();
+    now = DateTime(2027, 1, 18);
+    for (final c in [a, b]) {
+      c.keepPlan();
+      expect((c.newRecap, c.recap('2026-12')!.spent), (null, 9000));
+      expect(c.recap('2026-12')!.plan, 20000);
+      expect(c.billsToPay.single.bill.name, 'Water');
+    }
+    // The other one's wallet is not known, so it comes from their usual one.
+    b.payBill(b.billsToPay.single.bill);
+    expect(b.walletSide(b.book.entries.last)!.wallet, b.wallets.first.id);
+    expect(b.book.entries.last.wallet, isEmpty);
+    await both();
+    expect(a.billsToPay, isEmpty);
+    now = DateTime(2027, 2, 18);
+    a.payBill(a.billsToPay.single.bill);
+    // Nothing of this is on the personal side.
+    a.set('space', 'mine');
+    expect(a.recap('2027-01'), isNull);
+    expect(a.billsToPay, isEmpty);
+  });
 
   test('two phones share, and the service sees only locked text', () async {
     final a = await start(), b = await join(a, 'Aina');
