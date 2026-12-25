@@ -12,6 +12,7 @@ import 'package:budget_tracker/data/orders.dart';
 import 'package:budget_tracker/data/tips.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/money_text.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -172,6 +173,7 @@ void main() {
         ('Lunch 9', 1),
         ('Lunch 8', 1),
         ('Lunch 7', 1),
+        ('Lunch 6', 1),
       ]) {
         nextDay(skip);
         await say(tester, said);
@@ -294,6 +296,37 @@ void main() {
     expect(says('Hold your message'), findsNothing);
     expect(newest(), moreOrLessEquals(before, epsilon: 1));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the big number, unless it was tapped before', (tester) async {
+    void many(Controller c) {
+      ready(c);
+      noIdeas(c);
+      c
+        ..knows(Tip.edit)
+        ..knows(Tip.undo);
+      for (var i = 0; i < 7; i++) {
+        c.say('Lunch 5');
+      }
+    }
+
+    await open(tester, before: many);
+    nextDay();
+    await say(tester, 'Lunch 5');
+    expect(told(), Tip.history);
+    await tap(tester, 'Show me');
+    expect(find.byTooltip('Back'), findsOneWidget);
+    await tap(tester, find.byTooltip('Back'));
+    expect(told(), Tip.history);
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, before: many);
+    await tester.tap(find.byType(MoneyText).first);
+    await tester.pumpAndSettle();
+    await tap(tester, find.byTooltip('Back'));
+    nextDay();
+    await say(tester, 'Lunch 5');
+    expect(told(), isNot(anyOf(isNull, Tip.history)));
   });
 
   // What a tip tells people to type has to work.

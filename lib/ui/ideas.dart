@@ -87,11 +87,6 @@ class _IdeaViewState extends State<IdeaView> {
         tr('Okay, let’s do it'),
         tr('Not now'),
       ),
-      Idea.history => (
-        tr('Curious where it all goes? 👀 I’ve kept everything by month.'),
-        tr('Show me'),
-        tr('Not now'),
-      ),
     };
     return Grow(
       arrival: _arrival,

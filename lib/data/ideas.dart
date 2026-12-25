@@ -6,7 +6,7 @@ import 'tour.dart';
 
 /// Something the app can do that this person has not tried, asked about in the
 /// chat when they just did something close to it.
-enum Idea { split, savings, family, wallets, history }
+enum Idea { split, savings, family, wallets }
 
 /// Each is asked once, one a day at most, and only under the newest record. So
 /// a question that gets no answer goes away with the next message.
@@ -38,7 +38,6 @@ extension Ideas on Controller {
             !family.inside &&
             !family.waiting,
       Idea.wallets => !shared && spend && asksForWallets,
-      Idea.history => spend && count >= 8,
     };
   }
 

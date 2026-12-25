@@ -8,7 +8,7 @@ import 'orders.dart';
 
 /// Something handy in the chat that is easy to miss, told as a message when
 /// this person just did something close to it. The first that fits is told.
-enum Tip { edit, undo, yesterday, category, wallet, ask, price, money }
+enum Tip { edit, undo, history, yesterday, category, wallet, ask, price, money }
 
 /// Each is told once, and only under the newest record, so it goes away with
 /// the next message. Tips and [Ideas] share one a day. Someone who already
@@ -49,6 +49,8 @@ extension Tips on Controller {
     return switch (tip) {
       Tip.edit => true,
       Tip.undo => !_askedFor(const {Do.undo, Do.redo, Do.remove}),
+      // Enough to look back at.
+      Tip.history => mine.length >= 8,
       // The first record after a day without any.
       Tip.yesterday =>
         mine.where((e) => e.day == newest.day).length == 1 &&
@@ -124,6 +126,9 @@ extension Tips on Controller {
     ),
     Tip.undo => tr(
       'Changed your mind? Just type “undo” and I’ll take back the last one.',
+    ),
+    Tip.history => tr(
+      'Curious where it all goes? Tap the big number at the top to look back, month by month.',
     ),
     Tip.yesterday => tr(
       'Forgot to write something down? Add the day, like “Lunch 18 yesterday”.',
