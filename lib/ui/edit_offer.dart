@@ -91,7 +91,17 @@ class _EditPencilState extends State<EditPencil>
           onTap: widget.onTap,
           child: SizedBox(
             height: 44,
-            child: Icon(Icons.edit_rounded, size: 20, color: p.ink),
+            child: Center(
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: p.card,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.edit_rounded, size: 18, color: p.ink),
+              ),
+            ),
           ),
         ),
       ),

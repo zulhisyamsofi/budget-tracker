@@ -306,7 +306,7 @@ void main() {
     expect(pencil, findsNWidgets(2));
     await tester.pumpAndSettle();
     expect(pencil, findsNothing);
-    await send(tester, 'Salary 5000');
+    await send(tester, 'Salary 5000 bank');
     await run(tester, 800);
     expect(pencil, findsOneWidget);
     await tester.pumpAndSettle();
