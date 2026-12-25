@@ -695,8 +695,6 @@ const malay = <String, String>{
       'Sandaran ini rosak, jadi tiada apa yang diubah.',
   'This backup is from a newer version. Update the app first.':
       'Sandaran ini dari versi yang lebih baharu. Kemas kini aplikasi dulu.',
-  'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, like “Lunch 18”.':
-      'Eh, ni macam bukan spending 🤔 Type je apa yang dibeli, lepas tu harga. Macam “Nasi lemak 8”.',
   'and today is the last day': 'hari ni last day dah',
   'with 1 day to go': 'sehari je lagi nak survive',
   'with {count} days to go': '{count} hari lagi nak survive',
@@ -848,8 +846,6 @@ const malay = <String, String>{
   'Fonts, emojis and other parts made by other people keep their own licences. See Open-source licences.':
       'Fon, emoji dan bahagian lain buatan orang lain mengekalkan lesen masing-masing. Lihat Lesen sumber terbuka.',
   'Want me to keep your records safe?': 'Nak backup rekod tak?',
-  'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.':
-      'Eh, tak faham la 🤔 Cuba macam “Nasi lemak 8”, “Gaji 5000” atau “Pinjamkan Ali 50”.',
   'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.':
       'Type je macam chat biasa, contohnya “Nasi lemak 8”. “Gaji 5000” dengan “Pinjamkan Ali 50” pun boleh.',
   'Lent {who}': 'Pinjamkan {who}',
@@ -1007,4 +1003,159 @@ const malay = <String, String>{
   'Into your personal side': 'Ke bahagian peribadi anda',
   'Spendee or Money Manager': 'Spendee atau Money Manager',
   'Other': 'Lain-lain',
+  // Requests in Chat.
+  '{a} and {b}': '{a} dengan {b}',
+  'Tap the big number at the top to look back. 👌':
+      'Tap nombor besar kat atas untuk tengok yang lama. 👌',
+  'Want me to add a “{text}” category?': 'Nak tambah kategori “{text}” ke?',
+  'Sure! What should I change about {item}?':
+      'Boleh! Nak tukar apa untuk {item}?',
+  'The amount': 'Harga',
+  'The category': 'Kategori',
+  'The name': 'Nama',
+  'The day': 'Hari',
+  'The wallet': 'Dompet',
+  'Done, it’s gone again. 👌': 'Done, dah buang semula. 👌',
+  'Okay, I put that change back in. 👌': 'Okay, dah tukar balik. 👌',
+  'Hmm, I didn’t get that 🤔 Try “Lunch 18” or “Undo”, or ask “What can you do?”':
+      'Eh, tak faham la 🤔 Cuba macam “Nasi lemak 8” atau “Undo”, atau tanya “Boleh buat apa?”',
+  'Bring it back': 'Bawa balik',
+  'Okay, never mind then. 👍': 'Okay, takpe. 👍',
+  'Okay, I’ll leave it as it was. 👍': 'Okay, kita biar je macam tu. 👍',
+  'Okay, I dropped “{text}”. Nothing was saved. 👍':
+      'Okay, “{text}” tu tak jadi. Takde apa yang masuk rekod. 👍',
+  'None of these': 'Bukan yang ni',
+  'Yes, remove it': 'Ya, buang',
+  'Keep it': 'Biar je',
+  'Remove {item} too': 'Buang {item} sekali',
+  'Yes, make it': 'Ya, buat',
+  'No thanks': 'Takpe',
+  'How much is left?': 'Baki berapa?',
+  'What did I spend today?': 'Hari ni spend apa?',
+  'I can do quite a bit! Try these:\n“Undo” or “Delete lunch”\n“Change it to 20”\n“New category Pets”\n“Food budget 600”\n“How much is left for food?”':
+      'Macam-macam boleh! Cuba ni:\n“Undo” atau “Padam nasi lemak”\n“Tukar jadi 20”\n“Tambah kategori Kucing”\n“Bajet makan 600”\n“Berapa baki makan?”',
+  'Hey! 😊 What did you spend today?': 'Hey! 😊 Hari ni spend apa?',
+  'Anytime! 😊': 'No hal! 😊',
+  'I only remove one thing at a time here, to be safe. To erase everything, go to Settings.':
+      'Kat sini boleh buang satu-satu je, takut tersilap. Nak padam semua, pergi Tetapan.',
+  'You can do that in Wallets. Just tap the wallet. 👌':
+      'Yang tu buat kat Dompet. Tap je dompet tu. 👌',
+  'You can do that in Savings. Just tap the jar. 👌':
+      'Yang tu buat kat Tabung. Tap je tabung tu. 👌',
+  'You can do that in Settings. 👌': 'Yang tu buat kat Tetapan. 👌',
+  'Do you want it back, or should the one before go too? 🤔':
+      'Nak bawa balik, atau yang sebelum tu pun nak buang sekali? 🤔',
+  'There is nothing to undo yet. 😊': 'Takde apa nak undo lagi. 😊',
+  'The last one is {item}, from {day}. Remove it?':
+      'Yang last {item}, {day}. Nak buang ke?',
+  'Okay, it’s back like it never left! 😊':
+      'Okay, dah ada balik macam biasa! 😊',
+  'Done, that’s back the way it was. 👌': 'Done, dah jadi macam asal. 👌',
+  'There is nothing to bring back. 😊': 'Takde apa nak bawa balik. 😊',
+  'Which one do you mean?': 'Yang mana satu?',
+  'I can’t find “{text}” 🤔 Is it one of these?':
+      'Tak jumpa “{text}” 🤔 Salah satu yang ni ke?',
+  'Done, I removed {item}.': 'Done, dah buang {item}.',
+  '{name} is {money} over this month.': '{name} dah over {money} bulan ni.',
+  '{name} has {money} left this month.': '{name} ada lagi {money} bulan ni.',
+  'There is nothing to change yet. 😊': 'Takde apa nak tukar lagi. 😊',
+  'I can’t change that on {item} from here. Tap it to edit it. 😊':
+      'Yang tu untuk {item} tak boleh tukar kat sini. Tap je untuk edit. 😊',
+  'What should {item} be? Just send the amount.':
+      '{item} patutnya berapa? Send harga je.',
+  'Fixed! {item} is {money} now.': 'Settle! {item} sekarang {money}.',
+  'Which day was {item}? Like “yesterday” or “23 Dec”.':
+      '{item} tu hari apa? Macam “semalam” atau “23 Dis”.',
+  'Moved! {item} is under {day} now. 👌':
+      'Dah pindah! {item} sekarang bawah {day}. 👌',
+  'Which wallet was it?': 'Guna dompet mana?',
+  'Got it, {item} went into {name}. 👌': 'Okay, {item} masuk {name}. 👌',
+  'Got it, {item} came from {name}. 👌': 'Okay, {item} guna {name}. 👌',
+  'What should I call it?': 'Nak panggil apa?',
+  'Okay, it’s “{name}” now. 👌': 'Okay, sekarang nama dia “{name}”. 👌',
+  'There is nothing to repeat yet. 😊': 'Takde apa nak ulang lagi. 😊',
+  'One more {item} coming up!': 'Okay, tambah lagi satu {item}!',
+  'Okay! You can set it any time, like “{name} budget 200”. 👍':
+      'Okay! Nanti boleh set bila-bila, macam “Bajet {name} 200”. 👍',
+  'Sure! What should I call the new category?':
+      'Boleh! Kategori baru tu nak nama apa?',
+  'Added “{name}” with {money} each month! 🎉':
+      '“{name}” dah masuk, {money} sebulan! 🎉',
+  'Added “{name}”! 🎉 How much for it each month? Just send the amount.':
+      '“{name}” dah masuk! 🎉 Nak bagi berapa sebulan? Send jumlah je.',
+  'Done, {old} is called “{name}” now. 👌':
+      'Done, {old} dah tukar nama jadi “{name}”. 👌',
+  'Which category do you want to remove?': 'Nak buang kategori mana?',
+  'I don’t have a “{text}” category. Which one do you mean?':
+      'Kategori “{text}” takde lagi. Maksudnya yang mana?',
+  '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”. 😊':
+      '{name} tu kategori asal, so tak boleh buang. Tapi boleh tukar nama, macam “Tukar nama {name} jadi Snek”. 😊',
+  '{name} still has records in it, so I can’t remove it. Move or delete those first. 👀':
+      '{name} masih ada rekod, so tak boleh buang lagi. Pindah atau padam rekod tu dulu. 👀',
+  'Done, {name} is gone. 👌': 'Done, {name} dah buang. 👌',
+  'Which category is it for?': 'Untuk kategori mana?',
+  'How much for {name} each month? Just send the amount.':
+      '{name} nak bagi berapa sebulan? Send jumlah je.',
+  'Okay, {name} has no monthly budget now. 👌':
+      'Okay, {name} dah takde bajet bulanan. 👌',
+  'Done! {name} is {money} each month now.':
+      'Done! {name} sekarang {money} sebulan.',
+  'Sure! What’s the new wallet called?': 'Boleh! Dompet baru tu nama apa?',
+  'How much do you owe on {name} now? Just send the amount.':
+      'Sekarang hutang {name} berapa? Send jumlah je.',
+  'How much is in {name} now? Just send the amount.':
+      'Sekarang dalam {name} ada berapa? Send jumlah je.',
+  'Added {name} to your wallets! 🎉': '{name} dah masuk Dompet! 🎉',
+  'Ooh, nice! What are you saving for?': 'Wah, nice! Nak simpan untuk apa?',
+  'How much do you need for {name}? Just send the amount.':
+      '{name} perlu berapa? Send jumlah je.',
+  '{name} is ready, {money} to go! Write “Save 50 for {name}” to fill it. 🎉':
+      'Tabung {name} dah ready, {money} lagi! Type “Simpan 50 untuk {name}” untuk isi. 🎉',
+  'Which jar is it for?': 'Untuk tabung mana?',
+  'I don’t have a jar for “{text}” yet. Want me to make one?':
+      'Tabung “{text}” takde lagi. Nak buat satu?',
+  '{name} only has {money} in it. 👀': '{name} ada {money} je. 👀',
+  'Okay, took {money} out of {name}. {saved} still in there. 👌':
+      'Okay, dah keluarkan {money} dari {name}. Tinggal {saved}. 👌',
+  'Woohoo, {name} is full! You saved {saved}! 🎉':
+      'Yesss, {name} dah penuh! Dah simpan {saved}! 🎉',
+  'Nice! {money} into {name}. {left} to go. 💪':
+      'Nice! {money} masuk {name}. Lagi {left} je. 💪',
+  'No monthly budget for {name} yet. You’ve spent {money} on it this month. Send an amount to set one.':
+      '{name} belum ada bajet bulanan. Bulan ni dah spend {money}. Send jumlah kalau nak set.',
+  '{name} is {money} over this month. 🙈':
+      '{name} dah over {money} bulan ni. 🙈',
+  '{name} has {money} left of {plan}, {days}. 👌':
+      '{name} ada lagi {money} dari {plan}, {days}. 👌',
+  'You have no budgets yet, so I can’t tell. Try “Food budget 600”. 😊':
+      'Belum ada bajet lagi, so tak dapat kira. Cuba “Bajet makan 600”. 😊',
+  'You’re {money} over your budgets this month.':
+      'Bajet bulan ni dah over {money}.',
+  'You have {money} left, {days}.': 'Ada lagi {money}, {days}.',
+  'Which category would it come from?': 'Nak tolak dari kategori mana?',
+  'Hmm, that would put {name} over by {money}. 😬':
+      'Hmm, nanti {name} over {money}. 😬',
+  'Yes! {name} would still have {money} left. 😋':
+      'Boleh! {name} masih ada {money} lepas tu. 😋',
+  '{when}: nothing spent. 🎉': '{when}: takde spending langsung. 🎉',
+  '{when}: nothing spent on {name}. 🎉':
+      '{when}: takde spending untuk {name}. 🎉',
+  '{when}: {money} spent.': '{when}: dah spend {money}.',
+  '{when}: {money} spent on {name}.': '{when}: dah spend {money} untuk {name}.',
+  'and {count} more': 'dan {count} lagi',
+  'Your wallet amounts are hidden. Tap the eye in Wallets first. 👀':
+      'Jumlah dompet tengah sorok. Tap ikon mata kat Dompet dulu. 👀',
+  '{name} has {money}.': '{name} ada {money}.',
+  '{money} in all your wallets.': 'Semua dompet campur ada {money}.',
+  '{who} owes you {money}.': '{who} hutang {money}.',
+  'You owe {who} {money}.': 'Kena bayar {who} {money}.',
+  'Nothing open with {who}. 👍': 'Dengan {who} takde hutang. 👍',
+  'Nobody owes you anything. 👍': 'Takde siapa hutang. 👍',
+  'You don’t owe anyone. 🎉': 'Takde hutang dengan sesiapa. 🎉',
+  'No bills left to pay this month, as far as I know. 🎉':
+      'Setakat ni takde bil nak bayar lagi bulan ni. 🎉',
+  'Still to pay, going by last month:': 'Belum bayar, ikut bulan lepas:',
+  'No savings yet. Try “New goal Holiday 2000”. 😊':
+      'Belum ada tabung lagi. Cuba “Tabung baru Cuti 2000”. 😊',
+  '{name}: {saved} of {money}.': '{name}: {saved} dari {money}.',
 };

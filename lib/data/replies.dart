@@ -4,14 +4,9 @@ import 'models.dart';
 import 'money.dart';
 import 'recap.dart';
 
-/// Answers a message that is not about a spend.
-String get notASpend => tr(
-  'Hmm, that doesn’t look like a spend 🤔 Write what it was, then the price, like “Lunch 18”.',
-);
-
-/// The same, where money in and loans can be written too.
+/// Answers a message that is no money and no request.
 String get notUnderstood => tr(
-  'Hmm, I didn’t get that 🤔 Try “Lunch 18”, “Salary 5000” or “Lent Ali 50”.',
+  'Hmm, I didn’t get that 🤔 Try “Lunch 18” or “Undo”, or ask “What can you do?”',
 );
 
 /// How a budget is doing right after a spend.

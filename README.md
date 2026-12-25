@@ -25,6 +25,8 @@ budgets answer.
 - **Pay later wallets** and credit cards: what you spend shows as owed until you pay it back.
 - **More than spends in the chat:** write `Salary 5000`, `Lent Ali 50` or `Withdrew 200`, in English or
   Malay.
+- **Just ask in the chat:** write `Undo`, `Change it to 20`, `New category Pets`, `Food budget 600` or
+  `How much is left for food?`, and it does it or answers.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
@@ -91,6 +93,10 @@ flutter test
   worked out from the list of entries, never stored.
   `money_parser.dart` reads money in, loans and moves from a chat message, before `spend_parser.dart`
   takes the rest as spends. In the family space these never leave the person's own records.
+  `order_parser.dart` comes before both and reads requests, such as `Undo that`, with word lists on the
+  phone. `orders.dart` does them and keeps each with its answer and what it changed, so that it can be
+  taken back. A new kind of request needs a line in `test/orders_test.dart`, also for messages that look
+  like it but are spends.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
   `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked
   their phone for less motion.

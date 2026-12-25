@@ -395,21 +395,45 @@ class Controller extends ChangeNotifier {
   }
 
   /// Puts right which wallet money in, a loan or a payment used.
-  Undo changeWallet(Entry e, String wallet) => _commit(
+  Undo changeWallet(Entry e, String wallet) => correct(e, wallet: wallet);
+
+  /// Puts right a record of the person's own that is no spend.
+  Undo correct(
+    Entry e, {
+    int? sen,
+    String? day,
+    String? wallet,
+    String? label,
+  }) => _commit(
     put: [
       Entry(
         e.id,
         kind: e.kind,
-        sen: e.sen,
-        day: e.day,
+        sen: sen ?? e.sen,
+        day: day ?? e.day,
         at: e.at,
-        wallet: wallet,
-        label: e.label,
+        wallet: wallet ?? e.wallet,
+        label: label ?? e.label,
         debt: e.debt,
         jar: e.jar,
+        to: e.to,
+        extra: e.extra,
       ),
     ],
   );
+
+  /// Puts records back the way they were, see [Change].
+  void restoreItems({
+    required List<Item> put,
+    required List<Item> remove,
+    required List<Item> putFamily,
+    required List<Item> removeFamily,
+  }) {
+    if (putFamily.isNotEmpty || removeFamily.isNotEmpty) {
+      _changeFamily(putFamily, removeFamily);
+    }
+    _commit(put: put, remove: remove);
+  }
 
   /// Adds a wallet, or changes [edit]. With [fix], a new [opening] puts the
   /// balance right from today on, and earlier days keep what they showed.

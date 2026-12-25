@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:budget_tracker/data/bills.dart';
+import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/config.dart';
 import 'package:budget_tracker/data/family/family.dart';
 import 'package:budget_tracker/data/family/service.dart';
 import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/models.dart';
+import 'package:budget_tracker/data/orders.dart';
 import 'package:budget_tracker/data/book.dart';
 import 'package:budget_tracker/data/recap.dart';
 import 'package:budget_tracker/data/store.dart';
@@ -146,6 +148,87 @@ void main() {
 
   int left(Phone p) =>
       p.family.book.left(p.family.book.budget('groceries')!, '2026-12');
+
+  test('requests in the chat stay with the person who asked', () async {
+    var now = DateTime(2026, 12, 20, 9);
+    Future<Controller> open() async {
+      final c = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => now = now.add(const Duration(milliseconds: 1)),
+        config: config,
+        client: Line(),
+      );
+      addTearDown(c.dispose);
+      await c.load();
+      c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
+      return c;
+    }
+
+    final a = await open(), b = await open();
+    await a.startFamily('Hisyam');
+    await b.family.ask((await a.family.invite()).code, 'Aina');
+    await a.family.sync(people: true);
+    await a.family.approve(a.family.asking.single);
+    await b.family.sync(people: true);
+    a.set('space', 'family');
+    b.set('space', 'family');
+    Future<void> both() async {
+      for (final c in [a, b, a]) {
+        await c.family.saved;
+        await c.family.sync();
+      }
+    }
+
+    Future<void> say(Controller c, String text) async {
+      now = now.add(const Duration(seconds: 5));
+      c.say(text);
+      await both();
+    }
+
+    List<String> labels(Controller c) => [
+      for (final e in c.book.entries) '${e.label} ${e.sen ~/ 100}',
+    ];
+
+    await say(a, 'Lunch 18');
+    await say(b, 'Petrol 50');
+    // Only one's own, although the other one is newer.
+    await say(a, 'undo');
+    expect(labels(a), ['Petrol 50']);
+    expect(labels(b), ['Petrol 50']);
+    expect(a.personal.balance(a.wallets.first.id), 100000);
+    await say(a, 'delete petrol');
+    expect(labels(b), ['Petrol 50']);
+    expect(b.notes, isEmpty);
+    await say(a, 'none of these');
+    await say(a, 'bring it back');
+    expect(labels(b), ['Lunch 18', 'Petrol 50']);
+    expect(a.personal.balance(a.wallets.first.id), 98200);
+    await say(a, 'change it to 20');
+    expect(labels(b), ['Lunch 20', 'Petrol 50']);
+    expect(a.personal.balance(a.wallets.first.id), 98000);
+    await say(a, 'use cash');
+    expect(a.personal.balance(a.wallets.first.id), 100000);
+    expect(a.personal.balance(a.wallets.last.id), 98000);
+    expect(b.book.entries.every((e) => e.wallet.isEmpty), isTrue);
+
+    await say(b, 'new category Pets 200');
+    expect(a.book.budgets.last.name, 'Pets');
+    expect(a.personal.budgets.any((x) => x.name == 'Pets'), isFalse);
+    await say(b, 'undo');
+    expect(a.book.budgets.any((x) => x.name == 'Pets'), isFalse);
+
+    // One's own money.
+    await say(a, 'Salary 5000 Bank');
+    await say(a, 'yes');
+    expect(a.personal.balance(a.wallets.first.id), 600000);
+    await say(a, 'undo');
+    expect(a.personal.balance(a.wallets.first.id), 100000);
+    expect(labels(a), ['Lunch 20', 'Petrol 50']);
+
+    // Each space has its own talk.
+    a.set('space', 'personal');
+    expect(a.notes, isEmpty);
+  });
 
   test('the family has its own recap, and one of them pays a bill', () async {
     var now = DateTime(2026, 12, 20);

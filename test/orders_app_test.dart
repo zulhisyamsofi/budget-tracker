@@ -1,0 +1,258 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:budget_tracker/data/chat.dart';
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Requests in the chat, on the screen. Set SHOTS to a folder for pictures.
+void main() {
+  final shots = Platform.environment['SHOTS'];
+  final key = GlobalKey();
+  late Controller data;
+  var now = DateTime(2026);
+
+  setUpAll(() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    Future<ByteData> read(String path) async =>
+        ByteData.sublistView(await File(path).readAsBytes());
+    phoneEmojis = false;
+    final onest = FontLoader('Onest');
+    for (final w in [400, 500, 600, 700, 800]) {
+      onest.addFont(read('assets/fonts/Onest-$w.ttf'));
+    }
+    await onest.load();
+    await (FontLoader('Emoji')..addFont(read('assets/fonts/Emoji.ttf'))).load();
+    final icons = File(
+      '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/'
+      'material_fonts/MaterialIcons-Regular.otf',
+    );
+    if (icons.existsSync()) {
+      await (FontLoader('MaterialIcons')..addFont(read(icons.path))).load();
+    }
+  });
+
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double text = 1,
+    bool still = true,
+    Map<String, String> settings = const {},
+  }) async {
+    now = DateTime(2026, 12, 23, 14);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = text;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures(disableAnimations: still);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.runAsync(() async {
+      data = Controller(
+        Store(NativeDatabase.memory()),
+        clock: () => now = now.add(const Duration(milliseconds: 1)),
+      );
+      await data.load();
+      data.setUp([(name: 'Maybank', sen: 642000), (name: 'Cash', sen: 18000)]);
+      data.saveBudgets(const {
+        'groceries': 90000,
+        'eating': 50000,
+        'transport': 40000,
+        'bills': 153000,
+        'fun': 35000,
+      });
+      settings.forEach(data.set);
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(data: data),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> shot(WidgetTester tester, String name) async {
+    if (shots == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      final box =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await box.toImage(pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$shots/$name.png').writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  Future<void> say(WidgetTester tester, String text) async {
+    now = now.add(const Duration(seconds: 5));
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pumpAndSettle();
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    now = now.add(const Duration(seconds: 5));
+    await tester.ensureVisible(find.text(text).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('undo, and bring it back', (tester) async {
+    await open(tester);
+    await say(tester, 'Petrol 50');
+    await say(tester, 'Lunch 18');
+    await say(tester, 'Undo the spending');
+    expect(find.text('Undo the spending'), findsOneWidget);
+    expect(find.text('Lunch'), findsNothing);
+    expect(find.textContaining('I removed “Lunch”, RM 18'), findsOneWidget);
+    await shot(tester, 'en-1-undo');
+    await tap(tester, 'Bring it back');
+    expect(find.text('Lunch'), findsOneWidget);
+    await say(tester, 'change it to 20');
+    expect(data.book.entries.last.sen, 2000);
+    await say(tester, 'that was yesterday');
+    await shot(tester, 'en-2-change');
+    // The answer stays where it was in the talk.
+    await say(tester, 'Dinner 30');
+    expect(find.text('that was yesterday'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('that was yesterday')).dy,
+      lessThan(tester.getTopLeft(find.text('Dinner')).dy),
+    );
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('a new category, step by step', (tester) async {
+    await open(tester);
+    await say(tester, 'Lunch 18');
+    await say(tester, 'create a new category');
+    await shot(tester, 'en-3-category-ask');
+    await say(tester, 'Pets');
+    await say(tester, '200');
+    await say(tester, 'Pet food 30');
+    await shot(tester, 'en-4-category');
+    expect(find.textContaining('RM 170'), findsOneWidget);
+  });
+
+  testWidgets('questions', (tester) async {
+    await open(tester);
+    await say(tester, 'Lunch 18');
+    await say(tester, 'Petrol 50');
+    await say(tester, 'how much is left for food?');
+    await say(tester, 'what did I spend today?');
+    await shot(tester, 'en-5-questions');
+    await say(tester, 'what can you do?');
+    expect(find.text('New category'), findsOneWidget);
+    await shot(tester, 'en-6-help');
+    await tap(tester, 'How much is left?');
+    expect(find.textContaining('You have RM 3,612 left'), findsOneWidget);
+    // Buttons of an older answer are gone.
+    expect(find.text('New category'), findsNothing);
+  });
+
+  testWidgets('wallet amounts are covered later too', (tester) async {
+    await open(tester);
+    await say(tester, 'how much is in cash?');
+    expect(find.textContaining('Cash has RM 180'), findsOneWidget);
+    data.set('hide', '1');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('RM 180'), findsNothing);
+    expect(find.textContaining('RM ••••'), findsOneWidget);
+  });
+
+  testWidgets('an answer while another question is open', (tester) async {
+    await open(tester);
+    await say(tester, 'Lunch 18');
+    await say(tester, 'Flowers 40');
+    await say(tester, 'how much is left?');
+    expect(data.waiting, hasLength(1));
+    expect(
+      tester.getTopLeft(find.text('how much is left?')).dy,
+      greaterThan(tester.getTopLeft(find.text('Flowers')).dy),
+    );
+    await tap(tester, 'Fun');
+    expect(data.book.entries.last.label, 'Flowers');
+  });
+
+  testWidgets('from before the first record', (tester) async {
+    await open(tester);
+    await say(tester, 'hello');
+    expect(find.textContaining('Hey!'), findsOneWidget);
+    await say(tester, 'Lunch 18');
+    await say(tester, 'undo');
+    expect(find.textContaining('Hey!'), findsOneWidget);
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    await say(tester, 'Lunch 18');
+    expect(find.text('Today'), findsOneWidget);
+    // The next day has its own line.
+    now = DateTime(2026, 12, 24, 9);
+    await say(tester, 'Petrol 20');
+    now = DateTime(2026, 12, 25, 9);
+    await say(tester, 'baki');
+    expect(find.text('Today'), findsOneWidget);
+    await say(tester, 'Dinner 30');
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+  });
+
+  testWidgets('with motion', (tester) async {
+    await open(tester, still: false);
+    await say(tester, 'Petrol 50');
+    await say(tester, 'Lunch 18');
+    await say(tester, 'undo');
+    await say(tester, 'undo');
+    await tap(tester, 'Bring it back');
+    expect(find.text('Lunch'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('in Malay', (tester) async {
+    await open(tester, settings: {'language': 'ms'});
+    await say(tester, 'Nasi lemak 8');
+    await say(tester, 'padam yang tadi');
+    await say(tester, 'Teh ais 3');
+    await say(tester, 'tukar jadi 4');
+    await shot(tester, 'ms-1-undo');
+    await say(tester, 'tambah kategori kucing');
+    await say(tester, '150');
+    await say(tester, 'berapa baki makan?');
+    await shot(tester, 'ms-2-category');
+  });
+
+  for (final (size, text) in [
+    (const Size(320, 568), 1.6),
+    (const Size(360, 640), 1.3),
+  ]) {
+    testWidgets('it fits ${size.width.round()} wide, text $text', (
+      tester,
+    ) async {
+      await open(tester, size: size, text: text);
+      for (final said in [
+        'Lunch 18',
+        'Lunch 20',
+        'delete lunch',
+        'delete the parachute lessons',
+        'new category Something with a really long name for no good reason',
+        'set hotel budget to 300',
+        'what can you do?',
+        'wallet balance',
+      ]) {
+        await say(tester, said);
+        expect(tester.takeException(), isNull, reason: said);
+      }
+    });
+  }
+}
