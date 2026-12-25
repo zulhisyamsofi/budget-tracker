@@ -31,7 +31,10 @@ class _WalletDaySheetState extends State<WalletDaySheet> {
     // Today is on the page behind this, so it starts a day earlier.
     final day = _day ?? dayKey(DateTime(now.year, now.month, now.day - 1));
     final sums = {for (final w in book.wallets) w: book.balanceOn(w, day)};
-    final all = sums.values.nonNulls.fold(0, (sum, sen) => sum + sen);
+    // What is owed on a pay later wallet is not in any wallet.
+    final all = sums.entries
+        .where((e) => !e.key.later)
+        .fold(0, (sum, e) => sum + (e.value ?? 0));
 
     /// An amount that runs to the next one.
     Widget money(int sen, double size, {bool unit = false}) => data.hidden

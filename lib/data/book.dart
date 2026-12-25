@@ -78,7 +78,21 @@ class Book {
     return sum;
   }
 
-  int get allWallets => wallets.fold(0, (sum, w) => sum + balance(w.id));
+  /// Wallets with money of the person's own. There is always at least one.
+  List<Wallet> get ownWallets => switch (wallets.where((w) => !w.later)) {
+    final own when own.isNotEmpty => own.toList(),
+    _ => wallets,
+  };
+
+  int get allWallets =>
+      wallets.where((w) => !w.later).fold(0, (sum, w) => sum + balance(w.id));
+
+  /// What is owed on a pay later wallet, or was right after [until].
+  int owedOn(Wallet wallet, {Entry? until}) =>
+      wallet.later ? max(0, -balance(wallet.id, until: until)) : 0;
+
+  /// What is owed on all pay later wallets.
+  int get owedLater => wallets.fold(0, (sum, w) => sum + owedOn(w));
 
   /// The first day that something is known about [wallet], or null when nothing
   /// is. One from before that day was kept counts from the first record of all,

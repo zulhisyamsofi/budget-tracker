@@ -117,6 +117,16 @@ const _faces = {
   );
 }
 
+/// Added to the reply to a spend that was paid from a pay later [wallet]: what
+/// is owed on it since. Empty for any other wallet.
+String owedReply(Book personal, Entry entry, String? wallet) {
+  final from = personal.wallet(wallet);
+  final owed = from == null ? 0 : personal.owedOn(from, until: entry);
+  return owed == 0
+      ? ''
+      : ' ${tr('You owe {name} {money} now.', {'name': from!.name, 'money': rm(owed)})}';
+}
+
 /// Tells how a finished month went. [name] is the month's, [next] the one after.
 String recapText(Recap recap, String name, String next) {
   final under = recap.plan - recap.spent;

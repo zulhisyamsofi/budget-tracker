@@ -47,7 +47,8 @@ class WalletPlan extends StatelessWidget {
         ? 0
         : (data.shared ? data.personal : data.family.book).toSpend(data.month);
     final have = data.personal.allWallets;
-    final free = have - here - there;
+    final owed = data.personal.owedLater;
+    final free = have - owed - here - there;
     final hidden = data.hidden;
     final (String? sum, String words) = switch (free) {
       < 0 when hidden => (null, tr('More than you have now')),
@@ -89,6 +90,8 @@ class WalletPlan extends StatelessWidget {
         spacing: 4,
         children: [
           line(hidden ? 'RM $covered' : rm(have), tr('in your wallets')),
+          if (owed > 0)
+            line(hidden ? 'RM $covered' : rm(owed), tr('owed on pay later')),
           line(
             rm(here),
             data.shared

@@ -374,12 +374,16 @@ class Controller extends ChangeNotifier {
 
   /// Adds a wallet, or changes [edit]. With [fix], a new [opening] puts the
   /// balance right from today on, and earlier days keep what they showed.
-  /// Without it, the wallet had that amount all along.
+  /// Without it, the wallet had that amount all along. So it is for a wallet
+  /// that turns into a pay later one or back, whatever [fix] says: it was one
+  /// all along.
   Undo saveWallet(
     String name, {
     int? opening,
     Wallet? edit,
     bool fix = false,
+    bool? later,
+    int? limit,
   }) => _commit(
     put: [
       Wallet(
@@ -392,16 +396,31 @@ class Controller extends ChangeNotifier {
         opening: opening ?? edit?.opening ?? 0,
         since: edit == null ? today : edit.since,
         fixes: {
-          ...?edit?.fixes,
-          if (fix && edit != null && opening != null && opening != edit.opening)
-            today: (edit.fixes[today] ?? 0) + opening - edit.opening,
+          if (later == null || later == edit?.later) ...{
+            ...?edit?.fixes,
+            if (fix &&
+                edit != null &&
+                opening != null &&
+                opening != edit.opening)
+              today: (edit.fixes[today] ?? 0) + opening - edit.opening,
+          },
         },
+        later: later ?? edit?.later ?? false,
+        limit: later == null
+            ? edit?.limit
+            : later
+            ? limit
+            : null,
       ),
     ],
   );
 
+  /// One wallet always holds the person's own money.
+  bool isLastOwn(Wallet wallet) =>
+      !wallet.later && personal.ownWallets.length == 1;
+
   bool canRemove(Wallet wallet) =>
-      wallets.length > 1 &&
+      !isLastOwn(wallet) &&
       !personal.entries.any((e) => e.wallet == wallet.id || e.to == wallet.id);
 
   Undo removeWallet(Wallet wallet) => _commit(remove: [wallet]);

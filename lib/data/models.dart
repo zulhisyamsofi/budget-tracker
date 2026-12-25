@@ -31,6 +31,8 @@ class Wallet extends Item {
     this.opening = 0,
     this.since,
     this.fixes = const {},
+    this.later = false,
+    this.limit,
   }) : savedName = name;
 
   /// As it is saved. The first cash wallet is saved in English and shown in the
@@ -52,6 +54,13 @@ class Wallet extends Item {
   /// What each day's fixing added to [opening], so that the days before it
   /// still show what they did. An older app leaves this out.
   final Map<String, int> fixes;
+
+  /// Buy now, pay later, or a credit card. What is below zero in it is owed,
+  /// and it holds no money of the person's own.
+  final bool later;
+
+  /// The most that can be owed on it, when the person filled it in.
+  final int? limit;
   @override
   String get table => 'wallet';
   @override
@@ -60,6 +69,8 @@ class Wallet extends Item {
     'opening': opening,
     if (since != null) 'since': since,
     if (fixes.isNotEmpty) 'fixes': fixes,
+    if (later) 'later': true,
+    'limit': ?limit,
   };
 }
 
@@ -284,6 +295,8 @@ Item itemFromJson(
           for (final day in fixes.keys)
             dayKey(parseDay(day)): money(day, signed: true, from: fixes),
       },
+      later: get<bool?>('later') ?? false,
+      limit: j['limit'] == null ? null : money('limit'),
     ),
     'budget' => Budget(id, name: get('name'), monthly: money('monthly')),
     'bill' => Bill(id, name: get('name')),
