@@ -72,7 +72,7 @@ class Book {
     var sum = this.wallet(wallet)?.opening ?? 0;
     for (final e in entries) {
       if (e.wallet == wallet) sum += e.kind.sign * e.sen;
-      if (e.to == wallet) sum += e.sen;
+      if (e.to == wallet) sum += e.arrived;
       if (e.id == until?.id) break;
     }
     return sum;
@@ -124,7 +124,7 @@ class Book {
     for (final e in entries) {
       if (e.day.compareTo(day) > 0) break;
       if (e.wallet == wallet.id) sum += e.kind.sign * e.sen;
-      if (e.to == wallet.id) sum += e.sen;
+      if (e.to == wallet.id) sum += e.arrived;
     }
     return sum;
   }

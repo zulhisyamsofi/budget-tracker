@@ -8,6 +8,7 @@ import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import 'budget_sheets.dart';
+import 'home.dart' show shortList;
 import 'money_sheet.dart';
 import 'motion.dart';
 import 'scope.dart';
@@ -243,6 +244,7 @@ class _Debt extends StatelessWidget {
     final scope = Scope.of(context);
     final p = scope.palette;
     final toMe = debt.owedToMe;
+    final later = scope.data.personal.wallet(debt.id);
     final colour = toMe ? p.theirs : p.mine;
     final ink = toMe ? p.onTheirs : p.onMine;
     const round = Radius.circular(30), sharp = Radius.circular(8);
@@ -292,31 +294,41 @@ class _Debt extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 12),
               onTap: () => openSheet(
                 context,
-                MoneySheet(
-                  title: toMe
-                      ? tr('{person} paid you back', {'person': debt.person})
-                      : tr('You paid {person}', {'person': debt.person}),
-                  amountLabel: tr('How much of the {money}?', {
-                    'money': rm(owed),
-                  }),
-                  walletLabel: toMe
-                      ? tr('Into which wallet?')
-                      : tr('Paid from'),
-                  button: tr('Debt paid'),
-                  start: owed,
-                  max: owed,
-                  onSave: (sen, wallet) => (
-                    undo: scope.data.personal.wallet(debt.id) == null
-                        ? scope.data.payDebt(debt, sen, wallet)
-                        : scope.data.move(sen, from: wallet, to: debt.id),
-                    text: sen == owed
-                        ? tr('Settled with {person}', {'person': debt.person})
-                        : tr('{money} still to go', {'money': rm(owed - sen)}),
-                  ),
-                ),
+                later != null
+                    ? PayBillSheet(later)
+                    : MoneySheet(
+                        title: toMe
+                            ? tr('{person} paid you back', {
+                                'person': debt.person,
+                              })
+                            : tr('You paid {person}', {'person': debt.person}),
+                        amountLabel: tr('How much of the {money}?', {
+                          'money': rm(owed),
+                        }),
+                        walletLabel: toMe
+                            ? tr('Into which wallet?')
+                            : tr('Paid from'),
+                        button: tr('Debt paid'),
+                        start: owed,
+                        max: owed,
+                        onSave: (sen, wallet) => (
+                          undo: scope.data.payDebt(debt, sen, wallet),
+                          text: sen == owed
+                              ? tr('Settled with {person}', {
+                                  'person': debt.person,
+                                })
+                              : tr('{money} still to go', {
+                                  'money': rm(owed - sen),
+                                }),
+                        ),
+                      ),
               ),
               child: Text(
-                settled ? '' : tr('Debt paid'),
+                settled
+                    ? ''
+                    : later != null
+                    ? tr('Pay bill')
+                    : tr('Debt paid'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 16,
@@ -327,6 +339,120 @@ class _Debt extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Pays what a pay later wallet asks for, in one amount. It may be less than
+/// what is owed here, because of newer spends, or more, because of fees.
+class PayBillSheet extends StatefulWidget {
+  const PayBillSheet(this.wallet, {super.key});
+  final Wallet wallet;
+  @override
+  State<PayBillSheet> createState() => _PayBillSheetState();
+}
+
+class _PayBillSheetState extends State<PayBillSheet> {
+  late final int _owed = context
+      .getInheritedWidgetOfExactType<Scope>()!
+      .data
+      .personal
+      .owedOn(widget.wallet);
+  late final _amount = TextEditingController(text: amount(_owed))
+    ..addListener(() => setState(() {}));
+  String? _from;
+
+  /// Where the part above what is owed counts. Empty is nowhere.
+  var _budget = '';
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final data = scope.data;
+    final book = data.personal;
+    final name = widget.wallet.name;
+    final own = {for (final w in book.ownWallets) w.id: w.name};
+    // The same way as the last time.
+    final last = book.entries
+        .where((e) => e.to == widget.wallet.id && own.containsKey(e.wallet))
+        .lastOrNull
+        ?.wallet;
+    final from = _from ?? last ?? own.keys.first;
+    final sen = parseSen(_amount.text) ?? 0;
+    final more = sen - _owed;
+    void save() {
+      if (sen == 0) return;
+      final undo = data.payLater(
+        widget.wallet,
+        sen,
+        from,
+        extraBudget: _budget.isEmpty ? null : _budget,
+      );
+      Navigator.pop(context);
+      scope.notice.show(
+        more >= 0
+            ? tr('Settled with {person}', {'person': name})
+            : tr('{money} still to go', {'money': rm(-more)}),
+        undo,
+      );
+    }
+
+    return SheetFrame(
+      title: tr('Pay {name}', {'name': name}),
+      children: [
+        Field(
+          tr('How much is the bill? (RM)'),
+          _amount,
+          hint: '0',
+          money: true,
+          autofocus: true,
+          onDone: save,
+        ),
+        if (sen > 0)
+          Quiet(
+            more == 0
+                ? tr('This is all you owe here.')
+                : more < 0
+                ? tr('You will still owe {money}, for the next bill.', {
+                    'money': rm(-more),
+                  })
+                : tr(
+                    'That is {money} more than you owe here, maybe fees or a spend you did not add. You will owe nothing after this.',
+                    {'money': rm(more)},
+                  ),
+          ),
+        if (sen > 0 && more > 0)
+          Labelled(
+            tr('Count the extra {money} in a budget?', {'money': rm(more)}),
+            Chips(
+              {
+                '': tr('No'),
+                for (final b in book.mostUsed(shortList, data.now))
+                  // Bills go by name, and come back every month.
+                  if (b.id != billsBudget) b.id: b.name,
+              },
+              _budget,
+              (id) => setState(() => _budget = id),
+            ),
+          ),
+        Labelled(
+          tr('Paid from'),
+          Chips(own, from, (id) => setState(() => _from = id)),
+        ),
+        BigButton(
+          tr('Bill paid'),
+          colour: p.mine,
+          ink: p.onMine,
+          onTap: sen == 0 ? null : save,
+        ),
+      ],
     );
   }
 }

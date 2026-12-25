@@ -589,6 +589,18 @@ const malay = <String, String>{
   'How much is in it now? (RM)': 'Berapa ada di dalamnya sekarang? (RM)',
   'Write what is in it right now, after everything you have added here. It does not count as spending or income.':
       'Tulis berapa ada di dalamnya sekarang, selepas semua yang anda tambah di sini. Ia tidak dikira sebagai belanja atau pendapatan.',
+  'Pay bill': 'Bayar bil',
+  'Bill paid': 'Bil dah dibayar',
+  'Pay {name}': 'Bayar {name}',
+  'How much is the bill? (RM)': 'Berapa bilnya? (RM)',
+  'This is all you owe here.': 'Ini semua hutang anda di sini.',
+  'You will still owe {money}, for the next bill.':
+      'Anda masih hutang {money}, untuk bil seterusnya.',
+  'That is {money} more than you owe here, maybe fees or a spend you did not add. You will owe nothing after this.':
+      'Itu {money} lebih daripada hutang di sini, mungkin caj atau belanja yang belum ditambah. Lepas ini anda tiada hutang.',
+  'Count the extra {money} in a budget?':
+      'Kira lebihan {money} dalam satu bajet?',
+  'Fees and others': 'Caj dan lain-lain',
   'My money': 'Duit saya',
   'Pay later': 'Paylater',
   'How much do you owe on it now? (RM)':
@@ -880,6 +892,8 @@ const malay = <String, String>{
       '{who} hutang {money} je. Berapa yang untuk bayar hutang tu?',
   'You only owe {who} {money}. How much of it was for that?':
       'Hutang dengan {who} {money} je. Berapa yang untuk bayar hutang tu?',
+  'All settled! That was {money} more than I had here, so you owe {who} nothing now. 🎉':
+      'Settle! Terlebih {money} dari yang ada kat sini, so hutang dengan {who} dah zero. 🎉',
   'You owe {name} {money} now.': 'Sekarang hutang {name} {money} tau.',
   'Paid {name}': 'Bayar {name}',
   'Which wallet did it come out of?': 'Keluar dari dompet mana?',

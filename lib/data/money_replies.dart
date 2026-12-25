@@ -57,6 +57,10 @@ String moneyReply(Book book, Entry entry, {required bool hidden}) {
       ? {'who': into.name, 'money': rm(book.owedOn(into, until: entry))}
       : {'who': person, 'money': rm(owed)};
   final said = switch (entry.kind) {
+    Kind.move when later && entry.extra > 0 => tr(
+      'All settled! That was {money} more than I had here, so you owe {who} nothing now. 🎉',
+      {'who': into.name, 'money': rm(entry.extra)},
+    ),
     Kind.income when hidden || (wallet?.later ?? false) => tr(
       'Nice! Added to {name}. 🎉',
       has(wallet),

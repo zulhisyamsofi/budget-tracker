@@ -182,7 +182,7 @@ void main() {
     expect(find.text('You owe Shopee PayLater'), findsOneWidget);
     expect(find.text('RM 50'), findsOneWidget);
     await shot(tester, 'pl-4-owed');
-    await tap(tester, 'Debt paid');
+    await tap(tester, 'Pay bill');
     // Not paid with itself.
     expect(
       find.descendant(
@@ -192,7 +192,7 @@ void main() {
       findsNothing,
     );
     await shot(tester, 'pl-5-pay');
-    await tap(tester, 'Debt paid');
+    await tap(tester, 'Bill paid');
     expect(data.personal.owedLater, 0);
     expect(data.personal.allWallets, 655000);
     expect(data.personal.spent('eating', '2026-12'), 5000);
@@ -201,6 +201,40 @@ void main() {
     await tap(tester, 'Chat');
     expect(find.text('You paid Shopee PayLater back RM 50'), findsOneWidget);
     await shot(tester, 'pl-6-paid');
+  });
+
+  testWidgets('a bill for less, then for more', (tester) async {
+    await open(tester);
+    budgets();
+    data.saveWallet('Shopee PayLater', later: true, limit: 50000);
+    data.say('Nasi ayam 50 shopee paylater');
+    data.say('Nasi lemak 12 shopee paylater');
+    data.say('Nasi goreng 18 shopee paylater');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Owed');
+    await shot(tester, 'bill-1-owed');
+    await tap(tester, 'Pay bill');
+    expect(filled('80'), findsOneWidget);
+    await type(tester, 0, '62');
+    expect(
+      find.text('You will still owe RM 18, for the next bill.'),
+      findsOneWidget,
+    );
+    await shot(tester, 'bill-2-less');
+    await tap(tester, 'Cash');
+    await tap(tester, 'Bill paid');
+    expect(data.personal.owedLater, 1800);
+    await rest(tester);
+    await tap(tester, 'Pay bill');
+    await type(tester, 0, '25');
+    await shot(tester, 'bill-3-more');
+    await tap(tester, 'Fun');
+    // From the same wallet as the last time.
+    await tap(tester, 'Bill paid');
+    expect(data.personal.owedLater, 0);
+    expect(data.personal.spent('fun', '2026-12'), 700);
+    expect(data.personal.balance(data.wallets[1].id), 18000 - 6200 - 2500);
+    await rest(tester);
   });
 
   testWidgets('a wallet set up before, with its limit as money', (
@@ -304,6 +338,10 @@ void main() {
         await tap(tester, tab);
         await shot(tester, 'pl-ms-$text-$tab');
       }
+      await tap(tester, 'Bayar bil');
+      await type(tester, 0, '45');
+      await shot(tester, 'pl-ms-$text-zbill');
+      await tap(tester, find.byTooltip('Tutup'));
       await tap(tester, 'Dompet');
       await tap(tester, 'Shopee PayLater');
       await shot(tester, 'pl-ms-$text-sheet');

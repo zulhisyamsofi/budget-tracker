@@ -185,6 +185,7 @@ class Entry extends Item {
     this.debt,
     this.jar,
     this.to,
+    this.extra = 0,
     this.by,
   });
   final Kind kind;
@@ -205,6 +206,14 @@ class Entry extends Item {
   /// The wallet that a [Kind.move] went into.
   final String? to;
 
+  /// The part of a payment to a pay later wallet above what was owed here, such
+  /// as fees or a spend that was never written down. It left [wallet], but
+  /// [to] is no more than settled.
+  final int extra;
+
+  /// What came into [to].
+  int get arrived => sen - extra;
+
   /// The family member who added it. Filled in from the signed record, so it
   /// is not part of [toJson].
   final String? by;
@@ -224,6 +233,7 @@ class Entry extends Item {
     if (debt != null) 'debt': debt,
     if (jar != null) 'jar': jar,
     if (to != null) 'to': to,
+    if (extra > 0) 'extra': extra,
   };
 }
 
@@ -324,6 +334,7 @@ Item itemFromJson(
       debt: get('debt'),
       jar: get('jar'),
       to: get('to'),
+      extra: j['extra'] == null ? 0 : money('extra'),
       by: by,
     ),
     'reaction' => Reaction(

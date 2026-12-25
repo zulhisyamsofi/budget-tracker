@@ -306,7 +306,6 @@ class Controller extends ChangeNotifier {
     String wallet, {
     String? debt,
     String? jar,
-    String? to,
     String label = '',
     String? day,
     int after = 0,
@@ -320,7 +319,6 @@ class Controller extends ChangeNotifier {
     label: label,
     debt: debt,
     jar: jar,
-    to: to,
   );
 
   Undo income(int sen, String wallet, {String label = '', String? day}) =>
@@ -329,7 +327,8 @@ class Controller extends ChangeNotifier {
       );
 
   /// Moves money between two wallets, or changes [edit]. Neither spending nor
-  /// income.
+  /// income. Paying a pay later wallet more than is owed settles it, see
+  /// [Entry.extra].
   Undo move(
     int sen, {
     required String from,
@@ -337,23 +336,52 @@ class Controller extends ChangeNotifier {
     String label = '',
     String? day,
     Entry? edit,
-  }) => _commit(
-    put: [
-      if (edit == null)
-        _entry(Kind.move, sen, from, to: to, label: label, day: day)
-      else
+  }) {
+    final into = personal.wallet(to);
+    final same = edit != null && edit.sen == sen && edit.to == to;
+    // What is owed without the payment that is being changed.
+    final owed =
+        (edit != null && edit.to == to ? edit.arrived : 0) -
+        personal.balance(to);
+    return _commit(
+      put: [
         Entry(
-          edit.id,
+          edit?.id ?? newId(),
           kind: Kind.move,
           sen: sen,
-          day: edit.day,
-          at: edit.at,
+          day: edit?.day ?? day ?? today,
+          at: edit?.at ?? now.millisecondsSinceEpoch,
           wallet: from,
           to: to,
-          label: edit.label,
+          extra: same
+              ? edit.extra
+              : into != null && into.later
+              ? max(0, sen - max(0, owed))
+              : 0,
+          label: edit?.label ?? label,
         ),
-    ],
-  );
+      ],
+    );
+  }
+
+  /// Pays the bill of a pay later [wallet] in one go. When it is more than what
+  /// is owed here, the rest can count as a spend in [extraBudget].
+  Undo payLater(Wallet wallet, int sen, String from, {String? extraBudget}) {
+    final extra = sen - personal.owedOn(wallet);
+    final undoSpend = extraBudget == null || extra <= 0
+        ? null
+        : spend(
+            sen: extra,
+            name: tr('Fees and others'),
+            budget: extraBudget,
+            wallet: wallet.id,
+          );
+    final undoMove = move(sen, from: from, to: wallet.id);
+    return () {
+      undoMove();
+      undoSpend?.call();
+    };
+  }
 
   /// Puts right which wallet money in, a loan or a payment used.
   Undo changeWallet(Entry e, String wallet) => _commit(
