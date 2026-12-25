@@ -38,7 +38,7 @@ budgets answer.
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screens/ask.png" width="250" alt="The chat asks which category to take Flowers 40 from, with a button for each one"><br><b>Not sure?</b><br>The chat asks you.</td>
-    <td align="center" width="33%"><img src="docs/screens/owed.png" width="250" alt="Debts: Farid and Mei owe you, and you owe Dan"><br><b>Owed</b><br>Tap when a debt is paid.</td>
+    <td align="center" width="33%"><img src="docs/screens/owed.png" width="250" alt="Debts: Farid owes you, and you owe Dan and a pay later wallet"><br><b>Owed</b><br>Tap when a debt is paid.</td>
     <td align="center" width="33%"><img src="docs/screens/jar.png" width="250" alt="A savings jar for a Langkawi trip, filled to RM 1,800 of 3,000"><br><b>Savings</b><br>Watch the jar fill up.</td>
   </tr>
 </table>
