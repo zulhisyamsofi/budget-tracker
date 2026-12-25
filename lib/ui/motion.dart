@@ -534,3 +534,58 @@ void paintCoins(
       ..restore();
   }
 }
+
+/// Springs up into its place once, after [delay].
+class Rise extends StatefulWidget {
+  const Rise({super.key, this.delay = Duration.zero, required this.child});
+  final Duration delay;
+  final Widget child;
+  @override
+  State<Rise> createState() => _RiseState();
+}
+
+class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
+  static const _time = Duration(milliseconds: 480);
+  late final _run = AnimationController(
+    vsync: this,
+    duration: widget.delay + _time,
+  );
+  late final _part = CurvedAnimation(
+    parent: _run,
+    curve: Interval(
+      widget.delay.inMilliseconds / _run.duration!.inMilliseconds,
+      1,
+    ),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (isStill(context)) {
+      _run.value = 1;
+    } else if (_run.isDismissed) {
+      _run.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _part.dispose();
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _part,
+    builder: (context, child) => Opacity(
+      opacity: min(1, _part.value * 3),
+      alwaysIncludeSemantics: true,
+      child: Transform.translate(
+        offset: Offset(0, 28 * (1 - spring.transform(_part.value))),
+        child: child,
+      ),
+    ),
+    child: widget.child,
+  );
+}

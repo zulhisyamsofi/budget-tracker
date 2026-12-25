@@ -559,7 +559,7 @@ const malay = <String, String>{
   'Name of your bank': 'Nama bank anda',
   'In the bank (RM)': 'Dalam bank (RM)',
   'In cash (RM)': 'Tunai (RM)',
-  'Hello. Who is this budget for?': 'Helo. Bajet ini untuk siapa?',
+  'Who is this budget for?': 'Bajet ini untuk siapa?',
   'Just me': 'Saya sahaja',
   'Write what you spend, and your budgets answer.':
       'Tulis apa yang anda belanja, dan bajet anda akan jawab.',
@@ -1007,4 +1007,35 @@ const malay = <String, String>{
   'Into your personal side': 'Ke bahagian peribadi anda',
   'Spendee or Money Manager': 'Spendee atau Money Manager',
   'Other': 'Lain-lain',
+  'Step {step} of {of}': 'Langkah {step} daripada {of}',
+  'You’re all set! 🎉': 'Dah siap! 🎉',
+  'Your family budget is ready. Let’s write down your first spend together. It takes a few seconds.':
+      'Bajet keluarga anda dah sedia. Jom catat belanja pertama anda sama-sama. Beberapa saat je.',
+  'Your budget is ready. Let’s write down your first spend together. It takes a few seconds.':
+      'Bajet anda dah sedia. Jom catat belanja pertama anda sama-sama. Beberapa saat je.',
+  'Add my first spend': 'Tambah belanja pertama',
+  'Skip, I’ll look around myself': 'Langkau, saya tengok sendiri',
+  'Just practice': 'Latihan sahaja',
+  'Pretend money. Nothing is saved.': 'Duit olok-olok. Tiada apa disimpan.',
+  'Lunch': 'Lunch',
+  'Hi! 😊 Tell me what you spend, like texting a friend.':
+      'Hai! 😊 Spend apa-apa, bagitahu je, macam text kawan.',
+  'Try it. What it was, then the price.':
+      'Cuba try. Tulis beli apa, lepas tu harga.',
+  'What was your last one? Type what it was, then the price, like “Lunch 18”.':
+      'Last sekali spend apa? Type beli apa, lepas tu harga, macam “Nasi lemak 8”.',
+  'Send “{text}”': 'Hantar “{text}”',
+  'That’s all there is to it! 🎉 Set a budget whenever you like, and I’ll tell you what’s left.':
+      'Tu je, senang kan! 🎉 Nanti set bajet bila-bila pun boleh, baru nampak tinggal berapa.',
+  'That’s all there is to it! 🎉 Every time you spend, I’ll tell you what’s left.':
+      'Tu je, senang kan! 🎉 Lepas ni setiap kali spend, terus nampak tinggal berapa.',
+  'Got it': 'Okey, faham',
+  'Skip': 'Langkau',
+  'Your budget, as easy as chatting': 'Urus bajet, semudah berbual',
+  'Tell it what you spend. It tells you what’s left.':
+      'Beritahu apa yang anda belanja. Terus nampak berapa lagi yang tinggal.',
+  'Get started': 'Jom mula',
+  'Help': 'Bantuan',
+  'Show me around': 'Tunjuk cara guna',
+  'Practise with pretend money': 'Cuba dengan duit olok-olok',
 };

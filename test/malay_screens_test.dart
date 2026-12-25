@@ -118,9 +118,13 @@ void main() {
       await tap('Bahasa Melayu');
       expect(find.text('English'), findsOneWidget);
       await shot('01-start');
+      await tap('Jom mula');
+      await shot('01b-who');
       await tap('Saya sahaja');
       await shot('02-wallets');
-      await tap('Mula');
+      await tap('Seterusnya');
+      await shot('02b-ready');
+      await tap('Langkau, saya tengok sendiri');
       expect(find.textContaining('Spend apa hari ni'), findsOneWidget);
       await shot('03-empty');
       await look('Tetapkan bajet anda', '04-budgets');

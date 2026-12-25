@@ -228,15 +228,17 @@ void main() {
   testWidgets('first launch to first spend', (tester) async {
     await open(tester, started: false);
     await shot(tester, '01-start');
+    await tap(tester, 'Get started');
     await tap(tester, 'Just me');
     await type(tester, 1, '1,000');
     await type(tester, 2, 'abc');
-    await tap(tester, 'Start');
+    await tap(tester, 'Next');
     expect(data.ready, false, reason: 'cash is not a number');
     await type(tester, 2, '50');
     await shot(tester, '02-wallets');
-    await tap(tester, 'Start');
+    await tap(tester, 'Next');
     expect(data.book.allWallets, 105000);
+    await tap(tester, 'Skip, I’ll look around myself');
     await shot(tester, '03-empty');
     await tester.enterText(find.byType(TextField), 'Good morning');
     await tester.pumpAndSettle();
@@ -360,8 +362,10 @@ void main() {
     tester,
   ) async {
     await open(tester, started: false);
+    await tap(tester, 'Get started');
     await tap(tester, 'Just me');
-    await tap(tester, 'Start');
+    await tap(tester, 'Next');
+    await tap(tester, 'Skip, I’ll look around myself');
     Future<void> say(String text) async {
       await tester.enterText(find.byType(TextField), text);
       await tester.pumpAndSettle();
@@ -1068,20 +1072,23 @@ void main() {
 
   testWidgets('the first wallets page has a way back', (tester) async {
     await open(tester, started: false);
+    await tap(tester, 'Get started');
     await tap(tester, 'Just me');
     await type(tester, 1, '1,000');
     await shot(tester, '106-first-wallets');
     await tap(tester, find.byTooltip('Back'));
-    expect(find.text('Hello. Who is this budget for?'), findsOneWidget);
+    expect(find.text('Who is this budget for?'), findsOneWidget);
+    await tap(tester, find.byTooltip('Back'));
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Discard your changes?'), findsOneWidget);
     await tap(tester, 'Keep editing');
+    await tap(tester, 'Get started');
     await tap(tester, 'Just me');
     expect(find.text('1,000'), findsOneWidget, reason: 'nothing is lost');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Hello. Who is this budget for?'), findsOneWidget);
+    expect(find.text('Who is this budget for?'), findsOneWidget);
   });
 
   testWidgets('a picked chip counts as a change', (tester) async {
@@ -1243,7 +1250,7 @@ void main() {
     await tap(tester, 'Erase');
     await tester.runAsync(() => Future.delayed(Durations.short4));
     await tester.pumpAndSettle();
-    expect(find.text('Just me'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
     files.content = 'not a backup';
     await tap(tester, 'Restore a backup');
     await tap(tester, 'Use a backup file instead');

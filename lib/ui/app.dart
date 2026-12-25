@@ -11,6 +11,7 @@ import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
 import '../data/recap.dart';
+import '../data/tour.dart';
 import 'backup_files.dart';
 import 'emoji_text.dart';
 import 'family.dart';
@@ -18,12 +19,14 @@ import 'history.dart';
 import 'home.dart';
 import 'iphone_field.dart';
 import 'motion.dart';
+import 'notice.dart';
 import 'owed.dart';
 import 'palette.dart';
 import 'savings.dart';
 import 'scope.dart';
 import 'settings.dart';
 import 'start.dart';
+import 'tour.dart';
 import 'wallets.dart';
 import 'widgets.dart';
 
@@ -174,7 +177,11 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: DefaultTextStyle.merge(
                       style: TextStyle(fontSize: 16, color: p.ink),
-                      child: data.ready ? const Shell() : const StartScreen(),
+                      child: !data.ready
+                          ? const StartScreen()
+                          : data.justSetUp
+                          ? const ReadyScreen()
+                          : const Shell(),
                     ),
                   ),
                 ),
@@ -416,7 +423,6 @@ class _ShellState extends State<Shell> {
             !shared && _tab == Tabs.people
         ? Tabs.home
         : _tab;
-    final notice = scope.data.problem ?? scope.notice.text;
     Widget tab(Tabs tab, Widget child, {String? label}) {
       final on = tab == showTab;
       return TurningColour(
@@ -568,52 +574,7 @@ class _ShellState extends State<Shell> {
                     },
             ),
           ),
-          if (notice != null)
-            SpringUp(
-              notice,
-              child: Semantics(
-                liveRegion: true,
-                child: Container(
-                  margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-                  padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
-                  constraints: const BoxConstraints(minHeight: 52),
-                  decoration: BoxDecoration(
-                    color: p.ink,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(notice, style: TextStyle(color: p.back)),
-                      ),
-                      if (scope.data.problem != null)
-                        TextButton(
-                          onPressed: scope.data.dismissProblem,
-                          child: Text(
-                            tr('OK'),
-                            style: TextStyle(color: p.back),
-                          ),
-                        )
-                      else if (scope.notice.undo case final undo?)
-                        TextButton(
-                          onPressed: () {
-                            scope.notice.clear();
-                            undo();
-                          },
-                          child: Text(
-                            tr('Undo'),
-                            style: TextStyle(
-                              color: p.back,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          const NoticeBar(),
         ],
       ),
     );
