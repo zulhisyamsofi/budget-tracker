@@ -135,7 +135,28 @@ void main() {
       expect(tester.getSize(card.first).height, greaterThan(100 * text));
       await tap(tester, 'Just me');
       await shot(tester, '$name-3-wallets');
+      await tap(tester, 'Bank');
+      await shot(tester, '$name-3b-bank');
+      await tap(tester, 'Maybank');
+      await tester.enterText(find.byType(TextField).last, '1200');
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add');
+      await tap(tester, 'Cash');
+      await tester.enterText(find.byType(TextField).last, '80');
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add');
+      await tap(tester, 'Pay later');
+      await shot(tester, '$name-3c-later');
+      await tap(tester, 'SPayLater');
+      await tester.enterText(find.byType(TextField).last, '50');
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add');
+      expect(find.text('RM 1,280'), findsOneWidget);
+      await shot(tester, '$name-3d-filled');
       await tap(tester, 'Next');
+      expect(data.personal.allWallets, 128000);
+      expect(data.wallets.last.later, isTrue);
+      expect(data.personal.owedOn(data.wallets.last), 5000);
       expect(data.tour, Tour.ready);
       await shot(tester, '$name-4-ready');
       await tap(tester, 'Add my first spend');
@@ -165,7 +186,7 @@ void main() {
     await open(tester);
     await tap(tester, 'Get started');
     await tap(tester, 'Just me');
-    await tap(tester, 'Next');
+    await tap(tester, 'Skip for now');
     await tap(tester, 'Add my first spend');
     await tap(tester, 'Skip');
     expect(find.text('Set your budgets'), findsOneWidget);
@@ -197,6 +218,47 @@ void main() {
     expect(says('That’s all there is'), findsOneWidget);
   });
 
+  testWidgets('changing and removing a first wallet', (tester) async {
+    await open(tester);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Just me');
+    await tap(tester, 'Bank');
+    await tester.enterText(find.byType(TextField).last, '10');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    // Another one can't have the same name.
+    await tap(tester, 'Another bank');
+    expect(find.text('You already have Bank.'), findsOneWidget);
+    await tap(tester, 'CIMB');
+    await tester.enterText(find.byType(TextField).last, '20');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    expect(find.text('RM 30'), findsOneWidget);
+    await tap(tester, 'CIMB');
+    await tap(tester, 'Remove this wallet');
+    expect(find.text('CIMB'), findsNothing);
+    await tap(tester, find.text('10'));
+    await tester.enterText(find.byType(TextField).last, '15');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Save');
+    await tap(tester, 'Next');
+    expect(data.wallets.single.name, 'Bank');
+    expect(data.book.allWallets, 1500);
+  });
+
+  testWidgets('only pay later still gets a wallet for own money', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Just me');
+    await tap(tester, 'Pay later');
+    await tap(tester, 'Atome');
+    await tap(tester, 'Add');
+    await tap(tester, 'Next');
+    expect([for (final w in data.wallets) w.name], ['Cash', 'Atome']);
+  });
+
   testWidgets('people who used the app before see nothing new', (tester) async {
     await open(tester, before: (c) => c.setUp([(name: 'Bank', sen: 100000)]));
     expect(find.text('Set your budgets'), findsOneWidget);
@@ -226,7 +288,7 @@ void main() {
     await open(tester);
     await tap(tester, 'Get started');
     await tap(tester, 'Me and my family');
-    await tap(tester, 'Next');
+    await tap(tester, 'Skip for now');
     expect(find.text('Start a family'), findsOneWidget);
     expect(find.text('You’re all set! 🎉'), findsNothing);
     await tap(tester, find.byTooltip('Back'));

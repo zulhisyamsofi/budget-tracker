@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import 'about.dart';
 import 'auto_backup.dart';
+import 'first_wallets.dart';
 import 'home.dart';
 import 'import.dart';
 import 'motion.dart';
@@ -24,35 +25,7 @@ class _StartScreenState extends State<StartScreen> {
   var _step = _Step.hello;
   final _slide = GlobalKey<PageSlideState>();
   var _family = false;
-  final _bankName = tr('Bank');
-  late final _bank = TextEditingController(text: _bankName);
-  final _inBank = TextEditingController();
-  final _inCash = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in [_bank, _inBank, _inCash]) {
-      c.addListener(() => setState(() {}));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_bank, _inBank, _inCash]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  /// Something typed that closing the app would lose.
-  bool get _typed =>
-      _inBank.text.isNotEmpty ||
-      _inCash.text.isNotEmpty ||
-      _bank.text != _bankName;
-
-  static int? _sen(TextEditingController c) =>
-      c.text.trim().isEmpty ? 0 : parseSen(c.text);
+  var _own = <FirstWallet>[];
 
   void _go(_Step step) {
     _slide.currentState?.turn(step.index - _step.index);
@@ -61,10 +34,10 @@ class _StartScreenState extends State<StartScreen> {
 
   void _back() => _go(_Step.values[_step.index - 1]);
 
-  /// Going back keeps what was typed. Leaving the app does not, so that asks.
+  /// Going back keeps the wallets. Leaving the app does not, so that asks.
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: _step == _Step.hello && !_typed,
+    canPop: _step == _Step.hello && _own.isEmpty,
     onPopInvokedWithResult: (popped, _) {
       if (popped) return;
       _step == _Step.hello ? leaveApp(context) : _back();
@@ -155,46 +128,78 @@ class _StartScreenState extends State<StartScreen> {
     );
   }
 
+  void _finish() {
+    final data = Scope.of(context).data;
+    List<({String name, int sen})> only(bool Function(FirstWallet) test) => [
+      for (final w in _own)
+        if (test(w))
+          (name: w.place == Place.cash ? cashName : w.name, sen: w.sen),
+    ];
+    final own = only((w) => w.place != Place.later);
+    data.setUp(
+      [
+        ...own,
+        // Skipped. The app asks again later.
+        if (_own.isEmpty) (name: tr('Bank'), sen: 0),
+        // One wallet always holds the person's own money.
+        if (own.isEmpty) (name: cashName, sen: 0),
+      ],
+      later: only((w) => w.place == Place.later),
+      tour: true,
+    );
+    if (_family) data.set('space', 'family');
+  }
+
   Widget _wallets(BuildContext context) {
-    final scope = Scope.of(context);
-    final p = scope.palette;
-    final bank = _sen(_inBank), cash = _sen(_inCash);
-    final ok = bank != null && cash != null && _bank.text.trim().isNotEmpty;
+    final p = Scope.of(context).palette;
+    final own = _own.where((w) => w.place != Place.later);
     return Screen(
-      bottom: BigButton(
-        tr('Next'),
-        colour: p.mine,
-        ink: p.onMine,
-        onTap: !ok
-            ? null
-            : () {
-                scope.data.setUp([
-                  (name: _bank.text.trim(), sen: bank),
-                  (name: cashName, sen: cash),
-                ], tour: true);
-                if (_family) scope.data.set('space', 'family');
-              },
+      bottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (own.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                children: [
+                  Expanded(child: Quiet(tr('You have'), size: 17)),
+                  Text(
+                    rm(own.fold(0, (sum, w) => sum + w.sen)),
+                    style: big(28),
+                  ),
+                ],
+              ),
+            ),
+          _own.isEmpty
+              ? BigButton(
+                  tr('Skip for now'),
+                  colour: p.card,
+                  ink: p.ink,
+                  onTap: _finish,
+                )
+              : BigButton(
+                  tr('Next'),
+                  colour: p.mine,
+                  ink: p.onMine,
+                  onTap: _finish,
+                ),
+        ],
       ),
       children: [
         _top(2),
-        Text(tr('What do you have now?'), style: big(36)),
+        Text(tr('Where is your money?'), style: big(36)),
         const SizedBox(height: 10),
         Quiet(
           _family
               ? tr(
-                  'First your own wallets. Your family never sees them. A rough amount is fine.',
+                  'Tap the ones you use. Your family never sees your own wallets.',
                 )
-              : tr(
-                  'A rough amount is fine. You can change it or add more wallets later.',
-                ),
+              : tr('Tap the ones you use. You can add more later.'),
           size: 17,
         ),
-        const SizedBox(height: 24),
-        Field(tr('Name of your bank'), _bank),
-        const SizedBox(height: 14),
-        Field(tr('In the bank (RM)'), _inBank, hint: '0', money: true),
-        const SizedBox(height: 14),
-        Field(tr('In cash (RM)'), _inCash, hint: '0', money: true),
+        const SizedBox(height: 20),
+        FirstWallets(_own, onChanged: (now) => setState(() => _own = now)),
       ],
     );
   }

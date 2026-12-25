@@ -230,11 +230,17 @@ void main() {
     await shot(tester, '01-start');
     await tap(tester, 'Get started');
     await tap(tester, 'Just me');
+    await tap(tester, 'Bank');
+    await tap(tester, 'Maybank');
+    await type(tester, 1, 'abc');
+    await tap(tester, 'Add');
+    expect(find.byType(SheetFrame), findsOneWidget, reason: 'not a number');
     await type(tester, 1, '1,000');
-    await type(tester, 2, 'abc');
-    await tap(tester, 'Next');
-    expect(data.ready, false, reason: 'cash is not a number');
-    await type(tester, 2, '50');
+    await tap(tester, 'Add');
+    await tap(tester, 'Cash');
+    await type(tester, 0, '50');
+    await tap(tester, 'Add');
+    expect(find.text('RM 1,050'), findsOneWidget);
     await shot(tester, '02-wallets');
     await tap(tester, 'Next');
     expect(data.book.allWallets, 105000);
@@ -364,7 +370,7 @@ void main() {
     await open(tester, started: false);
     await tap(tester, 'Get started');
     await tap(tester, 'Just me');
-    await tap(tester, 'Next');
+    await tap(tester, 'Skip for now');
     await tap(tester, 'Skip, I’ll look around myself');
     Future<void> say(String text) async {
       await tester.enterText(find.byType(TextField), text);
@@ -1074,7 +1080,9 @@ void main() {
     await open(tester, started: false);
     await tap(tester, 'Get started');
     await tap(tester, 'Just me');
-    await type(tester, 1, '1,000');
+    await tap(tester, 'Cash');
+    await type(tester, 0, '1,000');
+    await tap(tester, 'Add');
     await shot(tester, '106-first-wallets');
     await tap(tester, find.byTooltip('Back'));
     expect(find.text('Who is this budget for?'), findsOneWidget);
@@ -1085,7 +1093,7 @@ void main() {
     await tap(tester, 'Keep editing');
     await tap(tester, 'Get started');
     await tap(tester, 'Just me');
-    expect(find.text('1,000'), findsOneWidget, reason: 'nothing is lost');
+    expect(find.text('RM 1,000'), findsOneWidget, reason: 'nothing is lost');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Who is this budget for?'), findsOneWidget);

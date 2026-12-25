@@ -233,12 +233,25 @@ class Controller extends ChangeNotifier {
     });
   }
 
-  /// With [tour], what comes next is the end of the welcome.
-  void setUp(List<({String name, int sen})> wallets, {bool tour = false}) {
+  /// On the [later] ones, the amount is owed. With [tour], what comes next is
+  /// the end of the welcome.
+  void setUp(
+    List<({String name, int sen})> wallets, {
+    List<({String name, int sen})> later = const [],
+    bool tour = false,
+  }) {
     _commit(
       put: [
         for (final w in wallets)
           Wallet(newId(), name: w.name, opening: w.sen, since: today),
+        for (final w in later)
+          Wallet(
+            newId(),
+            name: w.name,
+            opening: -w.sen,
+            since: today,
+            later: true,
+          ),
         for (final MapEntry(:key, :value) in starterBudgets.entries)
           Budget(key, name: value),
         const Setting('ready', '1'),
