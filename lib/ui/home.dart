@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/ideas.dart';
 import '../data/language.dart';
 import '../data/bills.dart';
 import '../data/book.dart';
@@ -22,6 +23,7 @@ import 'budget_sheets.dart';
 import 'chat_motion.dart';
 import 'emoji_text.dart';
 import 'grid_motion.dart';
+import 'ideas.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
 import 'motion.dart';
@@ -38,7 +40,15 @@ import 'widgets.dart';
 import 'win.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onHistory, required this.draft});
+  const HomeScreen({
+    super.key,
+    required this.onHistory,
+    required this.draft,
+    required this.onIdea,
+  });
+
+  /// Opens the page that a question in the chat is about.
+  final ValueChanged<Idea> onIdea;
 
   /// What is typed in the chat and not sent yet.
   final TextEditingController draft;
@@ -47,7 +57,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) =>
       Scope.of(context).data.settings['layout'] == 'grid'
       ? _Grid(onHistory)
-      : _Chat(onHistory, draft);
+      : _Chat(onHistory, draft, onIdea);
 }
 
 /// How many budgets a list shows before the rest move behind "See all".
@@ -338,7 +348,8 @@ void _tellFixed(Scope scope, String id, Undo undo) {
 }
 
 class _Chat extends StatefulWidget {
-  const _Chat(this.onHistory, this.draft);
+  const _Chat(this.onHistory, this.draft, this.onIdea);
+  final ValueChanged<Idea> onIdea;
   final TextEditingController draft;
   final VoidCallback onHistory;
   @override
@@ -515,8 +526,19 @@ class _ChatState extends State<_Chat> {
         book.planned.isNotEmpty &&
         !(entries.isNotEmpty && scope.data.asksForBudget(entries.first));
     // The bills, the month and the backup come before last week.
+    // One question at a time.
+    final idea =
+        tour != null ||
+            entries.isEmpty ||
+            bills.isNotEmpty ||
+            askBackup ||
+            scope.data.newRecap != null ||
+            scope.leavePractice != null
+        ? null
+        : scope.data.ideaFor(entries.first);
     final win =
         tour == null &&
+            idea == null &&
             bills.isEmpty &&
             scope.data.newRecap == null &&
             !askBackup
@@ -581,7 +603,16 @@ class _ChatState extends State<_Chat> {
                                   ),
                           ),
                         // One nudge at a time: the newest reply may ask.
+                        if (idea != null && waiting.isEmpty)
+                          IdeaView(
+                            idea,
+                            entries.first,
+                            key: ValueKey(('idea', entries.first.id)),
+                            wait: _arrivals.containsKey(entries.first.id),
+                            onGo: widget.onIdea,
+                          ),
                         if (tour == null &&
+                            idea == null &&
                             book.planned.isEmpty &&
                             waiting.isEmpty &&
                             !(entries.isNotEmpty &&

@@ -44,45 +44,55 @@ class Glow extends StatelessWidget {
   }
 }
 
+/// Yes and no to a question in the chat.
+class Answers extends StatelessWidget {
+  const Answers({
+    super.key,
+    required this.yes,
+    required this.onYes,
+    required this.no,
+    required this.onNo,
+  });
+  final String yes, no;
+  final VoidCallback onYes, onNo;
+  @override
+  Widget build(BuildContext context) {
+    final p = Scope.of(context).palette;
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (text, colour, ink, onTap) in [
+          (yes, p.mine, p.onMine, onYes),
+          (no, p.card, p.ink, onNo),
+        ])
+          Tap(
+            onTap: onTap,
+            colour: colour,
+            ink: ink,
+            radius: 22,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// The answers to the offer of a budget, under a reply in the chat.
 class BudgetNudge extends StatelessWidget {
   const BudgetNudge(this.budget, {super.key});
   final Budget budget;
   @override
-  Widget build(BuildContext context) {
-    final scope = Scope.of(context);
-    final p = scope.palette;
-    Widget answer(String text, Color colour, Color ink, VoidCallback onTap) =>
-        Tap(
-          onTap: onTap,
-          colour: colour,
-          ink: ink,
-          radius: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        answer(
-          tr('Set a budget'),
-          p.mine,
-          p.onMine,
-          () => openSheet(context, BudgetSheet(budget)),
-        ),
-        answer(
-          tr('Not now'),
-          p.card,
-          p.ink,
-          () => scope.data.dontAskForBudget(budget.id),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Answers(
+    yes: tr('Set a budget'),
+    onYes: () => openSheet(context, BudgetSheet(budget)),
+    no: tr('Not now'),
+    onNo: () => Scope.of(context).data.dontAskForBudget(budget.id),
+  );
 }
 
 /// Reminds someone who skipped the first amounts. The cross ends it for good.

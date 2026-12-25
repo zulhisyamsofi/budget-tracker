@@ -122,7 +122,7 @@ void main() {
       await shot('01b-who');
       await tap('Saya sahaja');
       await shot('02-wallets');
-      await tap('Seterusnya');
+      await tap('Langkau dulu');
       await shot('02b-ready');
       await tap('Langkau, saya tengok sendiri');
       expect(find.textContaining('Spend apa hari ni'), findsOneWidget);

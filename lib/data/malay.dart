@@ -552,13 +552,6 @@ const malay = <String, String>{
   'Yesterday': 'Semalam',
   'Another day': 'Hari lain',
   'Bank': 'Bank',
-  'First your own wallets. Your family never sees them. A rough amount is fine.':
-      'Mula dengan dompet anda sendiri. Keluarga anda tak akan nampak. Anggaran pun boleh.',
-  'A rough amount is fine. You can change it or add more wallets later.':
-      'Anggaran pun boleh. Anda boleh ubah atau tambah dompet lain nanti.',
-  'Name of your bank': 'Nama bank anda',
-  'In the bank (RM)': 'Dalam bank (RM)',
-  'In cash (RM)': 'Tunai (RM)',
   'Who is this budget for?': 'Bajet ini untuk siapa?',
   'Just me': 'Saya sahaja',
   'Write what you spend, and your budgets answer.':
@@ -1038,4 +1031,50 @@ const malay = <String, String>{
   'Help': 'Bantuan',
   'Show me around': 'Tunjuk cara guna',
   'Practise with pretend money': 'Cuba dengan duit olok-olok',
+  'E-wallet': 'E-wallet',
+  'What you carry with you': 'Yang ada dalam poket',
+  'SPayLater, credit card…': 'SPayLater, kad kredit…',
+  'Another bank': 'Bank lain',
+  'Another e-wallet': 'E-wallet lain',
+  'Another pay later': 'Paylater lain',
+  'Credit card': 'Kad kredit',
+  'Which one?': 'Yang mana satu?',
+  'Or type its name': 'Atau taip namanya',
+  'How much cash do you have? (RM)': 'Berapa tunai yang anda ada? (RM)',
+  'A rough amount is fine.': 'Anggaran pun boleh.',
+  'Add': 'Tambah',
+  'You have': 'Anda ada',
+  'Skip for now': 'Langkau dulu',
+  'Where is your money?': 'Duit anda di mana?',
+  'Tap the ones you use. Your family never sees your own wallets.':
+      'Tekan yang anda guna. Keluarga anda tak akan nampak dompet anda sendiri.',
+  'Tap the ones you use. You can add more later.':
+      'Tekan yang anda guna. Boleh tambah lagi nanti.',
+  'That’s a big one! Did you pay for someone else too?':
+      'Uish, besar tu! Ada belanja orang lain sekali ke?',
+  'Yes, they owe me': 'Ya, dia hutang',
+  'No, all mine': 'Takde, semua sendiri',
+  'Want to put a little of it aside, for something you’ve been wanting?':
+      'Nak simpan sikit untuk benda yang dah lama diidamkan tak?',
+  'Show me savings': 'Tengok tabung',
+  'You’re keeping this up so well! 👏 Is there something you’re saving for?':
+      'Rajinnya catat, respect! 👏 Tengah saving untuk apa-apa ke?',
+  'Do you share this with someone at home? You can keep one budget together, and your own wallets stay private.':
+      'Yang ni share dengan orang rumah ke? Boleh guna satu bajet sama-sama, dompet sendiri still private.',
+  'Show me how': 'Tunjuk macam mana',
+  'No, just me': 'Tak, sorang je',
+  'Want me to keep count of your wallets too? Just tell me roughly what you have now.':
+      'Nak track baki dompet sekali tak? Bagitahu je lebih kurang ada berapa sekarang.',
+  'Okay, let’s do it': 'Okey, jom',
+  'Curious where it all goes? 👀 I’ve kept everything by month.':
+      'Curious tak duit pergi mana? 👀 Semua dah siap susun ikut bulan.',
+  'Show me': 'Tunjuk',
+  'Who owes you?': 'Siapa hutang anda?',
+  'Their part (RM)': 'Bahagian dia (RM)',
+  'It has to be less than the {money} you paid.':
+      'Ia mesti kurang daripada {money} yang anda bayar.',
+  '{label} becomes {money} in your budget. The rest waits under Owed until they pay you back.':
+      '{label} jadi {money} dalam bajet anda. Yang lain ada di Hutang sampai dia bayar balik.',
+  'It comes off your budget, and waits under Owed until they pay you back.':
+      'Ia ditolak dari bajet anda, dan ada di Hutang sampai dia bayar balik.',
 };

@@ -210,7 +210,11 @@ class _PracticePage extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: HomeScreen(draft: draft, onHistory: () {}),
+                    child: HomeScreen(
+                      draft: draft,
+                      onHistory: () {},
+                      onIdea: (_) {},
+                    ),
                   ),
                   const NoticeBar(),
                 ],

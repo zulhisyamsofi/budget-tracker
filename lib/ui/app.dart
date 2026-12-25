@@ -10,6 +10,7 @@ import '../data/language.dart';
 import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
+import '../data/ideas.dart';
 import '../data/recap.dart';
 import '../data/tour.dart';
 import 'backup_files.dart';
@@ -457,6 +458,12 @@ class _ShellState extends State<Shell> {
         ),
     ];
     const last = 44.0;
+    void openHistory() {
+      scope.notice.clear();
+      _number = lastTouch;
+      _page.currentState?.open(_number, () => setState(() => _history = true));
+    }
+
     void leaveIntro() => _space('mine', tab: _before);
 
     // Back closes the app from here, and an unsent message with it.
@@ -548,13 +555,11 @@ class _ShellState extends State<Shell> {
                       ),
                       Tabs.home => HomeScreen(
                         draft: _draft,
-                        onHistory: () {
-                          scope.notice.clear();
-                          _number = lastTouch;
-                          _page.currentState?.open(
-                            _number,
-                            () => setState(() => _history = true),
-                          );
+                        onHistory: openHistory,
+                        onIdea: (idea) => switch (idea) {
+                          Idea.savings => _go(Tabs.savings),
+                          Idea.family => _space('family'),
+                          _ => openHistory(),
                         },
                       ),
                       Tabs.wallets => const WalletsScreen(),
