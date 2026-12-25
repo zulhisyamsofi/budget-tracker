@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'book.dart';
 import 'controller.dart';
+import 'correction.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
@@ -52,6 +53,9 @@ class Waiting {
 
   /// What the answers so far said, see [Fact].
   final Map<String, String> facts;
+
+  /// It is about the category of a spend that is saved already.
+  bool get fixes => facts.containsKey(Fact.fix);
 }
 
 /// Said around a spend, but not part of its name.
@@ -233,6 +237,74 @@ extension Chat on Controller {
 
   /// Oldest first. Kept with the settings, so closing the app loses nothing.
   List<Waiting> get waiting => [
+    for (final w in _saved)
+      // Moved or removed somewhere else, so there is nothing left to ask.
+      if (!w.fixes || fixing(w) != null) w,
+  ];
+
+  /// The spend that [w] asks the right category of.
+  Entry? fixing(Waiting w) => book.entries
+      .where(
+        (e) =>
+            e.id == w.facts[Fact.fix] &&
+            e.budget == w.facts[Fact.from] &&
+            canChange(e),
+      )
+      .firstOrNull;
+
+  /// My spends, the last one sent first.
+  List<Entry> get mySpends {
+    final mine = [
+      for (final e in book.entries.reversed)
+        if (e.kind == Kind.spend && canChange(e)) e,
+    ];
+    final place = {for (final (i, e) in mine.indexed) e.id: i};
+    return mine..sort((a, b) {
+      final at = b.at.compareTo(a.at);
+      return at != 0 ? at : place[a.id]!.compareTo(place[b.id]!);
+    });
+  }
+
+  /// The last spend, while its category is still the app's guess.
+  String? get guessed {
+    if (waiting.isNotEmpty) return null;
+    final id = mySpends.firstOrNull?.id;
+    return asked.contains(id) || settings['fixed'] == id ? null : id;
+  }
+
+  /// Asks which category [entry] belongs to. [said] is what the person wrote.
+  void askToFix(Entry entry, {String said = '', String? tried}) => _wait([
+    for (final w in waiting)
+      if (!w.fixes) w,
+    Waiting(
+      said,
+      today,
+      tried: tried,
+      facts: {Fact.fix: entry.id, Fact.from: ?entry.budget},
+    ),
+  ]);
+
+  /// Moves [entry] to another category. What was asked about it is settled.
+  Undo recategorise(Entry entry, String budget) {
+    final undo = spend(
+      sen: entry.sen,
+      name: entry.label,
+      budget: budget,
+      wallet: (shared ? walletSide(entry)?.wallet : entry.wallet) ?? '',
+      edit: entry,
+    );
+    _wait([
+      for (final w in waiting)
+        if (!w.fixes) w,
+    ]);
+    return undo;
+  }
+
+  /// Whether the same words go to the category of [entry] from now on.
+  bool remembers(Entry entry) =>
+      read('${entry.label} 1').budget == entry.budget;
+
+  List<Waiting> get _saved => [
     if (settings[_key] case final saved? when saved.isNotEmpty)
       for (final w in jsonDecode(saved) as List)
         if (w case {'text': final String text, 'day': final String day})
@@ -285,7 +357,8 @@ extension Chat on Controller {
         : money;
   }
 
-  MoneyMessage? readWaitingOwn(Waiting w) => readOwn(w.text, facts: w.facts);
+  MoneyMessage? readWaitingOwn(Waiting w) =>
+      w.fixes ? null : readOwn(w.text, facts: w.facts);
 
   /// What [text] answers to the question about [w]. Null when it is no answer.
   Map<String, String>? _answerIn(String text, Waiting w, MoneyMessage money) {
@@ -338,11 +411,60 @@ extension Chat on Controller {
   }
 
   /// Hears a message. Returns how to undo what it saved on another day, where
-  /// the reply is out of sight.
-  Undo? say(String text) {
-    final all = waiting;
-    final last = all.lastOrNull;
+  /// the reply is out of sight. [onFixed] hears of a spend that it moved to
+  /// another category.
+  Undo? say(String text, {void Function(String id, Undo undo)? onFixed}) {
+    var all = waiting;
+    var last = all.lastOrNull;
     final read = this.read(text);
+    void fix(Entry entry, String budget) {
+      final undo = recategorise(entry, budget);
+      onFixed?.call(entry.id, undo);
+    }
+
+    // "Which category?" has its own answers, and "not fun" is one of them.
+    final asks =
+        last != null &&
+        !last.fixes &&
+        readWaitingOwn(last) == null &&
+        readWaiting(last).missing == Missing.budget;
+    if (read.sen == null && !asks) {
+      final wrong = readCorrection(text, mySpends, book.budgets, wallets);
+      if (wrong != null) {
+        // What came before was no spend, and is not what this is about.
+        if (last != null && !last.fixes && readWaiting(last).talk) {
+          dropWaiting(all.length - 1);
+        }
+        if (wrong.budget case final budget?) {
+          fix(wrong.spend, budget);
+        } else {
+          askToFix(wrong.spend, said: text.trim(), tried: wrong.tried);
+        }
+        return null;
+      }
+    }
+    if (last != null && last.fixes) {
+      final entry = fixing(last)!;
+      if (_cancel.hasMatch(text.trim())) {
+        dropWaiting(all.length - 1);
+        return null;
+      }
+      if (read.sen == null && readOwn(text) == null) {
+        final budget = parseBudget(text, book.budgets, book.entries);
+        if (budget == entry.budget) {
+          dropWaiting(all.length - 1);
+        } else if (budget != null) {
+          fix(entry, budget);
+        } else {
+          askToFix(entry, said: last.text, tried: text.trim());
+        }
+        return null;
+      }
+      // A new message. The spend stays where it is.
+      dropWaiting(all.length - 1);
+      all = waiting;
+      last = all.lastOrNull;
+    }
     if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
       if (_cancel.hasMatch(text.trim())) {

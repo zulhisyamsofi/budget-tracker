@@ -10,11 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late Controller c;
+  var now = DateTime(2026);
   setUp(() async {
+    now = DateTime(2026, 12, 23, 14);
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     c = Controller(
       Store(NativeDatabase.memory()),
-      clock: () => DateTime(2026, 12, 23, 14),
+      clock: () => now = now.add(const Duration(seconds: 1)),
     );
     await c.load();
     c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
@@ -238,5 +240,171 @@ void main() {
     check('taxi 12', Mood.noPlan, '12');
     // Bills are meant to be used up.
     check('rent bill 290', Mood.fine, '10');
+  });
+
+  test('cooked dishes are meals, what goes in them is groceries', () {
+    for (final meal in [
+      ...['ayam gepuk', 'ayam penyet', 'ayam geprek', 'ayam masak merah'],
+      ...['ikan bakar', 'daging rendang', 'udang goreng', 'ayam percik'],
+      ...['butter chicken', 'fried chicken wings', 'chicken chop'],
+      ...['chicken curry', 'salted egg chicken', 'tomyam', 'tom yam seafood'],
+      ...['ikan asam pedas', 'pisang goreng', 'briyani', 'gigi coffee'],
+    ]) {
+      expect(
+        readMessage('$meal 50', c.book, c.wallets).budget,
+        'eating',
+        reason: meal,
+      );
+    }
+    for (final food in [
+      ...['ayam', 'ikan', 'ayam kampung', 'daging lembu', 'minyak goreng'],
+      ...['tepung goreng', 'curry powder', 'telur', 'sabun mandi'],
+    ]) {
+      expect(
+        readMessage('$food 50', c.book, c.wallets).budget,
+        'groceries',
+        reason: food,
+      );
+    }
+  });
+
+  group('a wrong category', () {
+    String? of(String label) =>
+        c.book.entries.lastWhere((e) => e.label == label).budget;
+
+    for (final (text, budget) in [
+      ('wrong category', null),
+      ('Wrong category!', null),
+      ('thats the wrong category', null),
+      ("that's wrong", null),
+      ('salah kategori', null),
+      ('salah la', null),
+      ('kategori ni salah', null),
+      ('tukar kategori', null),
+      ('change category', null),
+      ('how do I change the category?', null),
+      ('not groceries', null),
+      ("it's not groceries", null),
+      ('bukan groceries', null),
+      ('bukan barang dapur', null),
+      ('wrong category for ayam', null),
+      ('not groceries, eating out', 'eating'),
+      ('not groceries but eating out', 'eating'),
+      ('eating out, not groceries', 'eating'),
+      ('should be eating out', 'eating'),
+      ('it should be eating out not groceries', 'eating'),
+      ('wrong category, should be eating out', 'eating'),
+      ('ayam should be eating out', 'eating'),
+      ('change to eating out', 'eating'),
+      ('change category to eating out', 'eating'),
+      ('move it to Eating out', 'eating'),
+      ("it's eating out", 'eating'),
+      ('patutnya makan luar', 'eating'),
+      ('sepatutnya masuk makan luar', 'eating'),
+      ('tukar ke makan luar', 'eating'),
+      ('bukan groceries, makan luar', 'eating'),
+    ]) {
+      test('“$text”', () {
+        c.say('Ayam 50');
+        expect(of('Ayam'), 'groceries');
+        String? fixed;
+        c.say(text, onFixed: (id, _) => fixed = id);
+        expect(c.book.entries, hasLength(1));
+        if (budget == null) {
+          expect(c.fixing(c.waiting.single)?.label, 'Ayam');
+          expect(fixed, isNull);
+          c.say('eating out', onFixed: (id, _) => fixed = id);
+        }
+        expect(fixed, c.book.entries.single.id);
+        expect(of('Ayam'), 'eating');
+        expect(c.waiting, isEmpty);
+        expect(c.personal.allWallets, 100000);
+      });
+    }
+
+    test('other messages are no correction', () {
+      c.say('Ayam 50');
+      for (final text in [
+        'hello',
+        'not bad',
+        'not sure',
+        'it should be fine',
+        'Lunch',
+        'add another category',
+        'how much did I spend on food?',
+        'nasi',
+        'change to cash',
+        'bukan apa',
+      ]) {
+        c.say(text);
+        expect(c.waiting.where((w) => w.fixes), isEmpty, reason: text);
+        expect(of('Ayam'), 'groceries', reason: text);
+        while (c.waiting.isNotEmpty) {
+          c.dropWaiting(0);
+        }
+      }
+    });
+
+    test('nothing to correct yet', () {
+      c.say('wrong category');
+      expect(c.readWaiting(c.waiting.single).talk, isTrue);
+    });
+
+    test('is the one that is named, or went there', () {
+      c.say('Ayam 50');
+      c.say('Petrol 60');
+      c.say('not groceries, eating out');
+      expect((of('Ayam'), of('Petrol')), ('eating', 'transport'));
+      c.say('ayam should be fun');
+      expect((of('Ayam'), of('Petrol')), ('fun', 'transport'));
+      // Sent last, although it was yesterday.
+      c.say('Movie 20 yesterday');
+      c.say('wrong category');
+      expect(c.fixing(c.waiting.single)!.label, 'Movie');
+    });
+
+    test('is remembered, and can be undone', () {
+      c.say('Ayam 50');
+      final id = c.book.entries.single.id;
+      expect(c.guessed, id);
+      Undo? undo;
+      c.say('should be eating out', onFixed: (_, u) => undo = u);
+      expect(c.remembers(c.book.entries.single), isTrue);
+      expect(c.guessed, isNull);
+      check('ayam 9', 900, 'Ayam', 'eating');
+      undo!();
+      expect(of('Ayam'), 'groceries');
+      expect(c.guessed, id);
+    });
+
+    test('a bill that was none is forgotten', () {
+      c.say('Internet cafe bill 9');
+      expect(c.book.entries.single.budget, 'bills');
+      expect(c.book.bills, hasLength(1));
+      c.say('should be fun');
+      expect(c.book.bills, isEmpty);
+      expect(c.remembers(c.book.entries.single), isTrue);
+    });
+
+    test('its question gives way', () {
+      c.say('Ayam 50');
+      c.askToFix(c.book.entries.single);
+      expect(c.guessed, isNull);
+      c.say('pets');
+      expect(c.waiting.single.tried, 'pets');
+      c.say('Lunch 18');
+      expect(c.waiting, isEmpty);
+      expect((of('Ayam'), of('Lunch')), ('groceries', 'eating'));
+      c.say('wrong category');
+      c.say('cancel');
+      expect(c.waiting, isEmpty);
+      // Changed in the form instead.
+      c.say('wrong category');
+      c.recategorise(c.mySpends.first, 'fun');
+      expect(c.waiting, isEmpty);
+      c.say('wrong category');
+      c.removeEntry(c.mySpends.first);
+      expect(c.waiting, isEmpty);
+    });
   });
 }

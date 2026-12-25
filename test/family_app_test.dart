@@ -225,6 +225,19 @@ void main() {
       await tap(tester, find.bySemanticsLabel('Send'));
     }
 
+    // Only my own spend can be put right, and my wallet keeps what it paid.
+    await say('wrong category');
+    expect(find.textContaining('Where should “Lunch” go?'), findsOneWidget);
+    await say('fun');
+    final lunch = data.family.book.entries.firstWhere(
+      (e) => e.label == 'Lunch',
+    );
+    expect((lunch.budget, lunch.wallet), ('fun', ''));
+    expect(data.personal.balance(data.wallets.single.id), 98200);
+    await say('should be eating out');
+    expect(reply('Eating out', '482'), findsOneWidget);
+    expect(find.text('Market'), findsOneWidget);
+
     final shown = data.family.book.entries.length;
     await say('Salary 5000');
     expect(data.family.book.entries, hasLength(shown));

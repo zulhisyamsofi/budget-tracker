@@ -194,6 +194,32 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
+  testWidgets('a moved spend gets a new reply, typed again', (tester) async {
+    await open(tester);
+    await send(tester, 'Ayam 50');
+    await run(tester, 2400);
+    await tester.tap(find.text('Wrong category?'));
+    await run(tester, 800);
+    expect(typing, findsOneWidget);
+    await run(tester, 1000);
+    await tester.tap(find.text('Eating out'));
+    await run(tester, 800);
+    expect(typing, findsOneWidget);
+    await run(tester, 1000);
+    expect(find.textContaining('RM 429'), findsOneWidget);
+
+    await send(tester, 'should be fun');
+    await run(tester, 2400);
+    expect(flight, findsNothing);
+    expect(find.text('should be fun'), findsNothing);
+    expect(find.textContaining('RM 300'), findsOneWidget);
+    await send(tester, 'wrong category');
+    expect(flight, findsOneWidget);
+    await run(tester, 2400);
+    expect(find.text('wrong category'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
   testWidgets('nothing moves for someone who asked for less motion', (
     tester,
   ) async {

@@ -284,9 +284,20 @@ class Controller extends ChangeNotifier {
     // An old record that came back after a lost phone never touched the wallets
     // on this one, so changing it doesn't either.
     final paid = edit == null || walletSide(edit) != null;
+    final moved = edit != null && edit.budget != budget;
+    final fixed = [if (moved) Setting('fixed', entry.id)];
+    // A bill that was none would send the next one to the bills again.
+    final noBill = [
+      if (moved && edit.budget == billsBudget && edit.bill != null)
+        for (final b in book.bills)
+          if (b.id == edit.bill &&
+              !book.entries.any((e) => e.bill == b.id && e.id != edit.id))
+            b,
+    ];
     return _change(
-      put: [...put, entry],
-      side: [if (paid) _side(entry, label, wallet)],
+      put: [...put, entry, if (!shared) ...fixed],
+      remove: noBill,
+      side: [if (paid) _side(entry, label, wallet), ...fixed],
     );
   }
 

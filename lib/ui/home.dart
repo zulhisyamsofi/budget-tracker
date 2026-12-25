@@ -317,6 +317,21 @@ void _tell(Scope scope, Undo? Function() change) {
   );
 }
 
+/// Says where a spend with the wrong category went, and offers to undo it.
+void _tellFixed(Scope scope, String id, Undo undo) {
+  final entry = scope.data.book.entries.firstWhere((e) => e.id == id);
+  final values = {
+    'item': entry.label,
+    'name': scope.data.book.budget(entry.budget)!.name,
+  };
+  scope.notice.show(
+    scope.data.remembers(entry)
+        ? tr('“{item}” is in {name} now. I’ll remember that.', values)
+        : tr('“{item}” is in {name} now.', values),
+    undo,
+  );
+}
+
 class _Chat extends StatefulWidget {
   const _Chat(this.onHistory);
   final VoidCallback onHistory;
@@ -329,7 +344,7 @@ class _ChatState extends State<_Chat> {
 
   // What the talk looked like the last time, to see what is new in it.
   bool? _shared;
-  var _known = <String>{};
+  var _known = <String, String?>{};
   var _asked = <Waiting>[];
 
   /// The new parts of the talk, by record, and by place for open questions.
@@ -358,14 +373,20 @@ class _ChatState extends State<_Chat> {
     }
     final scope = Scope.of(context);
     scope.notice.clear();
-    _tell(scope, () => scope.data.say(text));
+    _tell(
+      scope,
+      () => scope.data.say(
+        text,
+        onFixed: (id, undo) => _tellFixed(scope, id, undo),
+      ),
+    );
   }
 
   /// Finds what came into the talk since the last look, and how it arrives.
   void _look(Controller data, List<Entry> entries, List<Waiting> waiting) {
     final known = _known, asked = _asked, sent = _sent;
     final same = _shared == data.shared;
-    _known = {for (final e in entries) e.id};
+    _known = {for (final e in entries) e.id: e.budget};
     _asked = waiting;
     _shared = data.shared;
     _sent = null;
@@ -383,11 +404,20 @@ class _ChatState extends State<_Chat> {
     final fresh = [
       for (final e in entries.reversed)
         // One of my own that comes back with Undo is not a new message.
-        if (!known.contains(e.id) && (!data.canChange(e) || now - e.at < 10000))
+        if (!known.containsKey(e.id) &&
+            (!data.canChange(e) || now - e.at < 10000))
           e,
     ];
     // Many at once are a family catching up.
     if (fresh.length > 5) fresh.clear();
+
+    // With another category the reply is a new one, so it is typed again.
+    for (final e in entries) {
+      final last = known[e.id];
+      if (last != null && last != e.budget && data.canChange(e)) {
+        _arrivals[e.id] = Arrival(Fresh.added);
+      }
+    }
 
     var joins = false;
     // An answered question makes way for the record.
@@ -468,6 +498,7 @@ class _ChatState extends State<_Chat> {
         ? book.weekWin(today)
         : null;
     final waiting = scope.data.waiting;
+    final guessed = scope.data.guessed;
     final back = scope.palette.back;
     _look(scope.data, entries, waiting);
     final talk = LayoutBuilder(
@@ -623,7 +654,11 @@ class _ChatState extends State<_Chat> {
                               align: TextAlign.center,
                             ),
                           ),
-                        _EntryView(entry, arrival),
+                        _EntryView(
+                          entry,
+                          arrival,
+                          guessed: guessed == entry.id,
+                        ),
                         if (recap != null) _RecapView(recap),
                       ],
                     ),
@@ -848,6 +883,9 @@ class _WaitingView extends StatelessWidget {
     final book = data.book;
     if (data.readWaitingOwn(waiting) case final money?) {
       return _WaitingMoney(index, waiting, money, low: low, arrival: arrival);
+    }
+    if (waiting.fixes) {
+      return _WaitingFix(index, waiting, low: low, arrival: arrival);
     }
     final read = data.readWaiting(waiting);
     final missing = read.missing ?? Missing.budget;
@@ -1146,16 +1184,131 @@ class _WaitingMoney extends StatelessWidget {
   }
 }
 
+/// Asks where a spend with the wrong category belongs.
+class _WaitingFix extends StatelessWidget {
+  const _WaitingFix(
+    this.index,
+    this.waiting, {
+    required this.low,
+    this.arrival,
+  });
+  final int index;
+  final Waiting waiting;
+  final bool low;
+  final Arrival? arrival;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final book = data.book;
+    final entry = data.fixing(waiting)!;
+    final now = book.budget(entry.budget);
+    final tried = waiting.tried;
+    final said = waiting.text;
+    void take(String budget) =>
+        _tellFixed(scope, entry.id, data.recategorise(entry, budget));
+    final others = [
+      for (final b in book.mostUsed(shortList + 1, data.now, also: now?.id))
+        if (b.id != now?.id) b,
+    ];
+    final chips = Chips<String>(
+      {
+        for (final b in others) b.id: b.name,
+        if (others.length + 1 < book.budgets.length)
+          '': tr('See all {count}', {'count': book.budgets.length}),
+        '+': tried == null
+            ? tr('+ New')
+            : tr('+ Add “{text}”', {'text': tried}),
+      },
+      null,
+      (id) => switch (id) {
+        '' => openSheet(context, _PickBudget(take, without: now?.id)),
+        '+' => openSheet(
+          context,
+          NewBudgetSheet(
+            name: tried == null
+                ? ''
+                : tried[0].toUpperCase() + tried.substring(1),
+            onAdded: take,
+          ),
+        ),
+        _ => take(id),
+      },
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          // The link under a reply asks without a message.
+          if (said.isNotEmpty || tried != null)
+            _Landing(
+              arrival,
+              (place) =>
+                  _Bubble(place: place, mine: true, title: tried ?? said),
+            ),
+          TypedReply(
+            arrival,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: _Bubble(
+                    mine: false,
+                    text: tried == null
+                        ? tr('Oops, my bad! Where should “{item}” go?', {
+                            'item': entry.label,
+                          })
+                        : tr(
+                            'I don’t have “{text}”. Pick one of these, or add it.',
+                            {'text': tried},
+                          ),
+                  ),
+                ),
+                low
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: chips,
+                      )
+                    : chips,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: LinkButton(
+                    now == null
+                        ? tr('Leave it')
+                        : tr('Keep it in {name}', {'name': now.name}),
+                    onTap: () => data.dropWaiting(index),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Every category, to answer the chat's question with.
 class _PickBudget extends StatelessWidget {
-  const _PickBudget(this.onPick);
+  const _PickBudget(this.onPick, {this.without});
+
+  /// The one it is in already.
+  final String? without;
   final ValueChanged<String> onPick;
   @override
   Widget build(BuildContext context) => SheetFrame(
     title: tr('Which category?'),
     children: [
       Chips<String>(
-        {for (final b in Scope.of(context).data.book.budgets) b.id: b.name},
+        {
+          for (final b in Scope.of(context).data.book.budgets)
+            if (b.id != without) b.id: b.name,
+        },
         null,
         (id) {
           Navigator.pop(context);
@@ -1277,8 +1430,11 @@ class _Bubble extends StatelessWidget {
 }
 
 class _EntryView extends StatefulWidget {
-  const _EntryView(this.entry, this.arrival);
+  const _EntryView(this.entry, this.arrival, {required this.guessed});
   final Entry entry;
+
+  /// The app chose its category, so it offers to change it.
+  final bool guessed;
 
   /// Set when it just came into the talk.
   final Arrival? arrival;
@@ -1472,8 +1628,20 @@ class _EntryViewState extends State<_EntryView> {
                   _Bubble(
                     mine: false,
                     text: replyTo(book, budget, entry).text,
-                    onTap: () => openSheet(context, BudgetSheet(budget)),
+                    // The reply is about this spend, so that is what opens.
+                    onTap: other == null
+                        ? open
+                        : () => openSheet(context, BudgetSheet(budget)),
+                    onHold: other == null ? open : null,
                   ),
+                  if (widget.guessed)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: LinkButton(
+                        tr('Wrong category?'),
+                        onTap: () => scope.data.askToFix(entry),
+                      ),
+                    ),
                   if (scope.data.asksForBudget(entry)) ...[
                     _Bubble(
                       mine: false,
