@@ -2,36 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/language.dart';
-import '../data/models.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
 import 'motion.dart';
 import 'scope.dart';
 
-const months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-String dayName(String day, DateTime today) {
-  final date = parseDay(day);
-  if (day == dayKey(today)) return tr('Today');
-  if (day == dayKey(DateTime(today.year, today.month, today.day - 1))) {
-    return tr('Yesterday');
-  }
-  return '${date.day} ${tr(months[date.month - 1])}'
-      '${date.year == today.year ? '' : ' ${date.year}'}';
-}
+export '../data/days.dart';
 
 TextStyle big(double size) => TextStyle(
   fontSize: size,

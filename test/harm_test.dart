@@ -6,6 +6,7 @@ import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/models.dart';
+import 'package:budget_tracker/data/orders.dart';
 import 'package:budget_tracker/data/recap.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/table_file.dart';
@@ -127,6 +128,45 @@ void main() {
     expect(c.personal.entries.single.label, 'Lunch gnp');
   });
 
+  test('what is asked for in the chat passes the same guards', () async {
+    var time = now;
+    await c.saved;
+    final asked = Controller(
+      store,
+      clock: () => time = time.add(const Duration(seconds: 2)),
+    );
+    await asked.load();
+    asked
+      ..say('New category Pe\u202Ets\u200B 100')
+      ..say('New wallet Va\u202Eult')
+      ..say('50')
+      ..say('New goal Tr\u202Eip 2000')
+      ..say('Lunch 18')
+      ..say('Rename it to Di\u202Enner')
+      ..say('Undo')
+      ..say('Bring it back');
+    expect(asked.personal.budgets.last.name, 'Pets');
+    expect(asked.wallets.last.name, 'Vault');
+    expect(asked.personal.jars.single.name, 'Trip');
+    for (final n in asked.notes) {
+      expect('${n.said}${n.reply}', isNot(contains('\u202E')));
+    }
+    for (final text in [
+      "New category x'); DROP TABLE items; --",
+      'New category <script>alert(1)</script>',
+    ]) {
+      asked.say(text);
+    }
+    await asked.saved;
+    final again = await opened();
+    expect(again.personal.budgets.last.name, contains('<script>'));
+    expect(again.personal.entries.single.label, 'Dinner');
+    expect(again.notes.length, asked.notes.length);
+    asked.say('What can you do?');
+    expect(asked.notes.last.reply, contains('\n'));
+    await asked.saved;
+  });
+
   test('a backup with impossible dates is refused', () {
     for (final day in ['0001-01-01', '9999-12-31']) {
       expect(
@@ -147,6 +187,7 @@ void main() {
             spend('half \ud800 emoji'),
             for (final broken in [
               'waiting',
+              'notes',
               'plan 2026-11',
               'later',
               'billsLater',
@@ -174,6 +215,12 @@ void main() {
     expect(c.recap('2026-11'), isNotNull);
     await tester.runAsync(() async {
       c.set('waiting', '[{"text":"Sofa 900","day":"x","tried":5},3]');
+      c.set(
+        'notes',
+        '[3,{"id":"n","day":"x","at":1,"reply":"Hi"},{"id":"m","day":'
+            '"2026-12-23","at":99999999999999,"said":"\\ud800 \u202E","reply":'
+            '"Hi","do":"undo","want":"part","change":{"own entry e":[{},1]}}]',
+      );
       c.set('plan 2026-11', '{"fun":"lots","health":5}');
       c.set('tour', '\ud800');
       await c.saved;

@@ -7,6 +7,7 @@ import 'correction.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
+import 'orders.dart';
 import 'spend_parser.dart';
 
 /// What a message leaves out. The chat asks for these in this order.
@@ -69,6 +70,11 @@ const _chatter = {
   ...{'guna', 'pakai', 'sebanyak', 'dekat', 'kat', 'di', 'pada', 'tu', 'ni'},
   ...{'itu', 'ini', 'je', 'sahaja', 'kena', 'nak'},
 };
+
+final _adding = RegExp(
+  r'^\s*(?:add|record|catat(?:kan)?|rekod(?:kan)?|tambah(?!\s+(?:nilai|angin)\b))\s+(?=\S)',
+  caseSensitive: false,
+);
 
 final _otherDay = RegExp(
   r'\b(yesterday|malam semalam|malam tadi|semalam|last night)\b',
@@ -195,7 +201,9 @@ Message readMessage(
     history: book.entries,
   );
   String strip(String name) {
-    final words = name.split(' ')..removeWhere((w) => w.isEmpty);
+    // "Add lunch 18" is about lunch. "Tambah nilai" is a top-up.
+    final words = name.replaceFirst(_adding, '').split(' ')
+      ..removeWhere((w) => w.isEmpty);
     while (words.isNotEmpty && _chatter.contains(words.first.toLowerCase())) {
       words.removeAt(0);
     }
@@ -294,13 +302,17 @@ extension Chat on Controller {
 
   /// Moves [entry] to another category. What was asked about it is settled.
   Undo recategorise(Entry entry, String budget) {
-    final undo = spend(
-      sen: entry.sen,
-      name: entry.label,
-      budget: budget,
-      wallet: (shared ? walletSide(entry)?.wallet : entry.wallet) ?? '',
-      edit: entry,
-    );
+    late final Undo undo;
+    // So that "undo" takes back this, and not the spend.
+    logChange(() {
+      undo = spend(
+        sen: entry.sen,
+        name: entry.label,
+        budget: budget,
+        wallet: (shared ? walletSide(entry)?.wallet : entry.wallet) ?? '',
+        edit: entry,
+      );
+    });
     _wait([
       for (final w in waiting)
         if (!w.fixes) w,
@@ -437,6 +449,7 @@ extension Chat on Controller {
   /// the reply is out of sight. [onFixed] hears of a spend that it moved to
   /// another category.
   Undo? say(String text, {void Function(String id, Undo undo)? onFixed}) {
+    if (hear(text)) return null;
     var all = waiting;
     var last = all.lastOrNull;
     final read = this.read(text);

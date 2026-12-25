@@ -247,7 +247,7 @@ void main() {
     expect(data.book.allWallets, 105000);
     await tap(tester, 'Skip, I’ll look around myself');
     await shot(tester, '03-empty');
-    await tester.enterText(find.byType(TextField), 'Good morning');
+    await tester.enterText(find.byType(TextField), 'My cat is asleep');
     await tester.pumpAndSettle();
     await tap(tester, find.bySemanticsLabel('Send'));
     expect(find.textContaining('didn’t get that'), findsOneWidget);

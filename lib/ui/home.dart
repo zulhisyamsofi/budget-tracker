@@ -14,6 +14,7 @@ import '../data/money.dart';
 import '../data/money_parser.dart';
 import '../data/money_replies.dart';
 import '../data/nudges.dart';
+import '../data/orders.dart';
 import '../data/recap.dart';
 import '../data/replies.dart';
 import '../data/tour.dart';
@@ -368,6 +369,7 @@ class _ChatState extends State<_Chat> {
   /// The new parts of the talk, by record, and by place for open questions.
   final _arrivals = <String, Arrival>{};
   final _questions = <int, Arrival>{};
+  var _notes = <String>{};
   final _questionPlaces = <GlobalKey>[];
 
   /// What was sent since the last look, and what is on its way.
@@ -408,10 +410,12 @@ class _ChatState extends State<_Chat> {
 
   /// Finds what came into the talk since the last look, and how it arrives.
   void _look(Controller data, List<Entry> entries, List<Waiting> waiting) {
-    final known = _known, asked = _asked, sent = _sent;
+    final known = _known, asked = _asked, sent = _sent, told = _notes;
+    final notes = data.notes;
     final same = _shared == data.shared;
     _known = {for (final e in entries) e.id: e.budget};
     _asked = waiting;
+    _notes = {for (final n in notes) n.id};
     _shared = data.shared;
     _sent = null;
     while (_questionPlaces.length < waiting.length) {
@@ -496,9 +500,18 @@ class _ChatState extends State<_Chat> {
       joins = part == Fresh.added;
       _questions[i] = Arrival(part, sent: sent);
     }
+    // A request that was heard, with its answer.
+    var heard = false;
+    for (final n in notes) {
+      if (told.contains(n.id)) continue;
+      heard = sent != null && fresh.isEmpty;
+      _arrivals[n.id] = Arrival(Fresh.message, sent: heard ? sent : null);
+    }
     // "Cancel" leaves no message behind, so nothing flies.
     if (sent != null &&
-        (fresh.isNotEmpty || _questions.values.any((a) => a.sent == sent))) {
+        (heard ||
+            fresh.isNotEmpty ||
+            _questions.values.any((a) => a.sent == sent))) {
       _flying = (sent: sent, joins: joins);
     }
   }
@@ -546,8 +559,46 @@ class _ChatState extends State<_Chat> {
         : null;
     final waiting = scope.data.waiting;
     final guessed = scope.data.guessed;
+    // Each answer to a request goes under the record that came before it. One
+    // that came after an open question goes under that.
+    final notes = scope.data.notes;
+    final open = waiting.isEmpty ? null : scope.data.openNote;
+    final under = <String, List<Note>>{};
+    for (final n in notes) {
+      if (n.id == open?.id) continue;
+      final before = entries
+          .where(
+            (e) => switch (e.day.compareTo(n.day)) {
+              0 => e.at <= n.at,
+              final day => day < 0,
+            },
+          )
+          .firstOrNull;
+      (under[before?.id ?? ''] ??= []).add(n);
+    }
+    final newest = scope.data.openNote;
+    // One question at a time.
+    final asks = newest != null;
+    Widget told(Note n) => Grow(
+      key: ValueKey(n.id),
+      arrival: _arrivals[n.id],
+      child: _NoteView(
+        n,
+        _arrivals[n.id],
+        newest: n.id == newest?.id,
+        low: _typing(context),
+      ),
+    );
     final back = scope.palette.back;
     _look(scope.data, entries, waiting);
+
+    /// Answers one after the other, with a line where a new day begins.
+    List<Widget> since(List<Note>? notes, String day) => [
+      for (final (i, n) in (notes ?? const <Note>[]).indexed) ...[
+        if (n.day != (i == 0 ? day : notes![i - 1].day)) _DayLine(n.day),
+        told(n),
+      ],
+    ];
     final talk = LayoutBuilder(
       builder: (context, screen) => Column(
         children: [
@@ -588,9 +639,11 @@ class _ChatState extends State<_Chat> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (tour != null && waiting.isEmpty)
+                        // From before the first record, or without any.
+                        if (entries.isEmpty) ...since(under[''], ''),
+                        if (tour != null && waiting.isEmpty && !asks)
                           TourView(tour, key: ValueKey(tour), onTry: _try)
-                        else if (entries.isEmpty && waiting.isEmpty)
+                        else if (entries.isEmpty && waiting.isEmpty && !asks)
                           Bubble(
                             mine: false,
                             title: tr('Tell me what you spend'),
@@ -603,7 +656,7 @@ class _ChatState extends State<_Chat> {
                                   ),
                           ),
                         // One nudge at a time: the newest reply may ask.
-                        if (idea != null && waiting.isEmpty)
+                        if (idea != null && waiting.isEmpty && !asks)
                           IdeaView(
                             idea,
                             entries.first,
@@ -615,13 +668,14 @@ class _ChatState extends State<_Chat> {
                             idea == null &&
                             book.planned.isEmpty &&
                             waiting.isEmpty &&
+                            !asks &&
                             !(entries.isNotEmpty &&
                                 scope.data.asksForBudget(entries.first)))
                           const Padding(
                             padding: EdgeInsets.only(top: 8, bottom: 8),
                             child: _SetBudgets(),
                           ),
-                        if (bills.isNotEmpty && waiting.isEmpty)
+                        if (bills.isNotEmpty && waiting.isEmpty && !asks)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             child: Column(
@@ -642,7 +696,7 @@ class _ChatState extends State<_Chat> {
                               ],
                             ),
                           ),
-                        if (askBackup && waiting.isEmpty) ...[
+                        if (askBackup && waiting.isEmpty && !asks) ...[
                           Bubble(
                             mine: false,
                             title: scope.data.backup.on
@@ -661,7 +715,7 @@ class _ChatState extends State<_Chat> {
                             child: BackupNudge(),
                           ),
                         ],
-                        if (win != null)
+                        if (win != null && !asks)
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
@@ -685,12 +739,15 @@ class _ChatState extends State<_Chat> {
                               arrival: _questions[i],
                             ),
                           ),
+                        if (open != null) told(open),
                       ],
                     );
                   }
                   final entry = entries[i - 1];
+                  final older = i == entries.length ? null : entries[i];
                   final first =
-                      i == entries.length || entries[i].day != entry.day;
+                      (under[older?.id ?? '']?.last.day ?? older?.day) !=
+                      entry.day;
                   final arrival = _arrivals[entry.id];
                   final month = entry.day.substring(0, 7);
                   final ends =
@@ -705,20 +762,15 @@ class _ChatState extends State<_Chat> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (first)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Quiet(
-                              dayName(entry.day, today),
-                              align: TextAlign.center,
-                            ),
-                          ),
+                        if (i == entries.length) ...since(under[''], ''),
+                        if (first) _DayLine(entry.day),
                         _EntryView(
                           entry,
                           arrival,
                           guessed: guessed == entry.id,
                         ),
                         if (recap != null) _RecapView(recap),
+                        ...since(under[entry.id], entry.day),
                       ],
                     ),
                   );
@@ -746,6 +798,107 @@ class _ChatState extends State<_Chat> {
             },
           ),
       ],
+    );
+  }
+}
+
+class _DayLine extends StatelessWidget {
+  const _DayLine(this.day);
+  final String day;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Quiet(
+      dayName(day, Scope.of(context).data.now),
+      align: TextAlign.center,
+    ),
+  );
+}
+
+/// Something that was asked for, such as "Undo that", and the answer.
+class _NoteView extends StatelessWidget {
+  const _NoteView(
+    this.note,
+    this.arrival, {
+    required this.newest,
+    required this.low,
+  });
+  final Note note;
+
+  /// Nothing came after it, so it can still be answered or taken back.
+  final bool newest;
+  final Arrival? arrival;
+
+  /// Little room, so the answers take one row that scrolls sideways.
+  final bool low;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final data = scope.data;
+    final choices = !newest
+        ? const <({String label, Map<String, String> facts})>[]
+        : data.asksFor(note)
+        ? data.choices(note)
+        : data.tries(note);
+    void pick(void Function() act) {
+      scope.notice.clear();
+      act();
+    }
+
+    final chips = Chips<int>(
+      {for (final (i, c) in choices.indexed) i: c.label},
+      null,
+      (i) => pick(() => data.choose(note, choices[i].label, choices[i].facts)),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          _Landing(
+            arrival,
+            (place) => Bubble(place: place, mine: true, title: note.said),
+          ),
+          TypedReply(
+            arrival,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  child: Bubble(
+                    mine: false,
+                    text: note.wallets && data.hidden
+                        ? note.reply.replaceAll(
+                            RegExp(r'RM [\d,.]*\d'),
+                            'RM $covered',
+                          )
+                        : note.reply,
+                  ),
+                ),
+                if (choices.isNotEmpty)
+                  low
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: chips,
+                        )
+                      : chips,
+                if (newest && data.canTakeBack(note))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: LinkButton(
+                      data.takeBackLabel(note),
+                      onTap: () => pick(() => data.takeBack(note)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1000,7 +1153,6 @@ class _WaitingView extends StatelessWidget {
                   child: Bubble(
                     mine: false,
                     text: switch (missing) {
-                      Missing.amount when read.talk && data.shared => notASpend,
                       Missing.amount when read.talk => notUnderstood,
                       Missing.amount => tr(
                         'How much was it? Just send the price, like “18”.',
@@ -1700,7 +1852,9 @@ class _EntryViewState extends State<_EntryView> {
                         onTap: () => scope.data.askToFix(entry),
                       ),
                     ),
-                  if (scope.data.asksForBudget(entry)) ...[
+                  // Not above an answer that came after it.
+                  if (scope.data.openNote == null &&
+                      scope.data.asksForBudget(entry)) ...[
                     Bubble(
                       mine: false,
                       text: tr('Want to set a monthly budget for {name}?', {

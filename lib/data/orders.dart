@@ -1,0 +1,1714 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'book.dart';
+import 'chat.dart';
+import 'clean.dart';
+import 'controller.dart';
+import 'days.dart';
+import 'language.dart';
+import 'models.dart';
+import 'money.dart';
+import 'money_parser.dart';
+import 'money_replies.dart';
+import 'order_parser.dart';
+import 'spend_parser.dart';
+
+/// What the chat still needs to know before it can do an [Order].
+enum Want {
+  /// Which record. The ones to choose from are in [Say.items], if there are any.
+  item,
+
+  /// The record is from another day, so is it really that one?
+  sure,
+
+  /// After one "undo", the next can mean "bring it back" or "the one before".
+  which,
+  name,
+  sen,
+
+  /// An amount that can also wait.
+  monthly,
+  day,
+  wallet,
+  budget,
+  jar,
+
+  /// What is wrong with a record.
+  part,
+
+  /// A savings jar of that name is not there. Make it?
+  make,
+}
+
+/// The records before and after something that was asked for in the chat, so
+/// that it can be undone, also after the app was closed.
+class Change {
+  const Change(this.parts);
+
+  /// By space, table and id: what was there before, and what is there now.
+  final Map<String, ({Object? before, Object? after})> parts;
+
+  Map<String, Object?> toJson() => {
+    for (final MapEntry(:key, :value) in parts.entries)
+      key: [value.before, value.after],
+  };
+
+  /// Null when a part of it can't be put back, so that it never does half.
+  static Change? read(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final parts = <String, ({Object? before, Object? after})>{};
+    for (final MapEntry(:key, :value) in json.entries) {
+      if ((key.split(' '), value) case (
+        ['own' || 'family', final table, final id],
+        [final Map<String, Object?>? before, final after],
+      ) when table != 'setting') {
+        try {
+          if (before != null &&
+              !believable(itemFromJson(table, id, before, by: ''))) {
+            return null;
+          }
+        } catch (_) {
+          return null;
+        }
+        parts[key] = (before: before, after: after);
+      } else {
+        return null;
+      }
+    }
+    return Change(parts);
+  }
+}
+
+/// Something that was asked for in the chat, with the answer. The talk is the
+/// person's own: a family never sees it.
+class Note {
+  const Note(
+    this.id, {
+    required this.day,
+    required this.at,
+    this.said = '',
+    this.reply = '',
+    this.order,
+    this.want,
+    this.change,
+    this.me,
+    this.wallets = false,
+  });
+  final String id, day;
+  final int at;
+
+  /// Their message, and the answer. Without an answer it is only here to be
+  /// undone.
+  final String said, reply;
+
+  /// What was asked for, and what is still missing.
+  final Order? order;
+  final Want? want;
+  final Change? change;
+
+  /// Who I was in the family it is about.
+  final String? me;
+
+  /// Says what is in a wallet, which can be hidden.
+  final bool wallets;
+
+  Map<String, Object?> toJson({bool old = false}) => {
+    'id': id,
+    'day': day,
+    'at': at,
+    if (said.isNotEmpty) 'said': said,
+    if (reply.isNotEmpty) 'reply': reply,
+    if (order case final o?) ...{
+      'do': o.what.name,
+      if (o.facts.isNotEmpty) 'facts': o.facts,
+    },
+    if (want != null && !old) 'want': want!.name,
+    'change': ?old ? null : change?.toJson(),
+    'me': ?me,
+    if (wallets) 'wallets': true,
+  };
+
+  static Note? read(Object? json) {
+    if (json case {
+      'id': final String id,
+      'day': final String day,
+      'at': final int at,
+    } when isDay(day)) {
+      final what = Do.values.asNameMap()[json['do']];
+      return Note(
+        id,
+        day: day,
+        at: at,
+        said: cleanText('${json['said'] ?? ''}'),
+        reply: '${json['reply'] ?? ''}'.split('\n').map(cleanText).join('\n'),
+        order: what == null
+            ? null
+            : Order(what, {
+                if (json['facts'] case final Map<String, Object?> facts)
+                  for (final MapEntry(:key, :value) in facts.entries)
+                    key: '$value',
+              }),
+        want: what == null ? null : Want.values.asNameMap()[json['want']],
+        change: Change.read(json['change']),
+        me: switch (json['me']) {
+          final String me => me,
+          _ => null,
+        },
+        wallets: json['wallets'] == true,
+      );
+    }
+    return null;
+  }
+}
+
+/// The answer to an [Order], and what it still asks for.
+class _Answer {
+  const _Answer(this.text, {this.want, this.order, this.wallets = false});
+  final String text;
+  final Want? want;
+
+  /// What the answer to [want] completes, when it isn't the same order.
+  final Order? order;
+  final bool wallets;
+}
+
+final _cancel = RegExp(
+  r'^(?:cancel|never ?mind|nvm|forget it|no|nope|nah|not now|later|skip|keep it|leave it|batal|batalkan|'
+  r'tak jadi|tak payah|tak|x|tidak|takpe|nanti|nanti la|lupakan|biar je)[.!]*$',
+  caseSensitive: false,
+);
+final _yes = RegExp(
+  r'^(?:yes|y|ya|yup|yeah|yep|ok|okay|sure|boleh|betul|do it|remove it|delete it|yes please)[.!]*$',
+  caseSensitive: false,
+);
+
+/// How many answers stay in the talk, and how many of them can be undone.
+const _kept = 60, _undoable = 12;
+
+/// Does what someone asks for in the chat, and answers.
+extension Orders on Controller {
+  String get _key => shared ? 'notesFamily' : 'notes';
+
+  List<Note> get _notes {
+    final saved = settings[_key];
+    if (saved == null || saved.isEmpty) return const [];
+    final List<Object?> all;
+    try {
+      all = jsonDecode(saved) as List;
+    } catch (_) {
+      // Damaged. The talk goes on without them.
+      return const [];
+    }
+    return [
+      for (final n in all)
+        ?switch (Note.read(n)) {
+          final note? when !shared || note.me == family.me => note,
+          _ => null,
+        },
+    ];
+  }
+
+  /// What was asked and answered, oldest first.
+  List<Note> get notes => [
+    for (final n in _notes)
+      if (n.reply.isNotEmpty) n,
+  ];
+
+  void _keep(Note note) {
+    final all = [..._notes, note];
+    final kept = all.skip(max(0, all.length - _kept)).toList();
+    set(
+      _key,
+      jsonEncode([
+        for (final (i, n) in kept.indexed)
+          n.toJson(old: i < kept.length - _undoable),
+      ]),
+    );
+  }
+
+  // Changes.
+
+  Map<String, Item> _shot() => {
+    for (final i in personal.items)
+      if (i is! Setting) 'own ${i.table} ${i.id}': i,
+    if (shared)
+      for (final i in family.book.items)
+        if (i is! Setting) 'family ${i.table} ${i.id}': i,
+  };
+
+  /// Does [act], and tells what became different.
+  Change? _watch(void Function() act) {
+    final before = _shot();
+    act();
+    final after = _shot();
+    final parts = <String, ({Object? before, Object? after})>{};
+    for (final key in {...before.keys, ...after.keys}) {
+      final a = before[key], b = after[key];
+      if (identical(a, b)) continue;
+      final was = a?.toJson(), now = b?.toJson();
+      if (jsonEncode(was) != jsonEncode(now)) {
+        parts[key] = (before: was, after: now);
+      }
+    }
+    return parts.isEmpty ? null : Change(parts);
+  }
+
+  /// Does [act] without a word, so that "undo" knows about it.
+  void logChange(void Function() act) {
+    final change = _watch(act);
+    if (change == null) return;
+    _keep(
+      Note(
+        newId(),
+        day: today,
+        at: now.millisecondsSinceEpoch,
+        change: change,
+        me: shared ? family.me : null,
+      ),
+    );
+  }
+
+  /// Whether everything is still the way [change] left it, so that taking it
+  /// back undoes nothing else.
+  bool _stands(Change change) {
+    final now = <String, Item>{};
+    void look(String space, Iterable<Item> items) {
+      for (final i in items) {
+        final key = '$space ${i.table} ${i.id}';
+        if (change.parts.containsKey(key)) now[key] = i;
+      }
+    }
+
+    look('own', personal.items);
+    if (shared) look('family', family.book.items);
+    for (final MapEntry(:key, :value) in change.parts.entries) {
+      if (key.startsWith('family ') && !shared) return false;
+      if (jsonEncode(now[key]?.toJson()) != jsonEncode(value.after)) {
+        return false;
+      }
+      // Something new that is in use by now.
+      if (value.before != null) continue;
+      final [_, table, id] = key.split(' ');
+      final used = [...personal.entries, if (shared) ...book.entries].any(
+        (e) =>
+            !change.parts.containsKey('own entry ${e.id}') &&
+            !change.parts.containsKey('family entry ${e.id}') &&
+            switch (table) {
+              'budget' => e.budget == id,
+              'wallet' => e.wallet == id || e.to == id,
+              'jar' => e.jar == id,
+              'debt' => e.debt == id,
+              'bill' => e.bill == id,
+              _ => false,
+            },
+      );
+      if (used || table == 'wallet' && personal.wallets.length == 1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  void _revert(Change change) {
+    final now = _shot();
+    List<Item> put(String space) => [
+      for (final MapEntry(:key, :value) in change.parts.entries)
+        if (key.split(' ') case [
+          final s,
+          final table,
+          final id,
+        ] when s == space)
+          if (value.before case final Map<String, Object?> json)
+            itemFromJson(table, id, json, by: s == 'family' ? family.me : null),
+    ];
+    List<Item> remove(String space) => [
+      for (final MapEntry(:key, :value) in change.parts.entries)
+        if (key.startsWith('$space ') && value.before == null) ?now[key],
+    ];
+    restoreItems(
+      put: put('own'),
+      remove: remove('own'),
+      putFamily: put('family'),
+      removeFamily: remove('family'),
+    );
+  }
+
+  // The records it can be about.
+
+  /// The person's own records that show in this talk, the last one first.
+  List<Entry> get _mine {
+    final mine = [
+      for (final e in book.entries.reversed)
+        if (canChange(e)) e,
+      // Money of one's own that was just written in the family's talk.
+      if (shared)
+        for (final e in personal.entries.reversed)
+          if (!e.kind.ofFamily &&
+              e.kind != Kind.spend &&
+              e.label.isNotEmpty &&
+              now.millisecondsSinceEpoch - e.at < 600000)
+            e,
+    ];
+    final place = {for (final (i, e) in mine.indexed) e.id: i};
+    return mine..sort((a, b) {
+      final at = b.at.compareTo(a.at);
+      return at != 0 ? at : place[a.id]!.compareTo(place[b.id]!);
+    });
+  }
+
+  bool _isOwn(Entry e) => !shared || personal.entries.any((o) => o.id == e.id);
+  Book _bookOf(Entry e) =>
+      shared && book.entries.any((o) => o.id == e.id) ? book : personal;
+
+  /// What [e] is called in the talk.
+  String nameOf(Entry e) {
+    if (e.kind == Kind.spend || e.kind == Kind.income && e.label.isNotEmpty) {
+      return e.label;
+    }
+    final own = _bookOf(e);
+    final to = personal.wallet(e.to);
+    final jar = own.jars.where((j) => j.id == e.jar).firstOrNull;
+    return jar != null
+        ? jar.name
+        : moneyTitle(
+            e.kind,
+            person: own.debts.where((d) => d.id == e.debt).firstOrNull?.person,
+            to: to?.name,
+            cash: to != null && to == cashWallet(wallets),
+            later: to != null && to.later,
+          );
+  }
+
+  String _called(Entry e) => '“${nameOf(e)}”, ${rm(e.sen)}';
+
+  /// Two spends of one message belong together.
+  List<Entry> _together(List<Entry> mine) {
+    final first = mine.first;
+    final same = mine
+        .takeWhile((e) => (first.at - e.at).abs() < 500 && e.day == first.day)
+        .toList();
+    // More than that came from another app.
+    return same.length > 5 ? [first] : same;
+  }
+
+  /// Which of [Say.items] are still there.
+  List<Entry> _items(Order order) {
+    final ids = (order[Say.items] ?? '').split(',');
+    return [
+      for (final e in _mine)
+        if (ids.contains(e.id)) e,
+    ];
+  }
+
+  // The talk.
+
+  /// The last answer, while nothing newer was written after it.
+  Note? get openNote {
+    final last = _notes.lastOrNull;
+    if (last == null || last.reply.isEmpty) return null;
+    bool newer(Entry e) => canChange(e) && e.at > last.at;
+    return book.entries.any(newer) ||
+            shared &&
+                personal.entries.any(
+                  (e) =>
+                      !e.kind.ofFamily &&
+                      e.kind != Kind.spend &&
+                      e.at > last.at,
+                )
+        ? null
+        : last;
+  }
+
+  /// Whether [note] still waits for an answer.
+  bool asksFor(Note note) =>
+      note.want != null &&
+      openNote?.id == note.id &&
+      (waiting.isEmpty || note.order?.what == Do.newCategory);
+
+  /// Whether what [note] did can be taken back with a tap.
+  bool canTakeBack(Note note) =>
+      note.change != null && openNote?.id == note.id && _stands(note.change!);
+
+  /// Takes back what [note] did.
+  void takeBack(Note note) => _answer(
+    _brings(note) ? tr('Bring it back') : tr('Undo'),
+    Order(_brings(note) ? Do.redo : Do.undo),
+  );
+  bool _brings(Note note) =>
+      note.order?.what == Do.undo || note.order?.what == Do.remove;
+
+  /// The word for [takeBack].
+  String takeBackLabel(Note note) =>
+      _brings(note) ? tr('Bring it back') : tr('Undo');
+
+  /// Hears a request, or the answer to a question about one. False when [text]
+  /// is something else, such as a spend.
+  bool hear(String text) {
+    final said = text.trim();
+    final last = waiting.lastOrNull;
+    final talk = last != null && !last.fixes && _isTalk(last);
+    final waits = last != null && !talk;
+    final open = openNote;
+    final asked = open != null && asksFor(open) ? open : null;
+    final order = readOrder(
+      said,
+      book,
+      personal,
+      records: _mine,
+      nameOf: nameOf,
+      now: now,
+      waits: waits,
+    );
+
+    if (asked != null && asked.change == null && order?.what == Do.undo) {
+      // It is about the question, not about what came before it.
+      _say(said, _Answer(tr('Okay, never mind then. 👍')), null, null);
+      return true;
+    }
+    if (asked != null) {
+      final direct =
+          order != null &&
+          !_loose.contains(order.what) &&
+          !(asked.want == Want.name && order.what != Do.undo);
+      if (!direct || _cancel.hasMatch(said)) {
+        final facts = _factsIn(said, asked);
+        if (facts != null) {
+          _answer(said, asked.order!.plus(facts));
+          return true;
+        }
+        if (_cancel.hasMatch(said)) {
+          _say(said, _Answer(tr('Okay, never mind then. 👍')), null, null);
+          return true;
+        }
+      }
+    }
+    if (order == null) return false;
+    // "Cancel" is the short way out of a question.
+    if (waits && _cancel.hasMatch(said)) return false;
+    // What came before was no spend, so it is not what this is about.
+    if (talk) dropWaiting(waiting.length - 1);
+    if (waits && order.what == Do.undo) {
+      final fixes = last.fixes;
+      dropWaiting(waiting.length - 1);
+      _say(
+        said,
+        _Answer(
+          fixes
+              ? tr('Okay, I’ll leave it as it was. 👍')
+              : tr('Okay, I dropped “{text}”. Nothing was saved. 👍', {
+                  'text': last.text,
+                }),
+        ),
+        null,
+        null,
+      );
+      return true;
+    }
+    _answer(said, order);
+    return true;
+  }
+
+  static const _loose = {Do.hello, Do.thanks, Do.fine, Do.again, Do.amount};
+
+  bool _isTalk(Waiting w) =>
+      readWaitingOwn(w) == null &&
+      readWaiting(w).missing == Missing.amount &&
+      readWaiting(w).talk;
+
+  /// Taps one of the [choices] under [note].
+  void choose(Note note, String label, Map<String, String> facts) =>
+      facts.isEmpty
+      ? _say(label, _Answer(tr('Okay, never mind then. 👍')), null, null)
+      : facts[_run] != null
+      ? _answer(
+          label,
+          Order(Do.values.byName(facts[_run]!), {...facts}..remove(_run)),
+        )
+      : _answer(label, note.order!.plus(facts));
+
+  static const _run = 'run';
+
+  void _answer(String said, Order order) {
+    late _Answer answer;
+    final change = _watch(() => answer = _do(order));
+    _say(said, answer, answer.order ?? order, change);
+    // The question about an earlier spend was which category, and here it is.
+    if (order.what == Do.newCategory && change != null) _fill();
+  }
+
+  void _say(String said, _Answer answer, Order? order, Change? change) => _keep(
+    Note(
+      newId(),
+      day: today,
+      at: now.millisecondsSinceEpoch,
+      said: said,
+      reply: answer.text,
+      order: order,
+      want: answer.want,
+      change: change,
+      me: shared ? family.me : null,
+      wallets: answer.wallets,
+    ),
+  );
+
+  /// Gives the category that was just made to the spend that waits for one.
+  void _fill() {
+    final last = waiting.lastOrNull;
+    final budget = book.budgets.lastOrNull?.id;
+    if (last == null || budget == null) return;
+    if (fixing(last) case final entry?) {
+      recategorise(entry, budget);
+    } else if (readWaitingOwn(last) == null &&
+        readWaiting(last).missing == Missing.budget) {
+      answer(waiting.length - 1, budget);
+    }
+  }
+
+  /// What [said] answers to the question of [note]. Null when it is something
+  /// else.
+  Map<String, String>? _factsIn(String said, Note note) {
+    final order = note.order!;
+    final sen = readAmount(said);
+    final money = read(said).sen != null;
+    switch (note.want!) {
+      case Want.sure:
+        return _yes.hasMatch(said) ? const {Say.sure: '1'} : null;
+      case Want.make:
+        return _yes.hasMatch(said) ? const {Say.sure: '1'} : null;
+      case Want.which || Want.part:
+        return null;
+      case Want.sen || Want.monthly:
+        if (sen != null) return {Say.sen: '$sen'};
+        // "100 a month"
+        if (RegExp(
+              r'^(\S+(?:\s+(?:ringgit|rm))?)\s+(?:a month|per month|monthly|sebulan)$',
+              caseSensitive: false,
+            ).firstMatch(said)
+            case final m? when readAmount(m[1]!) != null) {
+          return {Say.sen: '${readAmount(m[1]!)}'};
+        }
+        return note.want == Want.monthly && _cancel.hasMatch(said)
+            ? const {Say.skip: '1'}
+            : null;
+      case _ when _cancel.hasMatch(said):
+        return null;
+      case Want.name:
+        // "Lunch 18" is not what the new one is called.
+        if (said.split(' ').length > 5) return null;
+        if (!money) return {Say.name: titled(said)};
+        final parsed = parseSpend(said);
+        return read(said).budget != null || parsed.name.isEmpty
+            ? null
+            : {Say.name: titled(parsed.name), Say.sen: '${parsed.sen}'};
+      case _ when money:
+        return null;
+      case Want.day:
+        final day = readDay(said, now);
+        return day == null ? null : {Say.day: day};
+      case Want.wallet:
+        final wallet = namedWallet(said, personal.wallets);
+        return wallet == null ? null : {Say.wallet: wallet.id};
+      case Want.budget:
+        final budget = parseBudget(said, book.budgets);
+        return budget == null ? null : {Say.budget: budget};
+      case Want.jar:
+        final jar = namedJar(said, book.openJars);
+        return jar == null ? null : {Say.jar: jar.id};
+      case Want.item:
+        final found = [
+          for (final e in _items(order))
+            if (nameOf(e).toLowerCase() == said.toLowerCase()) e,
+        ];
+        return found.length == 1 ? {Say.items: found.single.id} : null;
+    }
+  }
+
+  /// What can be tapped as an answer to [note].
+  List<({String label, Map<String, String> facts})> choices(Note note) {
+    final order = note.order!;
+    return switch (note.want!) {
+      Want.item => [
+        for (final e in _choosable(order))
+          (
+            label: e.day == today
+                ? '${nameOf(e)} ${amount(e.sen)}'
+                : '${nameOf(e)} ${amount(e.sen)}, ${dayName(e.day, now)}',
+            facts: {Say.items: e.id, Say.sure: '1'},
+          ),
+        (label: tr('None of these'), facts: const {}),
+      ],
+      Want.sure => [
+        (label: tr('Yes, remove it'), facts: const {Say.sure: '1'}),
+        (label: tr('Keep it'), facts: const {}),
+      ],
+      Want.which => [
+        (label: tr('Bring it back'), facts: const {_run: 'redo'}),
+        if (_mine
+                .where(
+                  (e) => e.at < (int.tryParse(order[Say.before] ?? '') ?? 0),
+                )
+                .firstOrNull
+            case final next?)
+          (
+            label: tr('Remove {item} too', {
+              'item': '${nameOf(next)} ${amount(next.sen)}',
+            }),
+            facts: {_run: 'remove', Say.items: next.id, Say.sure: '1'},
+          ),
+      ],
+      Want.part => [
+        for (final (what, label) in [
+          (Do.amount, tr('The amount')),
+          if (_items(order).firstOrNull?.kind == Kind.spend) ...[
+            (Do.category, tr('The category')),
+            (Do.rename, tr('The name')),
+          ],
+          (Do.day, tr('The day')),
+          if (personal.wallets.length > 1) (Do.wallet, tr('The wallet')),
+          (Do.remove, tr('Remove it')),
+        ])
+          (
+            label: label,
+            facts: {
+              _run: what.name,
+              Say.items: ?order[Say.items],
+              if (what == Do.remove) Say.sure: '1',
+            },
+          ),
+      ],
+      Want.monthly => [
+        (label: tr('Not now'), facts: const {Say.skip: '1'}),
+      ],
+      Want.make => [
+        (label: tr('Yes, make it'), facts: const {Say.sure: '1'}),
+        (label: tr('No thanks'), facts: const {}),
+      ],
+      Want.budget => [
+        for (final b in book.mostUsed(8, now))
+          (label: b.name, facts: {Say.budget: b.id}),
+        if (order[Say.unknown] case final name?
+            when order.what == Do.setBudget && !budgetNameTaken(name))
+          (
+            label: tr('+ Add “{text}”', {'text': name}),
+            facts: {
+              _run: Do.newCategory.name,
+              Say.name: name,
+              if (order.sen != null && order[Say.more] == null)
+                Say.sen: '${order.sen}',
+            },
+          ),
+      ],
+      Want.wallet => [
+        for (final w in personal.wallets)
+          (label: w.name, facts: {Say.wallet: w.id}),
+      ],
+      Want.jar => [
+        for (final j in book.openJars) (label: j.name, facts: {Say.jar: j.id}),
+      ],
+      Want.day => [
+        for (final back in [1, 2, 3])
+          if (dayKey(DateTime(now.year, now.month, now.day - back))
+              case final day)
+            (label: dayName(day, now), facts: {Say.day: day}),
+      ],
+      Want.name || Want.sen => const [],
+    };
+  }
+
+  /// Ready-made questions under the answer to "what can you do?".
+  List<({String label, Map<String, String> facts})> tries(Note note) =>
+      note.order?.what != Do.help || openNote?.id != note.id
+      ? const []
+      : [
+          (label: tr('How much is left?'), facts: {_run: Do.left.name}),
+          (
+            label: tr('What did I spend today?'),
+            facts: {_run: Do.spent.name, Say.from: today, Say.until: today},
+          ),
+          (label: tr('New category'), facts: {_run: Do.newCategory.name}),
+        ];
+
+  /// The records to choose from when it isn't clear which one is meant.
+  List<Entry> _choosable(Order order) {
+    final named = _items(order);
+    return named.length > 1 ? named.take(6).toList() : _mine.take(4).toList();
+  }
+
+  // Doing it.
+
+  _Answer _do(Order o) => switch (o.what) {
+    Do.undo => _undoLast(o),
+    Do.redo => _redoLast(),
+    Do.remove => _removeItems(o),
+    Do.amount || Do.day || Do.wallet || Do.rename => _correct(o),
+    Do.category => _recategory(o),
+    Do.fix => _whatIsWrong(o),
+    Do.again => _repeat(),
+    Do.newCategory => _newCategory(o),
+    Do.renameCategory => _renameCategory(o),
+    Do.removeCategory => _removeCategory(o),
+    Do.setBudget => _setBudget(o),
+    Do.newWallet => _newWallet(o),
+    Do.newJar => _newJar(o),
+    Do.pour => _pour(o),
+    Do.left => _left(o),
+    Do.afford => _afford(o),
+    Do.spent => _spent(o),
+    Do.wallets => _wallets(o),
+    Do.owed => _owed(o),
+    Do.bills => _bills(),
+    Do.saved => _saved(o),
+    Do.help => _Answer(
+      tr(
+        'I can do quite a bit! Try these:\n“Undo” or “Delete lunch”\n“Change it to 20”\n“New category Pets”\n“Food budget 600”\n“How much is left for food?”',
+      ),
+    ),
+    Do.hello => _Answer(tr('Hey! 😊 What did you spend today?')),
+    Do.thanks => _Answer(tr('Anytime! 😊')),
+    Do.fine => const _Answer('👌'),
+    Do.wipe => _Answer(
+      tr(
+        'I only remove one thing at a time here, to be safe. To erase everything, go to Settings.',
+      ),
+    ),
+    Do.page => _Answer(switch (o[Say.page]) {
+      'wallets' => tr('You can do that in Wallets. Just tap the wallet. 👌'),
+      'history' => tr('Tap the big number at the top to look back. 👌'),
+      'savings' => tr('You can do that in Savings. Just tap the jar. 👌'),
+      _ => tr('You can do that in Settings. 👌'),
+    }),
+  };
+
+  /// Takes back the last thing that happened here: a record, or something that
+  /// was asked for.
+  _Answer _undoLast(Order o) {
+    final last = _notes
+        .where((n) => n.change != null && _stands(n.change!))
+        .lastOrNull;
+    final entry = _mine.firstOrNull;
+    if (last != null && (entry == null || last.at >= entry.at)) {
+      final before = last.order?[Say.before];
+      if (last.order?.what == Do.undo &&
+          before != null &&
+          openNote?.id == last.id) {
+        final more = _mine.any((e) => e.at < (int.tryParse(before) ?? 0));
+        if (more) {
+          return _Answer(
+            tr('Do you want it back, or should the one before go too? 🤔'),
+            want: Want.which,
+            order: Order(Do.undo, {Say.before: before}),
+          );
+        }
+      }
+      return _takeBackNote(last);
+    }
+    if (entry == null) {
+      return _Answer(tr('There is nothing to undo yet. 😊'));
+    }
+    final items = _together(_mine);
+    if (entry.day != today &&
+        dayKey(DateTime.fromMillisecondsSinceEpoch(entry.at)) != today) {
+      return _Answer(
+        tr('The last one is {item}, from {day}. Remove it?', {
+          'item': _called(entry),
+          'day': dayName(entry.day, now),
+        }),
+        want: Want.sure,
+        order: Order(Do.remove, {Say.items: items.map((e) => e.id).join(',')}),
+      );
+    }
+    return _remove(items, Do.undo);
+  }
+
+  _Answer _takeBackNote(Note last) {
+    _revert(last.change!);
+    final before = last.order?[Say.before];
+    if (_brings(last)) {
+      return _Answer(
+        tr('Okay, it’s back like it never left! 😊'),
+        order: Order(Do.redo, {Say.before: ?before}),
+      );
+    }
+    if (last.order?.what == Do.redo) {
+      return before != null
+          ? _Answer(
+              tr('Done, it’s gone again. 👌'),
+              order: Order(Do.undo, {Say.before: before}),
+            )
+          : _Answer(
+              last.order?[Say.skip] != null
+                  ? tr('Okay, I put that change back in. 👌')
+                  : tr('Done, that’s back the way it was. 👌'),
+              order: Order(Do.redo, {
+                if (last.order?[Say.skip] == null) Say.skip: '1',
+              }),
+            );
+    }
+    return _Answer(
+      tr('Done, that’s back the way it was. 👌'),
+      order: const Order(Do.redo, {Say.skip: '1'}),
+    );
+  }
+
+  _Answer _redoLast() {
+    // Right after a change was undone, it is about that change.
+    if (openNote case final note?
+        when note.order?.what == Do.redo &&
+            note.order?[Say.skip] != null &&
+            canTakeBack(note)) {
+      return _takeBackNote(note);
+    }
+    final last = _notes
+        .where((n) => n.change != null && _brings(n) && _stands(n.change!))
+        .lastOrNull;
+    return last == null
+        ? _Answer(tr('There is nothing to bring back. 😊'))
+        : _takeBackNote(last);
+  }
+
+  _Answer _removeItems(Order o) {
+    final items = _items(o);
+    if (items.isEmpty) {
+      final name = o[Say.unknown];
+      if (_mine.isEmpty) {
+        return _Answer(tr('There is nothing to undo yet. 😊'));
+      }
+      return _Answer(
+        name == null
+            ? tr('Which one do you mean?')
+            : tr('I can’t find “{text}” 🤔 Is it one of these?', {
+                'text': name,
+              }),
+        want: Want.item,
+      );
+    }
+    if (items.length > 1 && o[Say.sure] == null) {
+      return _Answer(tr('Which one do you mean?'), want: Want.item);
+    }
+    return _remove(items, Do.remove);
+  }
+
+  _Answer _remove(List<Entry> items, Do what) {
+    final first = items.first;
+    final before = items.map((e) => e.at).reduce(min);
+    final names = items.reversed
+        .map(_called)
+        .reduce((a, b) => tr('{a} and {b}', {'a': a, 'b': b}));
+    final old = first.day == today ? '' : ' (${dayName(first.day, now)})';
+    for (final e in items) {
+      _takeOut(e);
+    }
+    final said = tr('Done, I removed {item}.', {'item': '$names$old'});
+    final budget = book.budget(first.budget);
+    final after =
+        items.length == 1 &&
+            budget != null &&
+            budget.monthly > 0 &&
+            first.day.startsWith(month)
+        ? ' ${_standing(budget)}'
+        : '';
+    return _Answer(
+      '$said$after 👌',
+      order: Order(what, {Say.before: '$before'}),
+    );
+  }
+
+  void _takeOut(Entry e) {
+    final bill = book.bills.where((b) => b.id == e.bill).firstOrNull;
+    if (shared && !book.entries.any((o) => o.id == e.id)) {
+      // My own record, while the family's are on screen.
+      restoreItems(
+        put: const [],
+        remove: [
+          ...personal.entries.where(
+            (o) => o.id == e.id || _opens(e) && o.debt == e.debt,
+          ),
+          if (_opens(e)) ...personal.debts.where((d) => d.id == e.debt),
+        ],
+        putFamily: const [],
+        removeFamily: const [],
+      );
+      return;
+    }
+    removeEntry(e);
+    // A bill that was only written down by mistake.
+    if (bill != null &&
+        e.day == today &&
+        !book.entries.any((o) => o.bill == bill.id)) {
+      forgetBill(bill);
+    }
+  }
+
+  static bool _opens(Entry e) => e.kind == Kind.lend || e.kind == Kind.borrow;
+
+  /// How much of [budget] there is, as a sentence.
+  String _standing(Budget budget) {
+    final left = book.left(budget, month);
+    final values = {'name': budget.name, 'money': rm(left.abs())};
+    return left < 0
+        ? tr('{name} is {money} over this month.', values)
+        : tr('{name} has {money} left this month.', values);
+  }
+
+  _Answer _correct(Order o) {
+    if (_mine.isEmpty) {
+      return _Answer(tr('There is nothing to change yet. 😊'));
+    }
+    final named = _items(o);
+    if (named.length > 1) {
+      return _Answer(tr('Which one do you mean?'), want: Want.item);
+    }
+    final e = named.firstOrNull ?? _mine.first;
+    final order = o.plus({Say.items: e.id});
+    final values = {'item': '“${nameOf(e)}”'};
+    final own = _isOwn(e) && e.kind != Kind.spend;
+    final wallet = shared ? walletSide(e)?.wallet : e.wallet;
+    void spendAs({int? sen, String? name, String? day, String? from}) => spend(
+      sen: sen ?? e.sen,
+      name: name ?? e.label,
+      budget: e.budget!,
+      wallet: from ?? wallet ?? '',
+      day: day,
+      edit: e,
+    );
+    final no = _Answer(
+      tr(
+        'I can’t change that on {item} from here. Tap it to edit it. 😊',
+        values,
+      ),
+    );
+    if (e.kind != Kind.spend && !own) return no;
+
+    switch (o.what) {
+      case Do.amount:
+        final sen = o.sen;
+        if (sen == null) {
+          return _Answer(
+            tr('What should {item} be? Just send the amount.', values),
+            want: Want.sen,
+            order: order,
+          );
+        }
+        if (sen == 0) return no;
+        if (e.kind == Kind.spend) {
+          spendAs(sen: sen);
+          final budget = book.budget(e.budget);
+          return _Answer(
+            '${tr('Fixed! {item} is {money} now.', {...values, 'money': rm(sen)})}'
+            '${budget != null && budget.monthly > 0 && e.day.startsWith(month) ? ' ${_standing(budget)}' : ''} 👌',
+            order: order,
+          );
+        }
+        final debt = personal.debts.where((d) => d.id == e.debt).firstOrNull;
+        final fine = switch (e.kind) {
+          Kind.income => true,
+          Kind.lend || Kind.borrow => sen >= e.sen - personal.owed(debt!),
+          Kind.paidBack || Kind.payBack => sen <= e.sen + personal.owed(debt!),
+          Kind.move => true,
+          _ => false,
+        };
+        if (!fine) return no;
+        if (e.kind == Kind.move) {
+          move(sen, from: e.wallet, to: e.to!, edit: e);
+        } else {
+          correct(e, sen: sen);
+        }
+        return _Answer(
+          '${tr('Fixed! {item} is {money} now.', {...values, 'money': rm(sen)})} 👌',
+          order: order,
+        );
+      case Do.day:
+        final day = o[Say.day];
+        if (day == null) {
+          return _Answer(
+            tr('Which day was {item}? Like “yesterday” or “23 Dec”.', values),
+            want: Want.day,
+            order: order,
+          );
+        }
+        e.kind == Kind.spend ? spendAs(day: day) : correct(e, day: day);
+        return _Answer(
+          tr('Moved! {item} is under {day} now. 👌', {
+            ...values,
+            'day': dayName(day, now),
+          }),
+          order: order,
+        );
+      case Do.wallet:
+        final to = personal.wallet(o[Say.wallet]);
+        if (to == null) {
+          return _Answer(
+            tr('Which wallet was it?'),
+            want: Want.wallet,
+            order: order,
+          );
+        }
+        // A family record from a lost phone has no wallet here.
+        if (wallet == null || e.kind.ofFamily) return no;
+        if (e.kind == Kind.move) return no;
+        if (e.kind == Kind.spend) {
+          spendAs(from: to.id);
+        } else {
+          correct(e, wallet: to.id);
+        }
+        return _Answer(
+          tr(
+            e.kind.sign > 0
+                ? 'Got it, {item} went into {name}. 👌'
+                : 'Got it, {item} came from {name}. 👌',
+            {...values, 'name': to.name},
+          ),
+          order: order,
+        );
+      case _:
+        final name = o[Say.name];
+        if (name == null) {
+          return _Answer(
+            tr('What should I call it?'),
+            want: Want.name,
+            order: order,
+          );
+        }
+        if (e.kind == Kind.spend) {
+          spendAs(name: name);
+        } else if (e.kind == Kind.income) {
+          correct(e, label: name);
+        } else {
+          return no;
+        }
+        return _Answer(
+          tr('Okay, it’s “{name}” now. 👌', {'name': name}),
+          order: order,
+        );
+    }
+  }
+
+  _Answer _recategory(Order o) {
+    final e = _items(o).firstOrNull ?? mySpends.firstOrNull;
+    if (e == null || e.kind != Kind.spend || !canChange(e)) {
+      return _Answer(tr('There is nothing to change yet. 😊'));
+    }
+    final values = {'item': nameOf(e)};
+    final budget = book.budget(o[Say.budget]);
+    if (budget == null) {
+      return _Answer(
+        tr('Oops, my bad! Where should “{item}” go?', values),
+        want: Want.budget,
+        order: o.plus({Say.items: e.id}),
+      );
+    }
+    spend(
+      sen: e.sen,
+      name: e.label,
+      budget: budget.id,
+      wallet: (shared ? walletSide(e)?.wallet : e.wallet) ?? '',
+      edit: e,
+    );
+    return _Answer(
+      '${tr('“{item}” is in {name} now.', {...values, 'name': budget.name})} 👌',
+      order: o,
+    );
+  }
+
+  _Answer _whatIsWrong(Order o) {
+    final named = _items(o);
+    if (named.length > 1) {
+      return _Answer(tr('Which one do you mean?'), want: Want.item);
+    }
+    final e = named.firstOrNull ?? _mine.first;
+    return _Answer(
+      tr('Sure! What should I change about {item}?', {'item': _called(e)}),
+      want: Want.part,
+      order: Order(Do.fix, {Say.items: e.id}),
+    );
+  }
+
+  _Answer _repeat() {
+    final e = mySpends.firstOrNull;
+    if (e == null) return _Answer(tr('There is nothing to repeat yet. 😊'));
+    spend(
+      sen: e.sen,
+      name: e.label,
+      budget: e.budget!,
+      wallet:
+          personal.wallet(shared ? walletSide(e)?.wallet : e.wallet)?.id ??
+          personal.ownWallets.first.id,
+    );
+    final budget = book.budget(e.budget);
+    return _Answer(
+      '${tr('One more {item} coming up!', {'item': _called(e)})}'
+      '${budget != null && budget.monthly > 0 ? ' ${_standing(budget)}' : ''} 👌',
+    );
+  }
+
+  _Answer _newCategory(Order o) {
+    if (o[Say.skip] != null) {
+      return _Answer(
+        tr('Okay! You can set it any time, like “{name} budget 200”. 👍', {
+          'name': o[Say.name]!,
+        }),
+      );
+    }
+    final name = o[Say.name];
+    if (name == null) {
+      return _Answer(
+        tr('Sure! What should I call the new category?'),
+        want: Want.name,
+      );
+    }
+    final there = namedLike(name);
+    if (there == null && o[Say.offer] != null && o[Say.sure] == null) {
+      return _Answer(
+        tr('Want me to add a “{text}” category?', {'text': name}),
+        want: Want.make,
+      );
+    }
+    if (there != null) {
+      if (o.sen case final sen?) {
+        return _setBudget(
+          Order(Do.setBudget, {Say.budget: there.id, Say.sen: '$sen'}),
+        );
+      }
+      return _Answer(tr('You already have {name}.', {'name': there.name}));
+    }
+    final id = addBudget(name, sen: o.sen ?? 0).id;
+    return o.sen != null
+        ? _Answer(
+            tr('Added “{name}” with {money} each month! 🎉', {
+              'name': name,
+              'money': rm(o.sen!),
+            }),
+          )
+        : _Answer(
+            tr(
+              'Added “{name}”! 🎉 How much for it each month? Just send the amount.',
+              {'name': name},
+            ),
+            want: Want.monthly,
+            order: Order(Do.setBudget, {Say.budget: id, Say.name: name}),
+          );
+  }
+
+  /// The category with this name in any language.
+  Budget? namedLike(String name) {
+    final like = name.trim().toLowerCase();
+    return book.budgets
+        .where((b) => b.names.any((n) => n.trim().toLowerCase() == like))
+        .firstOrNull;
+  }
+
+  _Answer _renameCategory(Order o) {
+    final budget = book.budget(o[Say.budget]);
+    final name = o[Say.name];
+    if (budget == null || name == null || name.isEmpty) {
+      return _Answer(tr('You can do that in Settings. 👌'));
+    }
+    if (namedLike(name) case final there? when there.id != budget.id) {
+      return _Answer(tr('You already have {name}.', {'name': there.name}));
+    }
+    final old = budget.name;
+    saveBudget(budget, name: name, sen: budget.monthly);
+    return _Answer(
+      tr('Done, {old} is called “{name}” now. 👌', {'old': old, 'name': name}),
+    );
+  }
+
+  _Answer _removeCategory(Order o) {
+    final budget = book.budget(o[Say.budget]);
+    if (budget == null) {
+      final name = o[Say.unknown];
+      return _Answer(
+        name == null
+            ? tr('Which category do you want to remove?')
+            : tr('I don’t have a “{text}” category. Which one do you mean?', {
+                'text': name,
+              }),
+        want: Want.budget,
+      );
+    }
+    final values = {'name': budget.name};
+    if (starterBudgets.containsKey(budget.id)) {
+      return _Answer(
+        tr(
+          '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”. 😊',
+          values,
+        ),
+      );
+    }
+    if (!canRemoveBudget(budget)) {
+      return _Answer(
+        tr(
+          '{name} still has records in it, so I can’t remove it. Move or delete those first. 👀',
+          values,
+        ),
+      );
+    }
+    removeBudget(budget);
+    return _Answer(
+      tr('Done, {name} is gone. 👌', values),
+      order: Order(Do.remove),
+    );
+  }
+
+  _Answer _setBudget(Order o) {
+    if (o[Say.skip] != null) {
+      return _Answer(
+        tr('Okay! You can set it any time, like “{name} budget 200”. 👍', {
+          'name': book.budget(o[Say.budget])?.name ?? '',
+        }),
+      );
+    }
+    final budget = book.budget(o[Say.budget]);
+    if (budget == null) {
+      final name = o[Say.unknown];
+      return _Answer(
+        name == null
+            ? tr('Which category is it for?')
+            : tr('I don’t have a “{text}” category. Which one do you mean?', {
+                'text': name,
+              }),
+        want: Want.budget,
+      );
+    }
+    if (o.sen == null) {
+      return _Answer(
+        tr('How much for {name} each month? Just send the amount.', {
+          'name': budget.name,
+        }),
+        want: Want.sen,
+      );
+    }
+    final sen = o[Say.more] == null
+        ? o.sen!
+        : min(maxSen, max(0, budget.monthly + o.sen!));
+    saveBudget(budget, name: budget.name, sen: sen);
+    if (sen == 0) {
+      return _Answer(
+        tr('Okay, {name} has no monthly budget now. 👌', {'name': budget.name}),
+      );
+    }
+    final now = book.budget(budget.id)!;
+    return _Answer(
+      '${tr('Done! {name} is {money} each month now.', {'name': now.name, 'money': rm(sen)})}'
+      '${book.spent(now.id, month) == 0 ? '' : ' ${_standing(now)}'} 👌',
+    );
+  }
+
+  _Answer _newWallet(Order o) {
+    final name = o[Say.name];
+    if (name == null) {
+      return _Answer(
+        tr('Sure! What’s the new wallet called?'),
+        want: Want.name,
+      );
+    }
+    if (o[Say.skip] == null &&
+        wallets.any(
+          (w) => w.names.any((n) => n.toLowerCase() == name.toLowerCase()),
+        )) {
+      return _Answer(tr('You already have {name}.', {'name': name}));
+    }
+    final later = soundsLater(name);
+    if (o.sen == null && o[Say.skip] == null) {
+      return _Answer(
+        later
+            ? tr('How much do you owe on {name} now? Just send the amount.', {
+                'name': name,
+              })
+            : tr('How much is in {name} now? Just send the amount.', {
+                'name': name,
+              }),
+        want: Want.monthly,
+      );
+    }
+    final sen = o.sen ?? 0;
+    saveWallet(name, opening: later ? -sen : sen, later: later);
+    return _Answer(tr('Added {name} to your wallets! 🎉', {'name': name}));
+  }
+
+  _Answer _newJar(Order o) {
+    final name = o[Say.name];
+    if (name == null) {
+      return _Answer(
+        tr('Ooh, nice! What are you saving for?'),
+        want: Want.name,
+      );
+    }
+    final there = book.openJars
+        .where((j) => j.name.toLowerCase() == name.toLowerCase())
+        .firstOrNull;
+    if (there != null) {
+      return _Answer(tr('You already have {name}.', {'name': there.name}));
+    }
+    final sen = o.sen;
+    if (sen == null || sen == 0) {
+      return _Answer(
+        tr('How much do you need for {name}? Just send the amount.', {
+          'name': name,
+        }),
+        want: Want.sen,
+      );
+    }
+    saveJar(name, sen);
+    return _Answer(
+      tr(
+        '{name} is ready, {money} to go! Write “Save 50 for {name}” to fill it. 🎉',
+        {'name': name, 'money': rm(sen)},
+      ),
+    );
+  }
+
+  _Answer _pour(Order o) {
+    final sen = o.sen!;
+    final open = book.openJars.toList();
+    final jar =
+        open.where((j) => j.id == o[Say.jar]).firstOrNull ??
+        (open.length == 1 && o[Say.unknown] == null ? open.single : null);
+    if (jar == null) {
+      final name = o[Say.unknown];
+      if (o[Say.sure] != null || open.isEmpty && name == null) {
+        return _newJar(
+          Order(Do.newJar, {Say.name: ?name}),
+        ).asking(Order(Do.newJar, {Say.name: ?name}));
+      }
+      return name == null
+          ? _Answer(tr('Which jar is it for?'), want: Want.jar)
+          : _Answer(
+              tr('I don’t have a jar for “{text}” yet. Want me to make one?', {
+                'text': name,
+              }),
+              want: Want.make,
+            );
+    }
+    final own = personal.ownWallets;
+    final wallet =
+        (own.where((w) => w.id == settings['wallet']).firstOrNull ?? own.first)
+            .id;
+    final out = o[Say.out] != null;
+    if (sen == 0) return _Answer(tr('There is nothing to change yet. 😊'));
+    if (out && book.saved(jar) < sen) {
+      return _Answer(
+        tr('{name} only has {money} in it. 👀', {
+          'name': jar.name,
+          'money': rm(book.saved(jar)),
+        }),
+      );
+    }
+    out ? takeOut(jar, sen, wallet) : pour(jar, sen, wallet);
+    final left = jar.target - book.saved(jar);
+    final values = {
+      'name': jar.name,
+      'money': rm(sen),
+      'left': rm(max(0, left)),
+      'saved': rm(book.saved(jar)),
+    };
+    return _Answer(
+      out
+          ? tr(
+              'Okay, took {money} out of {name}. {saved} still in there. 👌',
+              values,
+            )
+          : left <= 0
+          ? tr('Woohoo, {name} is full! You saved {saved}! 🎉', values)
+          : tr('Nice! {money} into {name}. {left} to go. 💪', values),
+    );
+  }
+
+  // Questions.
+
+  /// The question about [name] when it is no category.
+  _Answer _unknown(String name) => _Answer(
+    tr('I don’t have a “{text}” category. Which one do you mean?', {
+      'text': name,
+    }),
+    want: Want.budget,
+  );
+
+  String get _toGo => switch (daysLeft(now)) {
+    0 => tr('and today is the last day'),
+    1 => tr('with 1 day to go'),
+    final n => tr('with {count} days to go', {'count': n}),
+  };
+
+  _Answer _left(Order o) {
+    final budget =
+        book.budget(o[Say.budget]) ??
+        (o[Say.unknown] == null
+            ? null
+            : book.budget(parseBudget(o[Say.unknown]!, book.budgets)));
+    if (budget == null && o[Say.unknown] != null) {
+      return _unknown(o[Say.unknown]!);
+    }
+    if (budget != null) {
+      final spent = rm(book.spent(budget.id, month));
+      if (budget.monthly == 0) {
+        return _Answer(
+          tr(
+            'No monthly budget for {name} yet. You’ve spent {money} on it this month. Send an amount to set one.',
+            {'name': budget.name, 'money': spent},
+          ),
+          want: Want.monthly,
+          order: Order(Do.setBudget, {Say.budget: budget.id}),
+        );
+      }
+      final left = book.left(budget, month);
+      return _Answer(
+        left < 0
+            ? tr('{name} is {money} over this month. 🙈', {
+                'name': budget.name,
+                'money': rm(-left),
+              })
+            : tr('{name} has {money} left of {plan}, {days}. 👌', {
+                'name': budget.name,
+                'money': rm(left),
+                'plan': rm(budget.monthly),
+                'days': _toGo,
+              }),
+      );
+    }
+    if (book.planned.isEmpty) {
+      return _Answer(
+        tr(
+          'You have no budgets yet, so I can’t tell. Try “Food budget 600”. 😊',
+        ),
+      );
+    }
+    final left = book.leftTotal(month);
+    // The one to look out for.
+    final low = book.planned.where((b) => b.id != billsBudget).toList()
+      ..sort(
+        (a, b) => (book.left(a, month) / a.monthly).compareTo(
+          book.left(b, month) / b.monthly,
+        ),
+      );
+    final warn =
+        low.isNotEmpty && book.left(low.first, month) * 5 <= low.first.monthly
+        ? ' ${_standing(low.first)}'
+        : '';
+    return _Answer(
+      left < 0
+          ? '${tr('You’re {money} over your budgets this month.', {'money': rm(-left)})}$warn 🙈'
+          : '${tr('You have {money} left, {days}.', {'money': rm(left), 'days': _toGo})}$warn 👌',
+    );
+  }
+
+  _Answer _afford(Order o) {
+    final budget = book.budget(o[Say.budget]);
+    final sen = o.sen!;
+    if (budget == null) {
+      return _Answer(
+        tr('Which category would it come from?'),
+        want: Want.budget,
+      );
+    }
+    if (budget.monthly == 0) {
+      return _left(o).asking(Order(Do.setBudget, {Say.budget: budget.id}));
+    }
+    final after = book.left(budget, month) - sen;
+    final values = {'name': budget.name, 'money': rm(after.abs())};
+    return _Answer(
+      after < 0
+          ? tr('Hmm, that would put {name} over by {money}. 😬', values)
+          : tr('Yes! {name} would still have {money} left. 😋', values),
+    );
+  }
+
+  _Answer _spent(Order o) {
+    final from = o[Say.from]!, until = o[Say.until]!;
+    var budget = book.budget(o[Say.budget]);
+    final when = from == until
+        ? dayName(from, now)
+        : from == '$month-01'
+        ? tr('This month')
+        : from.endsWith('-01') && parseDay(until).month == parseDay(from).month
+        ? tr(months[parseDay(from).month - 1])
+        : '${dayName(from, now)} – ${dayName(until, now)}';
+    var spends = [
+      for (final e in book.entries)
+        if (e.kind == Kind.spend &&
+            e.day.compareTo(from) >= 0 &&
+            e.day.compareTo(until) <= 0)
+          e,
+    ];
+    var about = budget?.name;
+    if (o[Say.unknown] case final word? when budget == null) {
+      // "How much on grab?" goes by the names of the spends first.
+      final like = word.toLowerCase();
+      final named = spends
+          .where((e) => ' ${e.label.toLowerCase()} '.contains(' $like '))
+          .toList();
+      if (named.isNotEmpty) {
+        spends = named;
+        about = '“$word”';
+      } else {
+        budget = book.budget(parseBudget(word, book.budgets));
+        if (budget == null) return _unknown(word);
+        about = budget.name;
+      }
+    }
+    if (budget != null) {
+      spends = spends.where((e) => e.budget == budget!.id).toList();
+    }
+    if (spends.isEmpty) {
+      return _Answer(
+        about == null
+            ? tr('{when}: nothing spent. 🎉', {'when': when})
+            : tr('{when}: nothing spent on {name}. 🎉', {
+                'when': when,
+                'name': about,
+              }),
+      );
+    }
+    final values = {
+      'when': when,
+      'money': rm(spends.fold(0, (sum, e) => sum + e.sen)),
+      'name': about ?? '',
+    };
+    final total = about == null
+        ? tr('{when}: {money} spent.', values)
+        : tr('{when}: {money} spent on {name}.', values);
+    // A few by name, or else the categories that took the most.
+    final List<(String, int)> parts;
+    if (spends.length <= 4 || about != null) {
+      parts = [for (final e in spends) (e.label, e.sen)];
+    } else {
+      final sums = <String, int>{};
+      for (final e in spends) {
+        final name = book.budget(e.budget)?.name ?? '';
+        sums[name] = (sums[name] ?? 0) + e.sen;
+      }
+      parts = [for (final MapEntry(:key, :value) in sums.entries) (key, value)];
+    }
+    parts.sort((a, b) => b.$2.compareTo(a.$2));
+    if (parts.length == 1 && parts.single.$1 == about) return _Answer(total);
+    final more = parts.length - 4;
+    return _Answer(
+      [
+        total,
+        for (final (name, sen) in parts.take(4)) '$name ${amount(sen)}',
+        if (more > 0) tr('and {count} more', {'count': more}),
+      ].join('\n'),
+    );
+  }
+
+  _Answer _wallets(Order o) {
+    final one = personal.wallet(o[Say.wallet]);
+    if (hidden) {
+      return _Answer(
+        tr('Your wallet amounts are hidden. Tap the eye in Wallets first. 👀'),
+      );
+    }
+    String line(Wallet w) => w.later
+        ? tr('You owe {name} {money} now.', {
+            'name': w.name,
+            'money': rm(personal.owedOn(w)),
+          })
+        : tr('{name} has {money}.', {
+            'name': w.name,
+            'money': rm(personal.balance(w.id)),
+          });
+    return _Answer(
+      one != null
+          ? '${line(one)} 👌'
+          : [
+              tr('{money} in all your wallets.', {
+                'money': rm(personal.allWallets),
+              }),
+              if (personal.wallets.length > 1)
+                for (final w in personal.wallets.take(8)) line(w),
+            ].join('\n'),
+      wallets: true,
+    );
+  }
+
+  _Answer _owed(Order o) {
+    final person = o[Say.person];
+    String line(Debt d) => d.owedToMe
+        ? tr('{who} owes you {money}.', {
+            'who': d.person,
+            'money': rm(personal.owed(d)),
+          })
+        : tr('You owe {who} {money}.', {
+            'who': d.person,
+            'money': rm(personal.owed(d)),
+          });
+    final debts = [
+      for (final d in personal.openDebts)
+        if (person != null
+            ? d.person.toLowerCase() == person.toLowerCase()
+            : d.owedToMe == (o[Say.mine] == null))
+          d,
+    ];
+    final later = [
+      if (person == null && o[Say.mine] != null && !hidden)
+        for (final w in personal.wallets)
+          if (personal.owedOn(w) > 0)
+            tr('You owe {who} {money}.', {
+              'who': w.name,
+              'money': rm(personal.owedOn(w)),
+            }),
+    ];
+    if (debts.isEmpty && later.isEmpty) {
+      return _Answer(
+        person != null
+            ? tr('Nothing open with {who}. 👍', {'who': person})
+            : o[Say.mine] == null
+            ? tr('Nobody owes you anything. 👍')
+            : tr('You don’t owe anyone. 🎉'),
+      );
+    }
+    return _Answer(
+      [...debts.take(8).map(line), ...later].join('\n'),
+      wallets: later.isNotEmpty,
+    );
+  }
+
+  _Answer _bills() {
+    final open = [
+      for (final b in book.bills)
+        if (!book.billPaid(b, month))
+          if (book
+                  .spends(lastMonthOf(now))
+                  .where((e) => e.bill == b.id)
+                  .lastOrNull
+              case final last?)
+            (b.name, last.sen),
+    ];
+    return _Answer(
+      open.isEmpty
+          ? tr('No bills left to pay this month, as far as I know. 🎉')
+          : [
+              tr('Still to pay, going by last month:'),
+              for (final (name, sen) in open.take(8)) '$name ${amount(sen)}',
+            ].join('\n'),
+    );
+  }
+
+  static String lastMonthOf(DateTime now) =>
+      Book.monthOf(DateTime(now.year, now.month - 1));
+
+  _Answer _saved(Order o) {
+    final jars = [
+      for (final j in book.openJars)
+        if (o[Say.jar] == null || j.id == o[Say.jar]) j,
+    ];
+    return _Answer(
+      jars.isEmpty
+          ? tr('No savings yet. Try “New goal Holiday 2000”. 😊')
+          : [
+              for (final j in jars.take(8))
+                tr('{name}: {saved} of {money}.', {
+                  'name': j.name,
+                  'saved': rm(book.saved(j)),
+                  'money': rm(j.target),
+                }),
+            ].join('\n'),
+    );
+  }
+}
+
+extension on _Answer {
+  _Answer asking(Order order) =>
+      _Answer(text, want: want, order: order, wallets: wallets);
+}

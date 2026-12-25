@@ -135,10 +135,10 @@ void main() {
 
   test('says how to write a spend when a message is not one', () {
     for (final text in [
-      'hello',
-      'good morning everyone',
-      'how much did I spend on food?',
-      'berapa baki makan',
+      'my cat is sleeping',
+      'see you at the office',
+      'why is the sky blue?',
+      'esok hujan ke',
     ]) {
       c.say(text);
       expect(c.readWaiting(c.waiting.single).talk, isTrue, reason: text);

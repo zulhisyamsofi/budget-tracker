@@ -1,6 +1,7 @@
 import 'controller.dart';
 import 'models.dart';
 import 'nudges.dart';
+import 'orders.dart';
 import 'tour.dart';
 
 /// Something the app can do that this person has not tried, asked about in the
@@ -82,20 +83,24 @@ extension Ideas on Controller {
   /// Takes what [person] owes me out of [spend], so that it counts as lent and
   /// leaves the wallet only once.
   Undo splitSpend(Entry spend, String person, int sen) {
-    final undoSpend = this.spend(
-      sen: spend.sen - sen,
-      name: spend.label,
-      budget: spend.budget!,
-      wallet: spend.wallet,
-      edit: spend,
-    );
-    final undoDebt = addDebt(
-      person: person,
-      sen: sen,
-      owedToMe: true,
-      wallet: spend.wallet,
-      day: spend.day,
-    );
+    // One "undo" in the chat takes back both.
+    late final Undo undoSpend, undoDebt;
+    logChange(() {
+      undoSpend = this.spend(
+        sen: spend.sen - sen,
+        name: spend.label,
+        budget: spend.budget!,
+        wallet: spend.wallet,
+        edit: spend,
+      );
+      undoDebt = addDebt(
+        person: person,
+        sen: sen,
+        owedToMe: true,
+        wallet: spend.wallet,
+        day: spend.day,
+      );
+    });
     return () {
       undoDebt();
       undoSpend();
