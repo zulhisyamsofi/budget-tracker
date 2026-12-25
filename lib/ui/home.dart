@@ -719,6 +719,7 @@ class _ChatState extends State<_Chat> {
                                       entries.first.id,
                                     ),
                                     onTry: _try,
+                                    onHistory: widget.onHistory,
                                   )
                                 : const SizedBox(width: double.infinity),
                           ),

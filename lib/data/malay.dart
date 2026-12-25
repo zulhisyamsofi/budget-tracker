@@ -1063,8 +1063,8 @@ const malay = <String, String>{
   'Want me to keep count of your wallets too? Just tell me roughly what you have now.':
       'Nak track baki dompet sekali tak? Bagitahu je lebih kurang ada berapa sekarang.',
   'Okay, let’s do it': 'Okey, jom',
-  'Curious where it all goes? 👀 I’ve kept everything by month.':
-      'Curious tak duit pergi mana? 👀 Semua dah siap susun ikut bulan.',
+  'Curious where it all goes? Tap the big number at the top to look back, month by month.':
+      'Curious tak duit pergi mana? Tekan je nombor besar kat atas tu, semua dah siap susun ikut bulan.',
   'Show me': 'Tunjuk',
   'Quick tip': 'Tip sikit',
   'Typed something wrong? Hold your message to change or delete it.':

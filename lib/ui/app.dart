@@ -12,6 +12,7 @@ import '../data/family/family.dart';
 import '../data/family/service.dart';
 import '../data/ideas.dart';
 import '../data/recap.dart';
+import '../data/tips.dart';
 import '../data/tour.dart';
 import 'backup_files.dart';
 import 'emoji_text.dart';
@@ -573,11 +574,13 @@ class _ShellState extends State<Shell> {
                       ),
                       Tabs.home => HomeScreen(
                         draft: _draft,
-                        onHistory: openHistory,
+                        onHistory: () {
+                          scope.data.knows(Tip.history);
+                          openHistory();
+                        },
                         onIdea: (idea) => switch (idea) {
                           Idea.savings => _go(Tabs.savings),
-                          Idea.family => _space('family'),
-                          _ => openHistory(),
+                          _ => _space('family'),
                         },
                       ),
                       Tabs.wallets => const WalletsScreen(),

@@ -17,6 +17,7 @@ class TipView extends StatefulWidget {
     this.entry, {
     super.key,
     required this.onTry,
+    required this.onHistory,
     required this.wait,
   });
   final Tip tip;
@@ -24,6 +25,7 @@ class TipView extends StatefulWidget {
 
   /// Sends an example.
   final ValueChanged<String> onTry;
+  final VoidCallback onHistory;
 
   /// The reply to the record is still being typed.
   final bool wait;
@@ -63,6 +65,12 @@ class _TipViewState extends State<TipView> {
               title: tr('Quick tip'),
               text: Scope.of(context).data.tipText(widget.tip),
             ),
+            if (widget.tip == Tip.history)
+              Chips<bool>(
+                {true: tr('Show me')},
+                null,
+                (_) => widget.onHistory(),
+              ),
             if (widget.tip == Tip.ask)
               Chips<String>(
                 {tr('How much is left?'): tr('How much is left?')},
