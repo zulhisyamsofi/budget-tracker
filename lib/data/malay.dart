@@ -571,6 +571,11 @@ const malay = <String, String>{
   'Others in your family may pay part of it.':
       'Ahli keluarga lain mungkin bayar sebahagiannya.',
   'in all your wallets': 'dalam semua dompet anda',
+  'See another day': 'Tengok hari lain',
+  'Your wallets on a day': 'Dompet anda pada satu hari',
+  'so far today': 'setakat hari ini',
+  'at the end of {day}': 'pada akhir {day}',
+  'Not added yet': 'Belum ditambah',
   'Add money in': 'Tambah duit masuk',
   'How much came in? (RM)': 'Berapa yang masuk? (RM)',
   'Add money': 'Tambah duit',

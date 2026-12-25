@@ -10,6 +10,7 @@ import 'money_text.dart';
 import 'move_motion.dart';
 import 'nudges.dart';
 import 'scope.dart';
+import 'wallet_day.dart';
 import 'widgets.dart';
 
 /// Stands in for an amount that is hidden.
@@ -92,7 +93,21 @@ class WalletsScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        if (book.walletsSince case final since?
+            when since.compareTo(data.today) < 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            // In line with the words above it.
+            child: Transform.translate(
+              offset: const Offset(-4, 0),
+              child: LinkButton(
+                tr('See another day'),
+                onTap: () => openSheet(context, WalletDaySheet(since: since)),
+              ),
+            ),
+          )
+        else
+          const SizedBox(height: 20),
         if (data.asksForWallets) const WalletNudge(),
         WalletRows(
           {for (final w in book.wallets) w.id: book.balance(w.id)},
@@ -212,6 +227,7 @@ class _WalletSheetState extends State<WalletSheet> {
                     _name.text,
                     opening: opening,
                     edit: edit,
+                    fix: true,
                   );
                   Navigator.pop(context);
                   if (widget.onAdded case final added?) {

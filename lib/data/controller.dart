@@ -236,7 +236,8 @@ class Controller extends ChangeNotifier {
   void setUp(List<({String name, int sen})> wallets) {
     _commit(
       put: [
-        for (final w in wallets) Wallet(newId(), name: w.name, opening: w.sen),
+        for (final w in wallets)
+          Wallet(newId(), name: w.name, opening: w.sen, since: today),
         for (final MapEntry(:key, :value) in starterBudgets.entries)
           Budget(key, name: value),
         const Setting('ready', '1'),
@@ -371,7 +372,15 @@ class Controller extends ChangeNotifier {
     ],
   );
 
-  Undo saveWallet(String name, {int? opening, Wallet? edit}) => _commit(
+  /// Adds a wallet, or changes [edit]. With [fix], a new [opening] puts the
+  /// balance right from today on, and earlier days keep what they showed.
+  /// Without it, the wallet had that amount all along.
+  Undo saveWallet(
+    String name, {
+    int? opening,
+    Wallet? edit,
+    bool fix = false,
+  }) => _commit(
     put: [
       Wallet(
         edit?.id ?? newId(),
@@ -381,6 +390,12 @@ class Controller extends ChangeNotifier {
             ? cashName
             : name.trim(),
         opening: opening ?? edit?.opening ?? 0,
+        since: edit == null ? today : edit.since,
+        fixes: {
+          ...?edit?.fixes,
+          if (fix && edit != null && opening != null && opening != edit.opening)
+            today: (edit.fixes[today] ?? 0) + opening - edit.opening,
+        },
       ),
     ],
   );

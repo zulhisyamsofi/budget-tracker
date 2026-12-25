@@ -80,6 +80,41 @@ class Book {
 
   int get allWallets => wallets.fold(0, (sum, w) => sum + balance(w.id));
 
+  /// The first day that something is known about [wallet], or null when nothing
+  /// is. One from before that day was kept counts from the first record of all,
+  /// so that it is not missing from the sum.
+  String? walletSince(Wallet wallet) {
+    final since = wallet.since;
+    if (since == null) return entries.firstOrNull?.day;
+    final first = entries
+        .where((e) => e.wallet == wallet.id || e.to == wallet.id)
+        .firstOrNull
+        ?.day;
+    return first != null && first.compareTo(since) < 0 ? first : since;
+  }
+
+  /// The first day that [balanceOn] knows any wallet.
+  String? get walletsSince => wallets
+      .map(walletSince)
+      .nonNulls
+      .fold(null, (a, b) => a == null || b.compareTo(a) < 0 ? b : a);
+
+  /// What was in [wallet] when [day] ended, or null before it was there.
+  int? balanceOn(Wallet wallet, String day) {
+    final since = walletSince(wallet);
+    if (since == null || day.compareTo(since) < 0) return null;
+    var sum = wallet.opening;
+    for (final MapEntry(key: fixed, value: sen) in wallet.fixes.entries) {
+      if (fixed.compareTo(day) > 0) sum -= sen;
+    }
+    for (final e in entries) {
+      if (e.day.compareTo(day) > 0) break;
+      if (e.wallet == wallet.id) sum += e.kind.sign * e.sen;
+      if (e.to == wallet.id) sum += e.sen;
+    }
+    return sum;
+  }
+
   static String monthOf(DateTime day) => dayKey(day).substring(0, 7);
 
   Iterable<Entry> spends(String month) =>

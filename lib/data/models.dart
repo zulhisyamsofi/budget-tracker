@@ -25,8 +25,13 @@ sealed class Item {
 }
 
 class Wallet extends Item {
-  const Wallet(super.id, {required String name, this.opening = 0})
-    : savedName = name;
+  const Wallet(
+    super.id, {
+    required String name,
+    this.opening = 0,
+    this.since,
+    this.fixes = const {},
+  }) : savedName = name;
 
   /// As it is saved. The first cash wallet is saved in English and shown in the
   /// language on screen, until the person gives it another name.
@@ -40,10 +45,22 @@ class Wallet extends Item {
   /// What was in it before any entry. Below zero is allowed, because fixing
   /// a balance moves this number.
   final int opening;
+
+  /// The day it was added. Null for one from before this was kept.
+  final String? since;
+
+  /// What each day's fixing added to [opening], so that the days before it
+  /// still show what they did. An older app leaves this out.
+  final Map<String, int> fixes;
   @override
   String get table => 'wallet';
   @override
-  Map<String, Object?> toJson() => {'name': savedName, 'opening': opening};
+  Map<String, Object?> toJson() => {
+    'name': savedName,
+    'opening': opening,
+    if (since != null) 'since': since,
+    if (fixes.isNotEmpty) 'fixes': fixes,
+  };
 }
 
 class Budget extends Item {
@@ -242,8 +259,11 @@ Item itemFromJson(
     _ => throw FormatException('Bad $table $key'),
   };
   if (id.isEmpty) throw const FormatException('Missing id');
-  int money(String key, {bool signed = false}) {
-    final value = get<int>(key);
+  int money(String key, {bool signed = false, Map<String, Object?>? from}) {
+    final value = switch ((from ?? j)[key]) {
+      final int value => value,
+      _ => throw FormatException('Bad $table $key'),
+    };
     if ((value < 0 && !signed) || value.abs() > 99999999999) {
       throw FormatException('Bad $table $key');
     }
@@ -255,6 +275,15 @@ Item itemFromJson(
       id,
       name: get('name'),
       opening: money('opening', signed: true),
+      since: switch (get<String?>('since')) {
+        final day? => dayKey(parseDay(day)),
+        null => null,
+      },
+      fixes: {
+        if (get<Map<String, Object?>?>('fixes') case final fixes?)
+          for (final day in fixes.keys)
+            dayKey(parseDay(day)): money(day, signed: true, from: fixes),
+      },
     ),
     'budget' => Budget(id, name: get('name'), monthly: money('monthly')),
     'bill' => Bill(id, name: get('name')),
