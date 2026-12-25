@@ -523,6 +523,49 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
   });
 
+  testWidgets('a new family is all set once its code is seen', (tester) async {
+    HttpOverrides.global = null;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.runAsync(() async {
+      data = await phone('Maybank');
+      data
+        ..set('tour', 'ready')
+        ..set('space', 'family');
+    });
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: BudgetApp(data: data),
+      ),
+    );
+    await settle(tester);
+    expect(find.textContaining('all set'), findsNothing);
+    await tap(tester, 'Start a family');
+    await type(tester, 0, 'Hisyam');
+    await tap(tester, 'Start');
+    for (var i = 0; i < 10 && !data.family.inside; i++) {
+      await settle(tester);
+    }
+    expect(find.text('Keep this code safe'), findsOneWidget);
+    await tap(tester, 'I have written it down');
+    expect(find.textContaining('Your family budget is ready'), findsOneWidget);
+    await shot(tester, '46-family-all-set');
+    await tap(tester, 'Add my first spend');
+    expect(find.textContaining('What was your last one?'), findsOneWidget);
+    await type(tester, 0, 'Groceries 50');
+    await tap(tester, find.bySemanticsLabel('Send'));
+    expect(find.text('Set a budget'), findsOneWidget);
+    await tap(tester, 'Not now');
+    expect(find.text('Got it'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 30));
+  });
+
   testWidgets('keep a backup, lose the phone, and get it back', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;

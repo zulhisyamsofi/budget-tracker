@@ -15,6 +15,7 @@ import '../data/money_replies.dart';
 import '../data/nudges.dart';
 import '../data/recap.dart';
 import '../data/replies.dart';
+import '../data/tour.dart';
 import 'auto_backup.dart';
 import 'bills.dart';
 import 'budget_sheets.dart';
@@ -31,6 +32,7 @@ import 'reactions.dart';
 import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
+import 'tour.dart';
 import 'wallets.dart';
 import 'widgets.dart';
 import 'win.dart';
@@ -274,7 +276,7 @@ class _RecapView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
-          _Bubble(
+          Bubble(
             mine: false,
             text: recapText(
               recap,
@@ -345,6 +347,7 @@ class _Chat extends StatefulWidget {
 
 class _ChatState extends State<_Chat> {
   final _scroll = ScrollController();
+  final _bar = GlobalKey();
 
   // What the talk looked like the last time, to see what is new in it.
   bool? _shared;
@@ -384,6 +387,12 @@ class _ChatState extends State<_Chat> {
         onFixed: (id, undo) => _tellFixed(scope, id, undo),
       ),
     );
+  }
+
+  /// Sends an example, as if it was typed.
+  void _try(String text) {
+    final box = _bar.currentContext!.findRenderObject()! as RenderBox;
+    _send(text, box.localToGlobal(Offset.zero) & box.size);
   }
 
   /// Finds what came into the talk since the last look, and how it arrives.
@@ -490,15 +499,27 @@ class _ChatState extends State<_Chat> {
     final today = scope.data.now;
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
-    final bills = scope.data.billsToPay;
+    final tour = scope.data.tourStep(
+      asksForBudget:
+          entries.isNotEmpty && scope.data.asksForBudget(entries.first),
+    );
+    // Everything else waits for the guide to end.
+    final bills = tour == null
+        ? scope.data.billsToPay
+        : const <({Bill bill, int sen})>[];
     final askBackup =
+        tour == null &&
         scope.data.asksForBackup &&
         bills.isEmpty &&
         scope.data.newRecap == null &&
         book.planned.isNotEmpty &&
         !(entries.isNotEmpty && scope.data.asksForBudget(entries.first));
     // The bills, the month and the backup come before last week.
-    final win = bills.isEmpty && scope.data.newRecap == null && !askBackup
+    final win =
+        tour == null &&
+            bills.isEmpty &&
+            scope.data.newRecap == null &&
+            !askBackup
         ? book.weekWin(today)
         : null;
     final waiting = scope.data.waiting;
@@ -545,8 +566,10 @@ class _ChatState extends State<_Chat> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (entries.isEmpty && waiting.isEmpty)
-                          _Bubble(
+                        if (tour != null && waiting.isEmpty)
+                          TourView(tour, key: ValueKey(tour), onTry: _try)
+                        else if (entries.isEmpty && waiting.isEmpty)
+                          Bubble(
                             mine: false,
                             title: tr('Tell me what you spend'),
                             text: scope.data.shared
@@ -558,7 +581,8 @@ class _ChatState extends State<_Chat> {
                                   ),
                           ),
                         // One nudge at a time: the newest reply may ask.
-                        if (book.planned.isEmpty &&
+                        if (tour == null &&
+                            book.planned.isEmpty &&
                             waiting.isEmpty &&
                             !(entries.isNotEmpty &&
                                 scope.data.asksForBudget(entries.first)))
@@ -573,7 +597,7 @@ class _ChatState extends State<_Chat> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               spacing: 8,
                               children: [
-                                _Bubble(
+                                Bubble(
                                   mine: false,
                                   text: tr(
                                     'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
@@ -588,7 +612,7 @@ class _ChatState extends State<_Chat> {
                             ),
                           ),
                         if (askBackup && waiting.isEmpty) ...[
-                          _Bubble(
+                          Bubble(
                             mine: false,
                             title: scope.data.backup.on
                                 ? tr('One more step')
@@ -671,7 +695,7 @@ class _ChatState extends State<_Chat> {
               ),
             ),
           ),
-          _ChatBar(widget.draft, key: const ValueKey('bar'), onSend: _send),
+          _ChatBar(widget.draft, key: _bar, onSend: _send),
         ],
       ),
     );
@@ -909,7 +933,7 @@ class _WaitingView extends StatelessWidget {
         children: [
           _Landing(
             arrival?.fresh == Fresh.answer ? null : arrival,
-            (place) => _Bubble(
+            (place) => Bubble(
               place: place,
               mine: true,
               title: read.name.isNotEmpty
@@ -928,10 +952,10 @@ class _WaitingView extends StatelessWidget {
             ),
           ),
           if (tried != null) ...[
-            _Bubble(mine: false, text: _whichBudget),
+            Bubble(mine: false, text: _whichBudget),
             _Landing(
               arrival?.fresh == Fresh.answer ? arrival : null,
-              (place) => _Bubble(place: place, mine: true, title: tried),
+              (place) => Bubble(place: place, mine: true, title: tried),
             ),
           ],
           TypedReply(
@@ -942,7 +966,7 @@ class _WaitingView extends StatelessWidget {
               children: [
                 Semantics(
                   liveRegion: true,
-                  child: _Bubble(
+                  child: Bubble(
                     mine: false,
                     text: switch (missing) {
                       Missing.amount when read.talk && data.shared => notASpend,
@@ -1114,7 +1138,7 @@ class _WaitingMoney extends StatelessWidget {
         children: [
           _Landing(
             arrival?.fresh == Fresh.answer ? null : arrival,
-            (place) => _Bubble(
+            (place) => Bubble(
               place: place,
               mine: true,
               title: !known
@@ -1134,10 +1158,10 @@ class _WaitingMoney extends StatelessWidget {
             ),
           ),
           if (tried != null) ...[
-            _Bubble(mine: false, text: question),
+            Bubble(mine: false, text: question),
             _Landing(
               arrival?.fresh == Fresh.answer ? arrival : null,
-              (place) => _Bubble(place: place, mine: true, title: tried),
+              (place) => Bubble(place: place, mine: true, title: tried),
             ),
           ],
           TypedReply(
@@ -1148,7 +1172,7 @@ class _WaitingMoney extends StatelessWidget {
               children: [
                 Semantics(
                   liveRegion: true,
-                  child: _Bubble(
+                  child: Bubble(
                     mine: false,
                     text: tried != null && asksWallet
                         ? tr(
@@ -1246,8 +1270,7 @@ class _WaitingFix extends StatelessWidget {
           if (said.isNotEmpty || tried != null)
             _Landing(
               arrival,
-              (place) =>
-                  _Bubble(place: place, mine: true, title: tried ?? said),
+              (place) => Bubble(place: place, mine: true, title: tried ?? said),
             ),
           TypedReply(
             arrival,
@@ -1257,7 +1280,7 @@ class _WaitingFix extends StatelessWidget {
               children: [
                 Semantics(
                   liveRegion: true,
-                  child: _Bubble(
+                  child: Bubble(
                     mine: false,
                     text: tried == null
                         ? tr('Oops, my bad! Where should “{item}” go?', {
@@ -1339,8 +1362,9 @@ class _LandingState extends State<_Landing> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({
+class Bubble extends StatelessWidget {
+  const Bubble({
+    super.key,
     required this.mine,
     this.other = false,
     this.title,
@@ -1519,7 +1543,7 @@ class _EntryViewState extends State<_EntryView> {
     final comesIn = entry.kind.sign > 0;
     final coins = entry.kind == Kind.move && from != null && to != null;
     Widget bubble({Key? place, VoidCallback? onTap, VoidCallback? onHold}) =>
-        _Bubble(
+        Bubble(
           place: place,
           onTap: onTap,
           onHold: onHold,
@@ -1603,10 +1627,10 @@ class _EntryViewState extends State<_EntryView> {
             ],
           ),
           if (budget != null && scope.data.asked.contains(entry.id)) ...[
-            _Bubble(mine: false, text: _whichBudget),
+            Bubble(mine: false, text: _whichBudget),
             _Landing(
               answers ? arrival : null,
-              (place) => _Bubble(place: place, mine: true, title: budget.name),
+              (place) => Bubble(place: place, mine: true, title: budget.name),
             ),
           ],
           if (told)
@@ -1614,7 +1638,7 @@ class _EntryViewState extends State<_EntryView> {
               arrival,
               scene: coins ? CoinHop(from, to.name) : null,
               sceneTime: coins ? CoinHop.time : typingTime,
-              child: _Bubble(
+              child: Bubble(
                 mine: false,
                 text: moneyReply(book, entry, hidden: scope.data.hidden),
               ),
@@ -1626,7 +1650,7 @@ class _EntryViewState extends State<_EntryView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
-                  _Bubble(
+                  Bubble(
                     mine: false,
                     text:
                         replyTo(book, budget, entry).text +
@@ -1646,7 +1670,7 @@ class _EntryViewState extends State<_EntryView> {
                       ),
                     ),
                   if (scope.data.asksForBudget(entry)) ...[
-                    _Bubble(
+                    Bubble(
                       mine: false,
                       text: tr('Want to set a monthly budget for {name}?', {
                         'name': budget.name,

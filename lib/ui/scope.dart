@@ -44,6 +44,7 @@ class Scope extends InheritedWidget {
     required this.notice,
     required this.files,
     required this.openLink,
+    this.leavePractice,
     required super.child,
   });
   final Controller data;
@@ -54,6 +55,9 @@ class Scope extends InheritedWidget {
 
   /// Opens a link in the browser. False when that did not work.
   final Future<bool> Function(Uri) openLink;
+
+  /// Set while the guide is shown again with pretend money.
+  final VoidCallback? leavePractice;
 
   static Scope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Scope>()!;

@@ -9,6 +9,7 @@ import 'import.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
+import 'tour.dart';
 import 'usage.dart';
 import 'widgets.dart';
 
@@ -101,6 +102,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               : tr('Spendee or Money Manager'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const ImportSheet()),
+        ),
+        _Heading(tr('Help')),
+        RowCard(
+          tr('Show me around'),
+          sub: tr('Practise with pretend money'),
+          icon: Icons.chevron_right_rounded,
+          onTap: () => showAround(context),
         ),
         _Heading(tr('About')),
         RowCard(

@@ -663,6 +663,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      await tap(tr('Get started'));
+
       final tag = '${l.name}-${size.width.round()}';
       await shot(tester, '$tag-0-start');
       await tap(tr('Coming from another app? (Beta)'));

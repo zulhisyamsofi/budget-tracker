@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/language.dart';
 import '../data/book.dart';
 import '../data/money.dart';
+import 'emoji_text.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
@@ -39,7 +40,17 @@ void _show(BuildContext context, String title, String text) {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Padding(
                   padding: const EdgeInsets.all(22),
-                  child: _Win(title, text),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: Win(title, text)),
+                      const SizedBox(height: 24),
+                      BigButton(
+                        tr('Back'),
+                        onTap: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -51,14 +62,17 @@ void _show(BuildContext context, String title, String text) {
 }
 
 /// Two circles roll in and bump, the tick draws itself, and coins burst out.
-class _Win extends StatefulWidget {
-  const _Win(this.title, this.text);
+class Win extends StatefulWidget {
+  const Win(this.title, this.text, {super.key, this.wait = false});
   final String title, text;
+
+  /// Something is still over it.
+  final bool wait;
   @override
-  State<_Win> createState() => _WinState();
+  State<Win> createState() => _WinState();
 }
 
-class _WinState extends State<_Win> with SingleTickerProviderStateMixin {
+class _WinState extends State<Win> with SingleTickerProviderStateMixin {
   late final _run = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2900),
@@ -67,9 +81,19 @@ class _WinState extends State<_Win> with SingleTickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _begin();
+  }
+
+  @override
+  void didUpdateWidget(Win old) {
+    super.didUpdateWidget(old);
+    _begin();
+  }
+
+  void _begin() {
     if (isStill(context)) {
       _run.value = 1;
-    } else if (_run.isDismissed) {
+    } else if (_run.isDismissed && !widget.wait) {
       _run.forward();
     }
   }
@@ -104,15 +128,16 @@ class _WinState extends State<_Win> with SingleTickerProviderStateMixin {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: RepaintBoundary(
-            child: CustomPaint(painter: _WinPainter(_run, p)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 180),
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _WinPainter(_run, p)),
+            ),
           ),
         ),
-        _rise(0.44, Text(widget.title, style: big(46).copyWith(color: p.ink))),
+        _rise(0.44, Words(widget.title, style: big(46).copyWith(color: p.ink))),
         const SizedBox(height: 14),
         _rise(0.5, Quiet(widget.text, size: 18)),
-        const SizedBox(height: 24),
-        BigButton(tr('Back'), onTap: () => Navigator.pop(context)),
       ],
     );
   }

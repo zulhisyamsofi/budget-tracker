@@ -235,7 +235,8 @@ class Controller extends ChangeNotifier {
     });
   }
 
-  void setUp(List<({String name, int sen})> wallets) {
+  /// With [tour], what comes next is the end of the welcome.
+  void setUp(List<({String name, int sen})> wallets, {bool tour = false}) {
     _commit(
       put: [
         for (final w in wallets)
@@ -244,6 +245,7 @@ class Controller extends ChangeNotifier {
           Budget(key, name: value),
         const Setting('ready', '1'),
         Setting('language', speaks.name),
+        if (tour) const Setting('tour', 'ready'),
       ],
     );
     unawaited(usage.check());
@@ -651,6 +653,11 @@ class Controller extends ChangeNotifier {
         !items.any((i) => i is Setting && i.id == 'language')) {
       items = [...items, Setting('language', speaks.name)];
     }
+    // Someone who is back knows the app.
+    items = [
+      for (final i in items)
+        if (i is! Setting || i.id != 'tour') i,
+    ];
     await _store.write(put: items, clear: true);
     personal = Book(items);
     backup.touch();
