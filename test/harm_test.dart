@@ -152,7 +152,16 @@ void main() {
               'billsLater',
             ])
               setting(broken, '{"a":[1'),
-            for (final odd in ['asked', 'emojis', 'colour', 'mode', 'language'])
+            for (final odd in [
+              'asked',
+              'emojis',
+              'colour',
+              'mode',
+              'language',
+              'tour',
+              'ideas',
+              'ideaDay',
+            ])
               setting(odd, '\ud800 ,, 💥'),
           ]),
         ),
@@ -166,6 +175,7 @@ void main() {
     await tester.runAsync(() async {
       c.set('waiting', '[{"text":"Sofa 900","day":"x","tried":5},3]');
       c.set('plan 2026-11', '{"fun":"lots","health":5}');
+      c.set('tour', '\ud800');
       await c.saved;
     });
     await tester.pump(const Duration(seconds: 1));

@@ -246,6 +246,38 @@ void main() {
     expect(data.book.allWallets, 1500);
   });
 
+  testWidgets('harmful names and settings do nothing', (tester) async {
+    await open(tester);
+    await tap(tester, 'Get started');
+    await tap(tester, 'Just me');
+    await tap(tester, 'Bank');
+    final name = find.byType(TextField).first;
+    // Nothing that can be seen, so it is just "Bank".
+    await tester.enterText(name, '\u200B\u202E');
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    await tap(tester, 'E-wallet');
+    await tester.enterText(name, "'; DROP TABLE items; <script>\u202E");
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add');
+    await tap(tester, 'Next');
+    expect(
+      [for (final w in data.wallets) w.name],
+      ['Bank', "'; DROP TABLE items; <script>"],
+    );
+    // As they could come back from a changed backup file.
+    data
+      ..set('tour', '<b>')
+      ..set('ideas', '::,,split,savings:x:y,\u0000')
+      ..set('ideaDay', '9999999');
+    await tester.pumpAndSettle();
+    for (final said in ['Lunch 1', 'Dinner 90', 'Petrol 5', 'Groceries 9']) {
+      await say(tester, said);
+    }
+    expect(data.book.entries, hasLength(4));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('only pay later still gets a wallet for own money', (
     tester,
   ) async {

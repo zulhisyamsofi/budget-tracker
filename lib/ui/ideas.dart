@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/clean.dart';
 import '../data/ideas.dart';
 import '../data/language.dart';
 import '../data/models.dart';
@@ -138,6 +139,7 @@ class _SplitSheetState extends State<SplitSheet> {
     final scope = Scope.of(context);
     final p = scope.palette;
     final spend = widget.spend;
+    final person = cleanText(_person.text).trim();
     final sen = parseSen(_amount.text) ?? 0;
     final fits = sen > 0 && sen < spend.sen;
     return SheetFrame(
@@ -164,10 +166,10 @@ class _SplitSheetState extends State<SplitSheet> {
           tr('Save'),
           colour: p.mine,
           ink: p.onMine,
-          onTap: !fits || _person.text.trim().isEmpty
+          onTap: !fits || person.isEmpty
               ? null
               : () {
-                  final undo = scope.data.splitSpend(spend, _person.text, sen);
+                  final undo = scope.data.splitSpend(spend, person, sen);
                   Navigator.pop(context);
                   scope.notice.show(tr('Debt saved'), undo);
                 },

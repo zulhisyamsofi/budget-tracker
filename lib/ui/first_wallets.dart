@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/clean.dart';
 import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -222,7 +223,7 @@ class _WalletSheetState extends State<_WalletSheet> {
     final p = Scope.of(context).palette;
     final place = widget.place;
     final cash = place == Place.cash;
-    final typed = _name.text.trim();
+    final typed = cleanText(_name.text).trim();
     // Without a name it is just "Bank".
     final name = typed.isEmpty ? place.title : typed;
     final taken = widget.taken.contains(name.toLowerCase());

@@ -1,3 +1,3 @@
 /// The same as `version` in pubspec.yaml, without the part after the plus sign.
 /// A test compares them.
-const appVersion = '0.21.1';
+const appVersion = '0.22.0';
