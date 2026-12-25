@@ -11,7 +11,8 @@ import 'package:flutter/rendering.dart';
 import 'emoji_text.dart';
 import 'scope.dart';
 
-const _flight = Duration(milliseconds: 620);
+/// How long a sent message is on its way.
+const landingTime = Duration(milliseconds: 620);
 
 /// How long the dots of a reply show.
 const typingTime = Duration(milliseconds: 650);
@@ -285,7 +286,7 @@ class _TypedReplyState extends State<TypedReply>
     a._answered = true;
     _stage = _Stage.waiting;
     // The dots come up once the message has landed.
-    _next = Timer(a.delay + _flight, () {
+    _next = Timer(a.delay + landingTime, () {
       _show(_Stage.typing);
       _next = Timer(widget.sceneTime, () => _show(_Stage.said));
     });
@@ -399,7 +400,7 @@ class Flight extends StatefulWidget {
 }
 
 class _FlightState extends State<Flight> with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(vsync: this, duration: _flight)
+  late final _run = AnimationController(vsync: this, duration: landingTime)
     ..forward().whenComplete(() {
       widget.sent.landed.value = true;
       widget.onDone?.call();

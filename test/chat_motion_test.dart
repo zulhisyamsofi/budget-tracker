@@ -222,6 +222,116 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
+  final pencil = find.byKey(const ValueKey('pencil'));
+  double shows(WidgetTester tester) => tester
+      .widget<Opacity>(
+        find.ancestor(of: pencil, matching: find.byType(Opacity)).first,
+      )
+      .opacity;
+
+  testWidgets('a pencil next to a sent message fades away in five seconds', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(pencil, findsNothing, reason: 'not next to old messages');
+    await send(tester, 'Lunch 18');
+    await run(tester, 640);
+    expect(shows(tester), moreOrLessEquals(1, epsilon: 0.02));
+    expect(
+      tester.getRect(pencil).right,
+      lessThan(tester.getRect(find.text('Lunch')).left),
+    );
+    await run(tester, 1000);
+    expect(shows(tester), moreOrLessEquals(0.8, epsilon: 0.03));
+    final at = tester.getRect(find.text('Lunch'));
+    await run(tester, 2000);
+    expect(shows(tester), moreOrLessEquals(0.4, epsilon: 0.03));
+    await run(tester, 1800);
+    expect(shows(tester), moreOrLessEquals(0.04, epsilon: 0.03));
+    await run(tester, 280);
+    expect(pencil, findsNothing);
+    final then = tester.getRect(find.text('Lunch'));
+    expect(then.left, at.left, reason: 'the message stays where it was');
+    expect(then.width, at.width);
+
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chat'));
+    await tester.pump();
+    expect(pencil, findsNothing, reason: 'it only shows once');
+  });
+
+  testWidgets('the pencil changes the wallet, and does not come back', (
+    tester,
+  ) async {
+    await open(tester);
+    await send(tester, 'Lunch 18');
+    await run(tester, 2400);
+    await tester.tap(pencil);
+    await run(tester, 1200);
+    expect(find.text('Paid from'), findsOneWidget);
+    await tester.tap(find.text('Cash').last);
+    await run(tester, 200);
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('From Cash'), findsOneWidget);
+    expect(pencil, findsNothing);
+
+    // Neither with another category, nor after Undo.
+    data.spend(
+      sen: 1800,
+      name: 'Lunch',
+      budget: 'fun',
+      wallet: data.wallets.first.id,
+      day: data.today,
+      edit: data.book.entries.last,
+    );
+    await run(tester, 1600);
+    expect(pencil, findsNothing);
+    final undo = data.removeEntry(data.book.entries.last);
+    await tester.pumpAndSettle();
+    undo();
+    await run(tester, 200);
+    await tester.pumpAndSettle();
+    expect(find.text('Lunch'), findsOneWidget);
+  });
+
+  testWidgets('each new message has its own pencil, money in as well', (
+    tester,
+  ) async {
+    await open(tester);
+    await send(tester, 'Dinner 20, groceries 30');
+    await run(tester, 1500);
+    expect(pencil, findsNWidgets(2));
+    await tester.pumpAndSettle();
+    expect(pencil, findsNothing);
+    await send(tester, 'Salary 5000');
+    await run(tester, 800);
+    expect(pencil, findsOneWidget);
+    await tester.pumpAndSettle();
+
+    // Once the question is answered.
+    await send(tester, 'Xylophone 40');
+    await run(tester, 1600);
+    expect(pencil, findsNothing);
+    await tester.tap(find.text('Fun').last);
+    await run(tester, 800);
+    expect(pencil, findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the pencil keeps its five seconds without motion', (
+    tester,
+  ) async {
+    await open(tester, still: true);
+    await send(tester, 'Lunch 18');
+    await run(tester, 2500);
+    expect(shows(tester), moreOrLessEquals(0.5, epsilon: 0.05));
+    await run(tester, 2600);
+    expect(pencil, findsNothing);
+  });
+
   testWidgets('nothing moves for someone who asked for less motion', (
     tester,
   ) async {

@@ -24,6 +24,7 @@ import 'bills.dart';
 import 'budget_sheets.dart';
 import 'chat_motion.dart';
 import 'day_label.dart';
+import 'edit_offer.dart';
 import 'emoji_text.dart';
 import 'grid_motion.dart';
 import 'ideas.dart';
@@ -372,6 +373,9 @@ class _ChatState extends State<_Chat> {
   /// The new parts of the talk, by record, and by place for open questions.
   final _arrivals = <String, Arrival>{};
   final _questions = <int, Arrival>{};
+
+  /// The new messages with a pencil next to them, by record.
+  final _offers = <String, EditOffer>{};
   var _notes = <String>{};
   final _questionPlaces = <GlobalKey>[];
 
@@ -427,9 +431,10 @@ class _ChatState extends State<_Chat> {
     if (!same) {
       _arrivals.clear();
       _questions.clear();
+      _offers.clear();
       return;
     }
-    if (MediaQuery.disableAnimationsOf(context)) return;
+    final still = MediaQuery.disableAnimationsOf(context);
 
     final now = data.now.millisecondsSinceEpoch;
     final fresh = [
@@ -444,6 +449,13 @@ class _ChatState extends State<_Chat> {
     ];
     // Many at once are a family catching up.
     if (fresh.length > 5) fresh.clear();
+    for (final (i, e) in fresh.indexed) {
+      if (!data.canChange(e)) continue;
+      _offers[e.id] = EditOffer(
+        still ? Duration.zero : messageGap * i + landingTime,
+      );
+    }
+    if (still) return;
 
     // With another category the reply is a new one, so it is typed again.
     for (final e in entries) {
@@ -827,6 +839,7 @@ class _ChatState extends State<_Chat> {
                             child: _EntryView(
                               entry,
                               arrival,
+                              offer: _offers[entry.id],
                               guessed: guessed == entry.id,
                             ),
                           ),
@@ -1647,6 +1660,7 @@ class Bubble extends StatelessWidget {
     this.onTap,
     this.onHold,
     this.place,
+    this.beside,
   });
   final bool mine;
 
@@ -1660,6 +1674,9 @@ class Bubble extends StatelessWidget {
 
   /// To find the bubble itself on the screen.
   final Key? place;
+
+  /// Stands before a bubble of the person.
+  final Widget? beside;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
@@ -1750,14 +1767,30 @@ class Bubble extends StatelessWidget {
     );
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: bubble,
+      child: beside == null
+          ? bubble
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                beside!,
+                Flexible(child: bubble),
+              ],
+            ),
     );
   }
 }
 
 class _EntryView extends StatefulWidget {
-  const _EntryView(this.entry, this.arrival, {required this.guessed});
+  const _EntryView(
+    this.entry,
+    this.arrival, {
+    this.offer,
+    required this.guessed,
+  });
   final Entry entry;
+
+  /// Set when it was just sent, to show that it can be changed.
+  final EditOffer? offer;
 
   /// The app chose its category, so it offers to change it.
   final bool guessed;
@@ -1857,42 +1890,47 @@ class _EntryViewState extends State<_EntryView> {
         ?.person;
     final comesIn = entry.kind.sign > 0;
     final coins = entry.kind == Kind.move && from != null && to != null;
-    Widget bubble({Key? place, VoidCallback? onTap, VoidCallback? onHold}) =>
-        Bubble(
-          place: place,
-          onTap: onTap,
-          onHold: onHold,
-          mine: other == null,
-          other: other != null,
-          title: entry.kind == Kind.spend
-              ? entry.label
-              : entry.kind == Kind.income && told && entry.label != moneyIn
-              ? entry.label
-              : moneyTitle(
-                  entry.kind,
-                  person: person,
-                  to: to?.name,
-                  cash: to != null && to == cashWallet(scope.data.wallets),
-                  later: to != null && to.later,
-                ),
-          text: switch ([
-            ?comesIn
-                ? from == null || !told
-                      ? from
-                      : tr('Into {to}', {'to': from})
-                : other != null
-                ? [other, ?budget?.name].join(', ')
-                : from == null
-                ? null
-                : tr('From {from}', {'from': from}),
-            ?stamp.added,
-          ]) {
-            [] => null,
-            final lines => lines.join('\n'),
-          },
-          time: stamp.time,
-          value: '${comesIn ? '+' : ''}${amount(entry.sen)}',
-        );
+    Widget bubble({
+      Key? place,
+      VoidCallback? onTap,
+      VoidCallback? onHold,
+      Widget? beside,
+    }) => Bubble(
+      place: place,
+      beside: beside,
+      onTap: onTap,
+      onHold: onHold,
+      mine: other == null,
+      other: other != null,
+      title: entry.kind == Kind.spend
+          ? entry.label
+          : entry.kind == Kind.income && told && entry.label != moneyIn
+          ? entry.label
+          : moneyTitle(
+              entry.kind,
+              person: person,
+              to: to?.name,
+              cash: to != null && to == cashWallet(scope.data.wallets),
+              later: to != null && to.later,
+            ),
+      text: switch ([
+        ?comesIn
+            ? from == null || !told
+                  ? from
+                  : tr('Into {to}', {'to': from})
+            : other != null
+            ? [other, ?budget?.name].join(', ')
+            : from == null
+            ? null
+            : tr('From {from}', {'from': from}),
+        ?stamp.added,
+      ]) {
+        [] => null,
+        final lines => lines.join('\n'),
+      },
+      time: stamp.time,
+      value: '${comesIn ? '+' : ''}${amount(entry.sen)}',
+    );
     Future<void> pick() async {
       await showReactions(
         context,
@@ -1931,6 +1969,9 @@ class _EntryViewState extends State<_EntryView> {
                     place: _place,
                     onTap: open,
                     onHold: scope.data.canReact(entry) ? pick : open,
+                    beside: other == null
+                        ? EditPencil(widget.offer, onTap: open)
+                        : null,
                   ),
                 ),
               ),
