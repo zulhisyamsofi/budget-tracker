@@ -542,6 +542,95 @@ void main() {
     expect(a.family.behind, isFalse);
   });
 
+  test('harmful records from a member with a changed app do nothing', () async {
+    final a = await start(), b = await join(a, 'Aina');
+    final link = await b.store.loadLink();
+    final fid = link['fid']! as String, me = link['me']! as String;
+    final key = base64Decode(link['key']! as String);
+    Future<void> send(
+      String table,
+      String id,
+      Map<String, Object?> data, {
+      bool shared = false,
+    }) async {
+      final doc = Vault.hex(
+        await Vault.derive(key, 'item $table $id', length: 16),
+      );
+      await b.service.commit([
+        Write.set('families/$fid/items/$doc', {
+          'by': me,
+          's': shared,
+          'c': await Vault.seal(key, {
+            'table': table,
+            'id': id,
+            'data': data,
+          }, about: '$fid $doc $me'),
+        }, stamp: 't'),
+      ]);
+    }
+
+    Map<String, Object?> entry(
+      String label, {
+      String day = '2026-12-23',
+      String kind = 'spend',
+    }) => {'kind': kind, 'sen': 100, 'day': day, 'at': 1, 'label': label};
+    await send('setting', 'since', {'value': '9999'}, shared: true);
+    await send('wallet', 'w', {'name': 'x', 'opening': 1}, shared: true);
+    await send('entry', 'loan', entry('Loan', kind: 'lend'));
+    await send('entry', 'old', entry('Old', day: '0001-01-01'));
+    await send('entry', 'odd', entry("<b>'; DROP TABLE family;\ud800\u202E"));
+    await send('entry', 'long', entry('y' * 4000));
+    await a.family.sync();
+    expect(a.family.trouble, isNull);
+    expect(a.family.book.settings, isEmpty);
+    expect(a.family.book.wallets, isEmpty);
+    expect(
+      {for (final e in a.family.book.entries) e.label},
+      {"<b>'; DROP TABLE family;", 'y' * 1000},
+    );
+    // All of it is still there after opening the app again.
+    await a.family.saved;
+    final again = await phone(a.store);
+    expect(again.family.book.entries, hasLength(2));
+    expect(left(again), 90000);
+  });
+
+  test('an owner who is removed has no hidden way back', () async {
+    final a = await start(), b = await join(a, 'Bad');
+    await a.family.makeOwner(
+      a.family.places.firstWhere((p) => p.uid == b.service.uid),
+    );
+    await b.family.sync(people: true);
+    final link = await b.store.loadLink();
+    final fid = link['fid']! as String, me = link['me']! as String;
+    final uid = b.service.uid!;
+    Write recovery(String id) =>
+        Write.create('recovery/$id', {'f': fid, 'm': me, 'c': 'x'});
+    Write code(String id) => Write.create('families/$fid/codes/$id', {'m': me});
+    final denied = throwsA(
+      isA<ServiceError>().having((e) => e.trouble, 'trouble', Trouble.denied),
+    );
+    // One that the other owners can't see is refused.
+    final hidden = 'a' * 32, unlisted = 'b' * 32;
+    await expectLater(b.service.commit([recovery(hidden)]), denied);
+    // One that is taken off the list opens nothing.
+    await b.service.commit([recovery(unlisted), code(unlisted)]);
+    await b.service.commit([Write.delete('families/$fid/codes/$unlisted')]);
+
+    await a.family.sync(people: true);
+    await a.family.remove(
+      a.family.places.firstWhere((p) => p.uid == b.service.uid),
+    );
+    await expectLater(
+      b.service.commit([
+        Write.set('families/$fid/claims/$uid', {'r': unlisted}),
+        Write.set('families/$fid/members/$uid', {'m': me, 'owner': true}),
+      ]),
+      denied,
+    );
+    await expectLater(b.service.changes('families/$fid', 'items'), denied);
+  });
+
   test('codes', () async {
     var mixedUp = 0;
     for (var i = 0; i < 50; i++) {

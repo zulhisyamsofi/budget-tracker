@@ -1,3 +1,4 @@
+import 'clean.dart';
 import 'language.dart';
 
 /// A calendar day with no time zone, stored as yyyy-mm-dd.
@@ -14,6 +15,15 @@ DateTime parseDay(String key) {
   );
   if (dayKey(day) != key) throw const FormatException('Bad date');
   return day;
+}
+
+bool isDay(String key) {
+  try {
+    parseDay(key);
+    return true;
+  } on FormatException {
+    return false;
+  }
 }
 
 /// Everything saved is an [Item]: one row in the database.
@@ -285,7 +295,10 @@ Item itemFromJson(
       final int value => value,
       _ => throw FormatException('Bad $table $key'),
     };
-    if ((value < 0 && !signed) || value.abs() > 99999999999) {
+    // What a wallet started with moves by its whole balance when that is put
+    // right, so it can be more than the most that one record holds.
+    if ((value < 0 && !signed) ||
+        value.abs() > (signed ? 1000000000000000 : 99999999999)) {
       throw FormatException('Bad $table $key');
     }
     return value;
@@ -294,7 +307,7 @@ Item itemFromJson(
   return switch (table) {
     'wallet' => Wallet(
       id,
-      name: get('name'),
+      name: cleanText(get('name')),
       opening: money('opening', signed: true),
       since: switch (get<String?>('since')) {
         final day? => dayKey(parseDay(day)),
@@ -308,16 +321,24 @@ Item itemFromJson(
       later: get<bool?>('later') ?? false,
       limit: j['limit'] == null ? null : money('limit'),
     ),
-    'budget' => Budget(id, name: get('name'), monthly: money('monthly')),
-    'bill' => Bill(id, name: get('name')),
-    'debt' => Debt(id, person: get('person'), owedToMe: get('owedToMe')),
+    'budget' => Budget(
+      id,
+      name: cleanText(get('name')),
+      monthly: money('monthly'),
+    ),
+    'bill' => Bill(id, name: cleanText(get('name'))),
+    'debt' => Debt(
+      id,
+      person: cleanText(get('person')),
+      owedToMe: get('owedToMe'),
+    ),
     'jar' => Jar(
       id,
-      name: get('name'),
+      name: cleanText(get('name')),
       target: money('target'),
       done: get('done'),
     ),
-    'member' => Member(id, name: get('name')),
+    'member' => Member(id, name: cleanText(get('name'))),
     'setting' => Setting(id, get('value')),
     'entry' => Entry(
       id,
@@ -328,7 +349,7 @@ Item itemFromJson(
       day: dayKey(parseDay(get('day'))),
       at: get('at'),
       wallet: get<String?>('wallet') ?? '',
-      label: get<String?>('label') ?? '',
+      label: cleanText(get<String?>('label') ?? ''),
       budget: get('budget'),
       bill: get('bill'),
       debt: get('debt'),
@@ -341,13 +362,19 @@ Item itemFromJson(
       entry: get('entry'),
       by: by ?? (throw const FormatException('Reaction by nobody')),
       emoji: switch (get<String>('emoji')) {
-        final e when e.isNotEmpty && e.length <= 16 => e,
+        final e when e.isNotEmpty && e.length <= 16 && cleanText(e) == e => e,
         _ => throw const FormatException('Bad reaction emoji'),
       },
     ),
     _ => throw FormatException('Unknown $table'),
   };
 }
+
+/// Whether [item] can be real. For what comes from outside: a file, or someone
+/// else's phone. A date far off would make the list of months endless.
+bool believable(Item item) =>
+    item is! Entry ||
+    item.day.compareTo('1970') >= 0 && item.day.compareTo('2200') < 0;
 
 /// Id of the budget that holds named bills.
 const billsBudget = 'bills';

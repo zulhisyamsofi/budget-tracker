@@ -72,6 +72,9 @@ class CloudBackup extends ChangeNotifier {
 
   static const _slots = 7, _partSize = 900000, _maxParts = 10;
 
+  /// Unpacked. Many times more than ten parts of real records come to.
+  static const _mostBytes = 300 * 1024 * 1024;
+
   Map<String, Object?> _state = {};
   Future<void> _saving = Future.value();
   Future<void>? _sending;
@@ -355,7 +358,7 @@ class CloudBackup extends ChangeNotifier {
         if ((int.tryParse(d.id), d.fields) case (
           final int slot,
           {'n': final int parts, 't': final DateTime at},
-        ))
+        ) when parts >= 1 && parts <= _maxParts)
           CopyInfo(slot, parts, at.toLocal()),
     ]..sort((a, b) => b.at.compareTo(a.at));
     if (copies.isEmpty) {
@@ -384,7 +387,11 @@ class CloudBackup extends ChangeNotifier {
         about: _about(path, copy.slot),
       );
       opened =
-          jsonDecode(utf8.decode(GZipDecoder().decodeBytes(bytes)))
+          jsonDecode(
+                utf8.decode(
+                  GZipDecoder().decodeBytes(bytes, maxOutputSize: _mostBytes),
+                ),
+              )
               as Map<String, Object?>;
     } catch (_) {
       throw damaged;

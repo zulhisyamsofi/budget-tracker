@@ -481,7 +481,8 @@ void main() {
     expect(fixed.fixes, {data.today: 20000});
     data.addOld(OldImport(read(bytes(spendee)), data).items());
     final now = data.wallets.first;
-    expect((now.since, now.fixes), (fixed.since, fixed.fixes));
+    expect(now.since, fixed.since);
+    expect(now.fixes, fixed.fixes);
     int? on(String day) => data.personal.balanceOn(now, day);
     // Before today's fix of 200: 1,000 with the dinner, 1,038.50 without it.
     expect(on('2026-12-25'), 120000);

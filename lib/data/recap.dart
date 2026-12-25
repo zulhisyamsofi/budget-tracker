@@ -69,6 +69,18 @@ extension Recaps on Controller {
     for (final b in book.planned) b.id: b.monthly,
   };
 
+  /// Leaves out what is damaged.
+  static Map<String, int> _planOf(String saved) {
+    try {
+      return {
+        for (final MapEntry(:key, :value) in (jsonDecode(saved) as Map).entries)
+          if ((key, value) case (final String id, final int sen)) id: sen,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
   /// Keeps the amounts last month ended with, so that its recap stays true when
   /// the budgets change. Called when the app opens and before such a change.
   void keepPlan() {
@@ -83,11 +95,7 @@ extension Recaps on Controller {
     if (month.compareTo(this.month) >= 0) return null;
     final saved = settings[_planKey(month)];
     if (saved == null && month != lastMonth) return null;
-    return recapOf(
-      book,
-      month,
-      saved == null ? _planNow : (jsonDecode(saved) as Map).cast<String, int>(),
-    );
+    return recapOf(book, month, saved == null ? _planNow : _planOf(saved));
   }
 
   /// Last month's recap in its first week, until it was opened.

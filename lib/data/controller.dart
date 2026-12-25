@@ -199,6 +199,8 @@ class Controller extends ChangeNotifier {
   }
 
   Undo _commit({List<Item> put = const [], List<Item> remove = const []}) {
+    // Read back, so what is on screen is exactly what opens next time.
+    put = [for (final i in put) itemFromJson(i.table, i.id, i.toJson())];
     String key(Item i) => '${i.table} ${i.id}';
     final all = {for (final i in personal.items) key(i): i};
     final before = [

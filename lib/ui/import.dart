@@ -123,6 +123,8 @@ class _ImportSheetState extends State<ImportSheet> {
                 'This is an old kind of Excel file. Open it in Google Sheets or Excel, save it as .xlsx or .csv, and choose that.',
               )
             : tr('This file could not be read.');
+      } catch (_) {
+        _problem = tr('This file could not be read.');
       }
     });
   }

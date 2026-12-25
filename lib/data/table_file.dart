@@ -54,7 +54,7 @@ List<Rows> readTables(Uint8List bytes, {bool inZip = false}) {
     final all = <Rows>[
       for (final file in zip.files)
         if (file.isFile && RegExp(r'\.(csv|xlsx?)$').hasMatch(file.name))
-          ...readTables(file.readBytes()!, inZip: true),
+          ...readTables(_unpacked(file), inZip: true),
     ];
     if (all.isEmpty) throw const NotATable();
     return all;
@@ -65,6 +65,15 @@ List<Rows> readTables(Uint8List bytes, {bool inZip = false}) {
     return [_webTable(text)];
   }
   return [_csv(text)];
+}
+
+/// Stops when there is more in it than the zip says.
+Uint8List _unpacked(ArchiveFile file) {
+  try {
+    return file.readBytes()!;
+  } catch (_) {
+    throw const NotATable();
+  }
 }
 
 String _text(Uint8List bytes) {
@@ -138,7 +147,7 @@ Rows _csv(String text) {
 
 Rows _webTable(String text) {
   String plain(String html) => html
-      .replaceAll(RegExp(r'<[^>]*>'), ' ')
+      .replaceAll(RegExp(r'<[^<>]*>'), ' ')
       .replaceAll('&nbsp;', ' ')
       .replaceAll('&lt;', '<')
       .replaceAll('&gt;', '>')
@@ -148,7 +157,7 @@ Rows _webTable(String text) {
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   final cell = RegExp(
-    r'<t[dh](?:\s[^>]*)?>(.*?)(?=</t[dh]>|<t[dh][\s>]|$)',
+    r'<t[dh](?:\s[^<>]*)?>(.*?)(?=</t[dh]>|<t[dh][\s>]|$)',
     caseSensitive: false,
     dotAll: true,
   );

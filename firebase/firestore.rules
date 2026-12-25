@@ -72,7 +72,10 @@ service cloud.firestore {
         && request.resource.data.c is string
         && request.resource.data.c.size() < 1000
         && mine().owner == true
-        && mine().m == request.resource.data.m;
+        && mine().m == request.resource.data.m
+        // On the family's list too, so that other owners can cancel it.
+        && getAfter(/databases/$(db)/documents/families/$(request.resource.data.f)/codes/$(r)).data.m
+          == request.resource.data.m;
       allow delete: if isOwner(resource.data.f);
     }
 
@@ -96,6 +99,8 @@ service cloud.firestore {
           && request.resource.data.c is string
           && request.resource.data.c.size() <= 900000
           && request.resource.data.n is int
+          && request.resource.data.n >= 1
+          && request.resource.data.n <= 10
           && request.resource.data.d
             == getAfter(/databases/$(db)/documents/backups/$(b)).data.d
           && request.resource.data.t == request.time;
@@ -130,13 +135,15 @@ service cloud.firestore {
             && getAfter(familyPath()).data.by == u
             && request.resource.data.owner == true;
         }
-        // An owner coming back with their recovery code.
+        // An owner coming back with their recovery code. It must still be on
+        // the family's list, or someone removed could keep one aside.
         function recovering() {
           let code = getAfter(/databases/$(db)/documents/families/$(f)/claims/$(u)).data.r;
           let place = get(/databases/$(db)/documents/recovery/$(code)).data;
           return request.auth.uid == u
             && place.f == f
             && place.m == request.resource.data.m
+            && get(/databases/$(db)/documents/families/$(f)/codes/$(code)).data.m == place.m
             && request.resource.data.owner == true;
         }
         allow get: if signedIn() && (request.auth.uid == u || isMember(f));
@@ -169,6 +176,7 @@ service cloud.firestore {
         allow read, delete: if isMember(f);
         allow create: if isMember(f)
           && request.resource.data.keys().hasOnly(['c', 'expires'])
+          && request.resource.data.expires is timestamp
           && request.resource.data.c is string
           && request.resource.data.c.size() < 1000;
       }

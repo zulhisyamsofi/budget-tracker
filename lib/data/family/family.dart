@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../language.dart';
 import '../book.dart';
+import '../clean.dart';
 import '../models.dart';
 import '../store.dart';
 import '../version.dart';
@@ -223,6 +224,15 @@ class Family extends ChangeNotifier {
   static bool _shared(Item item) =>
       item is! Entry && item is! Member && item is! Reaction;
 
+  /// What a family can share. Anything else that a changed app sends, such as
+  /// a setting or a loan, is passed by.
+  static bool _ofFamily(Item item) => switch (item) {
+    Entry(:final kind) =>
+      kind == Kind.spend || kind == Kind.save || kind == Kind.unsave,
+    Wallet() || Debt() || Setting() => false,
+    _ => true,
+  };
+
   /// An extra changes no amount, so a version that doesn't know it can go
   /// without it and has nothing to warn about. It is locked under a label of
   /// its own, which 0.5.0 and older can't open and quietly pass by.
@@ -399,7 +409,9 @@ class Family extends ChangeNotifier {
       if (doc.id != await _docId(item.table, item.id) ||
           doc.fields['s'] != _shared(item) ||
           extra != _extra(item) ||
-          (item is Member && item.id != by)) {
+          (item is Member && item.id != by) ||
+          !_ofFamily(item) ||
+          !believable(item)) {
         return null;
       }
       _skip(doc.id, false);
@@ -515,7 +527,7 @@ class Family extends ChangeNotifier {
           Asking(
             invite: d.id,
             uid: d.fields['uid']! as String,
-            name: ask['name']! as String,
+            name: _tidyName(ask['name']! as String),
             number: await Vault.number(public, secret),
             back: invite['back'] as String?,
             public: public,
@@ -552,7 +564,7 @@ class Family extends ChangeNotifier {
   }
 
   static String _tidyName(String name) {
-    final tidy = name.trim();
+    final tidy = cleanText(name).trim();
     if (tidy.isEmpty) throw FamilyProblem(tr('Please add your name.'));
     return tidy;
   }

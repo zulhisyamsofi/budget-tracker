@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'book.dart';
+import 'clean.dart';
 import 'controller.dart';
 import 'correction.dart';
 import 'models.dart';
@@ -313,12 +314,18 @@ extension Chat on Controller {
 
   List<Waiting> get _saved => [
     if (settings[_key] case final saved? when saved.isNotEmpty)
-      for (final w in jsonDecode(saved) as List)
-        if (w case {'text': final String text, 'day': final String day})
+      for (final w in _list(saved))
+        if (w case {
+          'text': final String text,
+          'day': final String day,
+        } when isDay(day))
           Waiting(
-            text,
+            cleanText(text),
             day,
-            tried: w['tried'] as String?,
+            tried: switch (w['tried']) {
+              final String tried => cleanText(tried),
+              _ => null,
+            },
             facts: {
               if (w['facts'] case final Map<String, Object?> facts)
                 for (final MapEntry(:key, :value) in facts.entries)
@@ -326,6 +333,15 @@ extension Chat on Controller {
             },
           ),
   ];
+
+  /// Nothing when it is damaged. Else the chat could never open again.
+  static List<Object?> _list(String saved) {
+    try {
+      return jsonDecode(saved) as List;
+    } catch (_) {
+      return const [];
+    }
+  }
 
   void _wait(List<Waiting> all) => set(
     _key,
