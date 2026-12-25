@@ -109,6 +109,7 @@ const malay = <String, String>{
       'Rekod anda dah ada. Minta pemilik jemput anda semula ke keluarga.',
   'Choose another day': 'Pilih hari lain',
   'AM': 'PG',
+  'Added {moment}': 'Ditambah {moment}',
   'PM': 'PTG',
   '{name} paid, {money}': '{name} dah dibayar, {money}',
   'Okay, not this month': 'Okey, bukan bulan ini',

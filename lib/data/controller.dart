@@ -88,6 +88,12 @@ class Controller extends ChangeNotifier {
   String? problem;
 
   DateTime get now => _clock();
+
+  /// Set while a message is saved that was written earlier, see [stamp].
+  int? sentAt;
+
+  /// When a new record was written, in milliseconds.
+  int get stamp => sentAt ?? now.millisecondsSinceEpoch;
   String get today => dayKey(now);
   String get month => Book.monthOf(now);
   bool get ready => settings['ready'] == '1' && wallets.isNotEmpty;
@@ -292,7 +298,7 @@ class Controller extends ChangeNotifier {
       kind: Kind.spend,
       sen: sen,
       day: day ?? edit?.day ?? today,
-      at: edit?.at ?? now.millisecondsSinceEpoch,
+      at: edit?.at ?? stamp,
       wallet: shared ? '' : wallet,
       label: label,
       budget: budget,
@@ -342,7 +348,7 @@ class Controller extends ChangeNotifier {
     kind: kind,
     sen: sen,
     day: day ?? today,
-    at: now.millisecondsSinceEpoch + after,
+    at: stamp + after,
     wallet: wallet,
     label: label,
     debt: debt,
@@ -378,7 +384,7 @@ class Controller extends ChangeNotifier {
           kind: Kind.move,
           sen: sen,
           day: edit?.day ?? day ?? today,
-          at: edit?.at ?? now.millisecondsSinceEpoch,
+          at: edit?.at ?? stamp,
           wallet: from,
           to: to,
           extra: same

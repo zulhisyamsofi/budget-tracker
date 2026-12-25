@@ -26,6 +26,43 @@ String dayName(String day, DateTime today) {
       '${date.year == today.year ? '' : ' ${date.year}'}';
 }
 
+/// Such as "1:58 PM".
+String clockTime(DateTime at) {
+  final hour = (at.hour + 11) % 12 + 1;
+  final minute = '${at.minute}'.padLeft(2, '0');
+  return '$hour:$minute ${tr(at.hour < 12 ? 'AM' : 'PM')}';
+}
+
+/// Such as "today, 1:58 PM", to go inside a sentence.
+String momentName(DateTime at, DateTime now) {
+  final day = dayName(dayKey(at), now);
+  final named = day == tr('Today') || day == tr('Yesterday')
+      ? day.toLowerCase()
+      : day;
+  return '$named, ${clockTime(at)}';
+}
+
+/// When something was written, on this phone's clock, from its milliseconds.
+/// Null when that isn't known: a record from another app that only had a date
+/// is saved at midnight, and one from outside can hold any number.
+DateTime? writtenAt(int at) {
+  if (at <= 0 || at >= 7258118400000) return null;
+  final time = DateTime.fromMillisecondsSinceEpoch(at);
+  return time.hour == 0 && time.minute == 0 && time.second == 0 ? null : time;
+}
+
+/// What a message under [day] says about when it was written: its time, or the
+/// whole moment in [added] when that was on another day.
+({String? time, String? added}) stampOf(int at, String day, DateTime now) =>
+    switch (writtenAt(at)) {
+      null => (time: null, added: null),
+      final w when dayKey(w) == day => (time: clockTime(w), added: null),
+      final w => (
+        time: null,
+        added: tr('Added {moment}', {'moment': momentName(w, now)}),
+      ),
+    };
+
 const _weekdays = [
   ['monday', 'mon', 'isnin'],
   ['tuesday', 'tue', 'tues', 'selasa'],

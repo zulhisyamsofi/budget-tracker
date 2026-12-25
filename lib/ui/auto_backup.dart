@@ -12,20 +12,9 @@ import 'scope.dart';
 import 'settings.dart';
 import 'widgets.dart';
 
-/// Such as "today, 1:58 PM".
-String _moment(DateTime at, DateTime now) {
-  final day = dayName(dayKey(at), now);
-  final hour = (at.hour + 11) % 12 + 1;
-  final minute = '${at.minute}'.padLeft(2, '0');
-  final named = day == tr('Today') || day == tr('Yesterday')
-      ? day.toLowerCase()
-      : day;
-  return '$named, $hour:$minute ${tr(at.hour < 12 ? 'AM' : 'PM')}';
-}
-
 String _lastCopy(Controller data) => switch (data.backup.last) {
   null => tr('No copy yet'),
-  final at => tr('Last copy: {moment}', {'moment': _moment(at, data.now)}),
+  final at => tr('Last copy: {moment}', {'moment': momentName(at, data.now)}),
 };
 
 /// How the automatic backup is doing, in a few words.
@@ -358,7 +347,7 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
           for (final info in backup.copies)
             WebButton(
               key: ValueKey(info.slot),
-              _moment(info.at, data.now),
+              momentName(info.at, data.now),
               quiet: true,
               action: () => _open(info),
             ),
@@ -456,7 +445,7 @@ class _Found extends StatelessWidget {
         Quiet(
           [
             tr('This copy is from {moment}.', {
-              'moment': _moment(copy.info.at, data.now),
+              'moment': momentName(copy.info.at, data.now),
             }),
             if (!inside && copy.family != null)
               tr('Your family budget comes back too.'),
