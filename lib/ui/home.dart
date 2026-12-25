@@ -24,6 +24,7 @@ import 'grid_motion.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
 import 'motion.dart';
+import 'move_motion.dart';
 import 'nudges.dart';
 import 'palette.dart';
 import 'reactions.dart';
@@ -1338,6 +1339,7 @@ class _EntryViewState extends State<_EntryView> {
         .firstOrNull
         ?.person;
     final comesIn = entry.kind.sign > 0;
+    final coins = entry.kind == Kind.move && from != null && to != null;
     Widget bubble({Key? place, VoidCallback? onTap, VoidCallback? onHold}) =>
         _Bubble(
           place: place,
@@ -1431,6 +1433,8 @@ class _EntryViewState extends State<_EntryView> {
           if (told)
             TypedReply(
               arrival,
+              scene: coins ? CoinHop(from, to.name) : null,
+              sceneTime: coins ? CoinHop.time : typingTime,
               child: _Bubble(
                 mine: false,
                 text: moneyReply(book, entry, hidden: scope.data.hidden),

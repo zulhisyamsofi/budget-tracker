@@ -182,11 +182,13 @@ class RowCard extends StatelessWidget {
     super.key,
     this.sub,
     this.value,
+    this.valueColour,
     this.icon,
     this.onTap,
   });
   final String title;
   final String? sub, value;
+  final Color? valueColour;
   final IconData? icon;
   final VoidCallback? onTap;
   @override
@@ -216,7 +218,7 @@ class RowCard extends StatelessWidget {
           ),
           if (value != null) ...[
             const SizedBox(width: 12),
-            Text(value!, style: big(23)),
+            Text(value!, style: big(23).copyWith(color: valueColour)),
           ],
           if (icon != null) Icon(icon),
         ],

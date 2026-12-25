@@ -7,6 +7,7 @@ import '../data/money_parser.dart';
 import '../data/nudges.dart';
 import 'money_sheet.dart';
 import 'money_text.dart';
+import 'move_motion.dart';
 import 'nudges.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -93,15 +94,18 @@ class WalletsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         if (data.asksForWallets) const WalletNudge(),
-        for (final w in book.wallets)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: RowCard(
-              w.name,
-              value: data.hidden ? covered : amount(book.balance(w.id)),
-              onTap: () => openSheet(context, WalletSheet(edit: w)),
-            ),
-          ),
+        WalletRows(
+          {for (final w in book.wallets) w.id: book.balance(w.id)},
+          row: (id, sen, colour) {
+            final wallet = book.wallet(id)!;
+            return RowCard(
+              wallet.name,
+              value: data.hidden ? covered : amount(sen),
+              valueColour: data.hidden ? null : colour,
+              onTap: () => openSheet(context, WalletSheet(edit: wallet)),
+            );
+          },
+        ),
         Align(
           alignment: Alignment.centerLeft,
           child: Padding(

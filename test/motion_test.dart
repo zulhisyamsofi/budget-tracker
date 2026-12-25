@@ -6,6 +6,7 @@ import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/move_motion.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -281,5 +282,68 @@ void main() {
       expect(find.byType(RawImage), findsNothing);
     }
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('coins carry moved money from wallet to wallet', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move money'));
+    await run(tester, 'move', 500);
+    await tester.enterText(find.byType(TextField), '200');
+    await run(tester, 'move', 200);
+    await tester.tap(find.text('Move it'));
+    await tester.pump();
+    await run(tester, 'move', 200);
+    expect(find.text('6,356'), findsOneWidget, reason: 'not gone yet');
+    await run(tester, 'move', 480);
+    expect(find.text('6,356'), findsNothing);
+    expect(find.text('180'), findsOneWidget, reason: 'nothing landed yet');
+    await run(tester, 'move', 1600);
+    expect(find.text('6,156'), findsOneWidget);
+    expect(find.text('380'), findsOneWidget);
+    expect(find.text('RM 6,536'), findsOneWidget, reason: 'the same in all');
+    // And back, with money coming in while the coins are on their way.
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    await run(tester, 'move', 600);
+    expect(find.text('6,356'), findsNothing);
+    data.income(1000, data.wallets.last.id);
+    await tester.pumpAndSettle();
+    expect(find.text('6,356'), findsOneWidget);
+    expect(find.text('190'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('coins hop in the chat before it answers a move', (tester) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField), 'Withdrew 200');
+    await run(tester, 'chat', 300);
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pump();
+    await run(tester, 'chat', 1200);
+    expect(find.byType(CoinHop), findsOneWidget);
+    expect(find.textContaining('Cash now has'), findsNothing);
+    await run(tester, 'chat', 2000);
+    expect(find.byType(CoinHop), findsNothing);
+    expect(find.textContaining('Cash now has RM 380'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('moved money shows at once with less motion', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await open(tester);
+    await tester.tap(find.text('Wallets'));
+    await tester.pumpAndSettle();
+    final [bank, cash] = data.wallets;
+    data.move(20000, from: bank.id, to: cash.id);
+    await tester.pump();
+    expect(find.text('6,156'), findsOneWidget);
+    expect(find.text('380'), findsOneWidget);
+    data.set('hide', '1');
+    await tester.pump();
+    expect(find.text('380'), findsNothing);
   });
 }

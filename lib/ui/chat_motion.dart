@@ -12,7 +12,9 @@ import 'emoji_text.dart';
 import 'scope.dart';
 
 const _flight = Duration(milliseconds: 620);
-const _typing = Duration(milliseconds: 650);
+
+/// How long the dots of a reply show.
+const typingTime = Duration(milliseconds: 650);
 const _pop = Duration(milliseconds: 340);
 
 /// From one message to the next when one text holds several.
@@ -237,8 +239,18 @@ class _NewBubbleState extends State<NewBubble>
 
 /// The app's side of a new message: dots while it "types", then the reply.
 class TypedReply extends StatefulWidget {
-  const TypedReply(this.arrival, {super.key, required this.child});
+  const TypedReply(
+    this.arrival, {
+    super.key,
+    this.scene,
+    this.sceneTime = typingTime,
+    required this.child,
+  });
   final Arrival? arrival;
+
+  /// Shown in place of the dots, for [sceneTime].
+  final Widget? scene;
+  final Duration sceneTime;
   final Widget child;
   @override
   State<TypedReply> createState() => _TypedReplyState();
@@ -275,7 +287,7 @@ class _TypedReplyState extends State<TypedReply>
     // The dots come up once the message has landed.
     _next = Timer(a.delay + _flight, () {
       _show(_Stage.typing);
-      _next = Timer(_typing, () => _show(_Stage.said));
+      _next = Timer(widget.sceneTime, () => _show(_Stage.said));
     });
   }
 
@@ -304,7 +316,7 @@ class _TypedReplyState extends State<TypedReply>
     ),
     child: switch (_stage) {
       _Stage.waiting => const SizedBox(width: double.infinity),
-      _Stage.typing => const _Dots(),
+      _Stage.typing => widget.scene ?? const _Dots(),
       _Stage.said => widget.child,
     },
   );
@@ -318,7 +330,7 @@ class _Dots extends StatefulWidget {
 
 class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
   // Longer than it is ever on the screen.
-  late final _run = AnimationController(vsync: this, duration: _typing * 2)
+  late final _run = AnimationController(vsync: this, duration: typingTime * 2)
     ..forward();
 
   @override
