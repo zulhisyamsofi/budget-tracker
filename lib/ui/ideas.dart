@@ -5,6 +5,7 @@ import '../data/ideas.dart';
 import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import 'chat_motion.dart';
 import 'home.dart';
 import 'motion.dart';
 import 'nudges.dart';
@@ -34,6 +35,11 @@ class IdeaView extends StatefulWidget {
 
 class _IdeaViewState extends State<IdeaView> {
   late final _delay = Duration(milliseconds: widget.wait ? 1900 : 0);
+
+  /// Its room opens when it shows, so the messages above don't jump early.
+  late final _arrival = widget.wait
+      ? Arrival(Fresh.message, delay: _delay)
+      : null;
 
   @override
   void initState() {
@@ -87,26 +93,29 @@ class _IdeaViewState extends State<IdeaView> {
         tr('Not now'),
       ),
     };
-    return Rise(
-      delay: _delay,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            Bubble(mine: false, text: question),
-            Answers(
-              yes: yes,
-              onYes: () => switch (widget.idea) {
-                Idea.split => openSheet(context, SplitSheet(entry)),
-                Idea.wallets => openSheet(context, const FirstAmountsSheet()),
-                final idea => widget.onGo(idea),
-              },
-              no: no,
-              onNo: () => data.noToIdea(widget.idea),
-            ),
-          ],
+    return Grow(
+      arrival: _arrival,
+      child: Rise(
+        delay: _delay,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Bubble(mine: false, text: question),
+              Answers(
+                yes: yes,
+                onYes: () => switch (widget.idea) {
+                  Idea.split => openSheet(context, SplitSheet(entry)),
+                  Idea.wallets => openSheet(context, const FirstAmountsSheet()),
+                  final idea => widget.onGo(idea),
+                },
+                no: no,
+                onNo: () => data.noToIdea(widget.idea),
+              ),
+            ],
+          ),
         ),
       ),
     );

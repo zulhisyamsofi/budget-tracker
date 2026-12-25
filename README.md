@@ -97,6 +97,7 @@ flutter test
   phone. `orders.dart` does them and keeps each with its answer and what it changed, so that it can be
   taken back. A new kind of request needs a line in `test/orders_test.dart`, also for messages that look
   like it but are spends.
+  `ideas.dart` and `tips.dart` choose the question or the tip under the newest message: one a day, each once.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
   `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked
   their phone for less motion.

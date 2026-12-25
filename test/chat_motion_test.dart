@@ -60,6 +60,8 @@ void main() {
       data
         ..setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
         ..saveBudgets(const {'groceries': 90000, 'eating': 50000, 'fun': 35000})
+        // No question or tip of the app, for this day.
+        ..set('ideaDay', data.today)
         ..say('Groceries 64')
         ..say('Breakfast 9')
         ..say('Coffee 12');

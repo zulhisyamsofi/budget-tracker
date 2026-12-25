@@ -17,6 +17,7 @@ import '../data/nudges.dart';
 import '../data/orders.dart';
 import '../data/recap.dart';
 import '../data/replies.dart';
+import '../data/tips.dart';
 import '../data/tour.dart';
 import 'auto_backup.dart';
 import 'bills.dart';
@@ -35,6 +36,7 @@ import 'reactions.dart';
 import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
+import 'tips.dart';
 import 'tour.dart';
 import 'wallets.dart';
 import 'widgets.dart';
@@ -549,9 +551,20 @@ class _ChatState extends State<_Chat> {
             scope.leavePractice != null
         ? null
         : scope.data.ideaFor(entries.first);
+    final tip =
+        tour != null ||
+            entries.isEmpty ||
+            bills.isNotEmpty ||
+            askBackup ||
+            scope.data.newRecap != null ||
+            scope.data.asksForBudget(entries.first) ||
+            scope.leavePractice != null
+        ? null
+        : scope.data.tipFor(entries.first);
     final win =
         tour == null &&
             idea == null &&
+            tip == null &&
             bills.isEmpty &&
             scope.data.newRecap == null &&
             !askBackup
@@ -656,16 +669,31 @@ class _ChatState extends State<_Chat> {
                                   ),
                           ),
                         // One nudge at a time: the newest reply may ask.
-                        if (idea != null && waiting.isEmpty && !asks)
-                          IdeaView(
-                            idea,
-                            entries.first,
-                            key: ValueKey(('idea', entries.first.id)),
-                            wait: _arrivals.containsKey(entries.first.id),
-                            onGo: widget.onIdea,
-                          ),
+                        // It makes way little by little for what comes next.
+                        Grow(
+                          child: waiting.isNotEmpty || asks
+                              ? const SizedBox(width: double.infinity)
+                              : idea != null
+                              ? IdeaView(
+                                  idea,
+                                  entries.first,
+                                  key: ValueKey(('idea', entries.first.id)),
+                                  wait: _arrivals.containsKey(entries.first.id),
+                                  onGo: widget.onIdea,
+                                )
+                              : tip != null
+                              ? TipView(
+                                  tip,
+                                  entries.first,
+                                  key: ValueKey(('tip', entries.first.id)),
+                                  wait: _arrivals.containsKey(entries.first.id),
+                                  onTry: _try,
+                                )
+                              : const SizedBox(width: double.infinity),
+                        ),
                         if (tour == null &&
                             idea == null &&
+                            tip == null &&
                             book.planned.isEmpty &&
                             waiting.isEmpty &&
                             !asks &&
@@ -1679,14 +1707,18 @@ class _EntryViewState extends State<_EntryView> {
     final entry = widget.entry;
     final scope = Scope.of(context);
     final book = scope.data.book;
-    void open() => openSheet(
-      context,
-      entry.kind == Kind.spend && scope.data.canChange(entry)
-          ? SpendSheet(edit: entry)
-          : entry.kind == Kind.move
-          ? MoveSheet(edit: entry)
-          : EntrySheet(entry),
-    );
+    void open() {
+      if (scope.data.canChange(entry)) scope.data.knows(Tip.edit);
+      openSheet(
+        context,
+        entry.kind == Kind.spend && scope.data.canChange(entry)
+            ? SpendSheet(edit: entry)
+            : entry.kind == Kind.move
+            ? MoveSheet(edit: entry)
+            : EntrySheet(entry),
+      );
+    }
+
     // In the family space, the member who added it when that isn't me.
     final other = scope.data.shared && !scope.data.canChange(entry)
         ? scope.data.family.nameOf(entry.by)

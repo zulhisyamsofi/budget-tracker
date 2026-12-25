@@ -202,6 +202,7 @@ void main() {
               'tour',
               'ideas',
               'ideaDay',
+              'tips',
             ])
               setting(odd, '\ud800 ,, 💥'),
           ]),

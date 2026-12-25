@@ -1065,6 +1065,23 @@ const malay = <String, String>{
   'Curious where it all goes? 👀 I’ve kept everything by month.':
       'Curious tak duit pergi mana? 👀 Semua dah siap susun ikut bulan.',
   'Show me': 'Tunjuk',
+  'Quick tip': 'Tip sikit',
+  'Typed something wrong? Hold your message to change or delete it.':
+      'Tersalah taip? Tekan lama je mesej tu untuk tukar atau padam.',
+  'Changed your mind? Just type “undo” and I’ll take back the last one.':
+      'Tak jadi? Type je “undo”, nanti yang last tu ditarik balik.',
+  'Forgot to write something down? Add the day, like “Lunch 18 yesterday”.':
+      'Ada yang terlupa nak record? Letak je hari, macam “Nasi lemak 8 semalam”.',
+  'Nothing quite fits? You can make your own. Just type “New category Pets”.':
+      'Takde yang kena? Boleh buat sendiri. Type je “Tambah kategori Kucing”.',
+  'Paid from another wallet? Add its name, like “Lunch 18 {wallet}”.':
+      'Bayar guna dompet lain? Letak je nama dia, macam “Nasi lemak 8 {wallet}”.',
+  'You can ask me things too. Try this one:':
+      'Boleh tanya macam-macam jugak tau. Cuba yang ni:',
+  'Got the price wrong? Type “change it to 20” and I’ll fix the last one.':
+      'Salah harga? Type je “tukar jadi 20”, nanti yang last tu dibetulkan.',
+  'It’s not only for spending. “Salary 5000” and “Lent Ali 50” work here too.':
+      'Bukan untuk spending je tau. “Gaji 5000” dengan “Pinjamkan Ali 50” pun boleh.',
   'Who owes you?': 'Siapa hutang anda?',
   'Their part (RM)': 'Bahagian dia (RM)',
   'It has to be less than the {money} you paid.':
