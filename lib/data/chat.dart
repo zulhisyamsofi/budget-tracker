@@ -44,11 +44,20 @@ class Message {
 
 /// A message that isn't saved yet, because something is missing.
 class Waiting {
-  const Waiting(this.text, this.day, {this.tried, this.facts = const {}});
+  const Waiting(
+    this.text,
+    this.day, {
+    this.at,
+    this.tried,
+    this.facts = const {},
+  });
   final String text;
 
   /// The day it was about when it was written.
   final String day;
+
+  /// When it was sent, in milliseconds. Null for one from before this was kept.
+  final int? at;
 
   /// The last answer that was not a category or a wallet.
   final String? tried;
@@ -295,6 +304,7 @@ extension Chat on Controller {
     Waiting(
       said,
       today,
+      at: stamp,
       tried: tried,
       facts: {Fact.fix: entry.id, Fact.from: ?entry.budget},
     ),
@@ -334,6 +344,10 @@ extension Chat on Controller {
           Waiting(
             cleanText(text),
             day,
+            at: switch (w['at']) {
+              final int at => at,
+              _ => null,
+            },
             tried: switch (w['tried']) {
               final String tried => cleanText(tried),
               _ => null,
@@ -364,6 +378,7 @@ extension Chat on Controller {
               {
                 'text': w.text,
                 'day': w.day,
+                'at': ?w.at,
                 'tried': ?w.tried,
                 if (w.facts.isNotEmpty) 'facts': w.facts,
               },
@@ -492,7 +507,10 @@ extension Chat on Controller {
         } else if (budget != null) {
           fix(entry, budget);
         } else {
-          askToFix(entry, said: last.text, tried: text.trim());
+          _sentWith(
+            last,
+            () => askToFix(entry, said: last!.text, tried: text.trim()),
+          );
         }
         return null;
       }
@@ -518,7 +536,13 @@ extension Chat on Controller {
             money.ask == Ask.into;
         if (wallet && read.sen == null && readOwn(text) == null) {
           swap(
-            Waiting(last.text, last.day, tried: text.trim(), facts: last.facts),
+            Waiting(
+              last.text,
+              last.day,
+              at: last.at,
+              tried: text.trim(),
+              facts: last.facts,
+            ),
           );
           return null;
         }
@@ -534,16 +558,25 @@ extension Chat on Controller {
               !_question.hasMatch(last.text) &&
                   last.text.split(RegExp(r'\s+')).length <= 2;
           if (spend && read.sen != null && read.name.isEmpty) {
-            return _hear('${last.text} $text', last.day);
+            return _sentWith(
+              last,
+              () => _hear('${last!.text} $text', last.day),
+            );
           }
         case Missing.name || Missing.bill when read.sen == null:
           dropWaiting(all.length - 1);
-          return _hear('$text ${last.text}', last.day);
+          return _sentWith(last, () => _hear('$text ${last!.text}', last.day));
         case Missing.budget when read.sen == null:
           final budget = parseBudget(text, book.budgets, book.entries);
           if (budget != null) return answer(all.length - 1, budget);
           swap(
-            Waiting(last.text, last.day, tried: text.trim(), facts: last.facts),
+            Waiting(
+              last.text,
+              last.day,
+              at: last.at,
+              tried: text.trim(),
+              facts: last.facts,
+            ),
           );
           return null;
         case _:
@@ -579,12 +612,31 @@ extension Chat on Controller {
     };
   }
 
+  /// Does [act] for a message that waited for an answer, so that what it saves
+  /// has the time it was sent. When more was written since, it goes below that,
+  /// with the time of the answer.
+  T _sentWith<T>(Waiting w, T Function() act) {
+    final at = w.at;
+    final passed =
+        at == null ||
+        at > now.millisecondsSinceEpoch ||
+        notes.any((n) => n.at >= at) ||
+        personal.entries.any((e) => e.at >= at) ||
+        shared && book.entries.any((e) => e.at >= at);
+    if (!passed) sentAt = at;
+    try {
+      return act();
+    } finally {
+      sentAt = null;
+    }
+  }
+
   Undo? _hear(String text, String day, {Map<String, String> facts = const {}}) {
     final own = readOwn(text, facts: facts);
     if (own != null && own.ask == null) return _keep(own, text, day);
     final read = this.read(text);
     if (own != null || read.missing != null) {
-      _wait([...waiting, Waiting(text, day, facts: facts)]);
+      _wait([...waiting, Waiting(text, day, at: stamp, facts: facts)]);
       return null;
     }
     return _add(read, read.name, read.budget!, day);
@@ -645,7 +697,7 @@ extension Chat on Controller {
               if (before.sen case final sen?) 'RM${amount(sen)}',
             ].join(' ')
           : w.text;
-      return _hear(text, w.day, facts: facts);
+      return _sentWith(w, () => _hear(text, w.day, facts: facts));
     }
     final now = {...w.facts, ...facts};
     // "Ali paid me back" without a loan can be plain money in.
@@ -654,11 +706,11 @@ extension Chat on Controller {
     }
     final own = readOwn(w.text, facts: now);
     if (own == null || own.ask != null) {
-      _wait(all..insert(index, Waiting(w.text, w.day, facts: now)));
+      _wait(all..insert(index, Waiting(w.text, w.day, at: w.at, facts: now)));
       return null;
     }
     _wait(all);
-    return _keep(own, w.text, w.day);
+    return _sentWith(w, () => _keep(own, w.text, w.day));
   }
 
   Undo? _add(
@@ -690,7 +742,7 @@ extension Chat on Controller {
     if (read.sen == null) return null;
     if (budget == billsBudget && read.name.isEmpty && bill == null) {
       // Bills go by name, so that is the next question.
-      _wait([...all, Waiting('bill ${w.text}', w.day)]);
+      _wait([...all, Waiting('bill ${w.text}', w.day, at: w.at)]);
       return null;
     }
     _wait(all);
@@ -701,7 +753,7 @@ extension Chat on Controller {
     }
     final name =
         bill ?? (read.name.isEmpty ? book.budget(budget)!.name : read.name);
-    return _add(read, name, budget, w.day, id: id);
+    return _sentWith(w, () => _add(read, name, budget, w.day, id: id));
   }
 
   /// Forgets a waiting message without saving it.

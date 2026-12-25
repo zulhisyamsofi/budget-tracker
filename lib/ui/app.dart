@@ -50,7 +50,7 @@ class BudgetApp extends StatefulWidget {
 
 class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   final _notice = Notice();
-  Timer? _timer;
+  Timer? _timer, _midnight;
   var _ticks = 0;
   var _away = false;
 
@@ -60,6 +60,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.data.family.addListener(_watch);
     _watch();
+    _waitForMidnight();
     widget.data.keepPlan();
     unawaited(widget.data.family.sync(people: true));
     unawaited(widget.data.backup.send());
@@ -91,8 +92,24 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     widget.data.family.removeListener(_watch);
     _timer?.cancel();
+    _midnight?.cancel();
     _notice.dispose();
     super.dispose();
+  }
+
+  /// "Today" is another day from midnight on, also while the app is open.
+  void _waitForMidnight() {
+    final now = widget.data.now;
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight?.cancel();
+    _midnight = Timer(
+      next.difference(now) + const Duration(milliseconds: 100),
+      () {
+        setState(() {});
+        widget.data.keepPlan();
+        _waitForMidnight();
+      },
+    );
   }
 
   @override
@@ -104,6 +121,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     final back = state == AppLifecycleState.resumed;
     if (back) {
       setState(() {});
+      _waitForMidnight();
       widget.data.keepPlan();
       unawaited(widget.data.updates.check());
       unawaited(widget.data.usage.check());
