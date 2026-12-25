@@ -172,6 +172,59 @@ void main() {
     'health': 50000,
   });
 
+  testWidgets('a wrong category is put right in the chat', (tester) async {
+    await open(tester);
+    budgets();
+    await tester.pumpAndSettle();
+    Future<void> say(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+    }
+
+    await say('Lunch 18');
+    await say('Ayam 50');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    // Only the newest one offers it.
+    expect(find.text('Wrong category?'), findsOneWidget);
+    await shot(tester, '70-reply');
+    await tap(tester, 'Wrong category?');
+    expect(find.text('Wrong category?'), findsNothing);
+    expect(find.textContaining('Where should “Ayam” go?'), findsOneWidget);
+    expect(find.text('Groceries'), findsNothing);
+    await shot(tester, '71-ask');
+    await tap(tester, 'Keep it in Groceries');
+    expect(reply('Groceries', '850'), findsOneWidget);
+
+    await say('wrong category');
+    expect(find.text('wrong category'), findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await shot(tester, '72-typed');
+    await tap(tester, 'Eating out');
+    expect(
+      find.text('“Ayam” is in Eating out now. I’ll remember that.'),
+      findsOneWidget,
+    );
+    expect(reply('Eating out', '432'), findsOneWidget);
+    expect(find.text('Wrong category?'), findsNothing);
+    await shot(tester, '73-fixed');
+    await tap(tester, 'Undo');
+    expect(reply('Groceries', '850'), findsOneWidget);
+
+    await tap(tester, reply('Groceries', '850'));
+    expect(find.text('Change this'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    data.set('language', 'ms');
+    await say('salah kategori');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await shot(tester, '74-malay');
+    await rest(tester);
+  });
+
   testWidgets('first launch to first spend', (tester) async {
     await open(tester, started: false);
     await shot(tester, '01-start');
@@ -721,9 +774,15 @@ void main() {
     expect(reply('Gifts', '40'), findsOneWidget);
     await shot(tester, '63-chat');
 
+    // The reply is about the spend, so its category can be changed there.
     await tap(tester, reply('Gifts', '40'));
+    expect(find.text('Change this'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'All categories');
+    await tap(tester, 'Gifts');
     expect(find.text('Remove this category'), findsNothing);
     await shot(tester, '64-used');
+    await tap(tester, find.byTooltip('Close').last);
     await tap(tester, find.byTooltip('Close'));
     expect(find.text('Pets'), findsNothing);
     await tap(tester, 'All categories');

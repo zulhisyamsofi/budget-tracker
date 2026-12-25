@@ -354,6 +354,14 @@ const malay = <String, String>{
   'Cleared': 'Dah dibuang',
   'Not added': 'Tidak ditambah',
   'Which category?': 'Kategori mana?',
+  'Wrong category?': 'Salah kategori?',
+  'Oops, my bad! Where should “{item}” go?':
+      'Alamak, my bad! “{item}” ni patut masuk kategori mana?',
+  'Keep it in {name}': 'Biar je dalam {name}',
+  'Leave it': 'Biar je',
+  '“{item}” is in {name} now. I’ll remember that.':
+      '“{item}” dah masuk {name}. Lain kali ingat dah.',
+  '“{item}” is in {name} now.': '“{item}” dah masuk {name}.',
   'Money in': 'Duit masuk',
   'From {from}': 'Dari {from}',
   'Hold the message to react': 'Tekan lama pada mesej untuk beri reaksi',

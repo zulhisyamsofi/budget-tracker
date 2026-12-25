@@ -77,6 +77,10 @@ abstract final class Fact {
   static const income = 'income';
   static const lend = 'lend';
   static const borrow = 'borrow';
+
+  /// The saved spend whose category is asked for, and the one it is in.
+  static const fix = 'fix';
+  static const from = 'from';
 }
 
 RegExp _re(String pattern) => RegExp(pattern, caseSensitive: false);
