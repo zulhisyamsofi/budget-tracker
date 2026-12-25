@@ -27,6 +27,7 @@ budgets answer.
   Malay.
 - **Just ask in the chat:** write `Undo`, `Change it to 20`, `New category Pets`, `Food budget 600` or
   `How much is left for food?`, and it does it or answers.
+- **A short guide** for your first spend. Play it again with pretend money in Settings.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
@@ -36,6 +37,14 @@ budgets answer.
 - **Import (Beta)** of your records from Spendee or Money Manager.
 - **English or Malay**, for each phone, so a family can mix.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screens/setup.png" width="250" alt="Setting up wallets: Maybank with 1,200, cash with 80 and SPayLater with 50 owed"><br><b>Easy start</b><br>Add your wallets one by one.</td>
+    <td align="center" width="33%"><img src="docs/screens/undo.png" width="250" alt="Undo the spending, typed in the chat, which answers that it removed Lunch, RM 18"><br><b>Undo</b><br>Just ask, and it is gone.</td>
+    <td align="center" width="33%"><img src="docs/screens/new-category.png" width="250" alt="The chat adds a category named Pets with RM 200 each month, then takes Pet food 30 from it"><br><b>New category</b><br>Make one without leaving the chat.</td>
+  </tr>
+</table>
 
 <table>
   <tr>
