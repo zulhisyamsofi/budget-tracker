@@ -71,6 +71,7 @@ class _MoneySheetState extends State<MoneySheet> {
 
     return SheetFrame(
       title: widget.title,
+      edits: _amount.text,
       children: [
         Field(
           widget.amountLabel ?? tr('How much? (RM)'),

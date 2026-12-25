@@ -179,7 +179,22 @@ void main() {
       await shot('10-not-a-spend');
       data.say('batal');
       await tester.pumpAndSettle();
-      if (size.height > 700) await look('Semua kategori', '11-categories');
+      await tap('Semua kategori');
+      await shot('11-categories');
+      await tap(
+        find.descendant(
+          of: find.byType(SheetFrame),
+          matching: find.text('Barang dapur'),
+        ),
+      );
+      await shot('25-budget');
+      await tester.enterText(find.byType(TextField).last, '950');
+      await tester.pumpAndSettle();
+      await tap(find.byTooltip('Tutup'));
+      expect(find.text('Buang perubahan anda?'), findsOneWidget);
+      await shot('25b-discard');
+      await tap(find.widgetWithText(BigButton, 'Buang'));
+      await close();
       await look(find.bySemanticsLabel('Tambah dengan butiran'), '12-add');
 
       await tap('Dompet');
@@ -237,7 +252,6 @@ void main() {
       await tap(find.bySemanticsLabel('Tetapan'));
       await shot('23-settings');
       await look('Bahasa', '24-language');
-      await look('Barang dapur', '25-budget');
       await look('Sandaran automatik', '26-backup');
       await look('Pulihkan sandaran', '27-restore');
       await tap('Tentang aplikasi ini');
@@ -289,7 +303,6 @@ void main() {
       await tap('English');
       await shot('37-settings-english');
       expect(find.text('Language'), findsOneWidget);
-      expect(find.text('Groceries'), findsOneWidget);
       expect(find.text('Tetapan'), findsNothing);
       await tester.pump(const Duration(seconds: 7));
     });

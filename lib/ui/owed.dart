@@ -345,6 +345,7 @@ class _DebtSheetState extends State<DebtSheet> {
     final sen = parseSen(_amount.text) ?? 0;
     return SheetFrame(
       title: tr('Add a debt'),
+      edits: (_person.text, _amount.text),
       children: [
         Choice(
           {true: tr('They owe me'), false: tr('I owe them')},

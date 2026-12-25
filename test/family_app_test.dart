@@ -439,7 +439,7 @@ void main() {
     expect(partner.family.book.entries, hasLength(3));
 
     // The partner adds a category while my budgets are open.
-    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'All categories');
     await tester.runAsync(() async {
       partner.addBudget('Pets', sen: 20000);
       await partner.family.saved;
@@ -449,7 +449,6 @@ void main() {
     await settle(tester);
     expect(data.family.book.budgets.last.name, 'Pets');
     expect(data.personal.budgets, hasLength(6));
-    await tap(tester, 'See all 7 categories');
     await tap(tester, 'Pets');
     await tester.runAsync(() async {
       partner.removeBudget(partner.family.book.budgets.last);
@@ -484,6 +483,7 @@ void main() {
     await shot(tester, '52-both-budgets');
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Discard');
     await tap(tester, 'Wallets');
     expect(find.text('RM 952'), findsOneWidget);
     await tap(tester, find.byTooltip('Hide amounts'));

@@ -441,6 +441,7 @@ class _JarSheetState extends State<JarSheet> {
     final edit = widget.edit;
     return SheetFrame(
       title: tr('Your goal'),
+      edits: (_name.text, _target.text),
       children: [
         Field(
           tr('What are you saving for?'),

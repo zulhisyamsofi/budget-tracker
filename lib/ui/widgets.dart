@@ -456,11 +456,11 @@ class Field extends StatelessWidget {
 }
 
 /// Opens a panel from the bottom of the screen.
-Future<void> openSheet(BuildContext context, Widget child) {
+Future<T?> openSheet<T>(BuildContext context, Widget child) {
   Scope.of(context).notice.clear();
   // Else the keyboard comes back for the chat bar when the panel closes.
   FocusManager.instance.primaryFocus?.unfocus();
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -470,12 +470,106 @@ Future<void> openSheet(BuildContext context, Widget child) {
   );
 }
 
-class SheetFrame extends StatelessWidget {
-  const SheetFrame({super.key, required this.title, required this.children});
+/// Asks before what someone filled in is lost. True when it may go.
+Future<bool> mayDiscard(BuildContext context) async =>
+    await openSheet<bool>(
+      context,
+      Builder(
+        builder: (sheet) {
+          final p = Scope.of(sheet).palette;
+          return SheetFrame(
+            title: tr('Discard your changes?'),
+            children: [
+              Quiet(tr('What you filled in is not saved yet.'), size: 17),
+              BigButton(
+                tr('Keep editing'),
+                colour: p.mine,
+                ink: p.onMine,
+                onTap: () => Navigator.pop(sheet, false),
+              ),
+              BigButton(
+                tr('Discard'),
+                colour: p.card,
+                ink: p.ink,
+                onTap: () => Navigator.pop(sheet, true),
+              ),
+            ],
+          );
+        },
+      ),
+    ) ??
+    false;
+
+/// A panel with a title and a cross. With [edits], closing it asks first when
+/// something was changed. Saving closes it with [Navigator.pop] and never asks.
+class SheetFrame extends StatefulWidget {
+  const SheetFrame({
+    super.key,
+    required this.title,
+    required this.children,
+    this.edits,
+    this.before,
+    this.ownBack = false,
+  });
   final String title;
   final List<Widget> children;
+
+  /// What is filled in now, as something that can be compared with ==.
+  final Object? edits;
+
+  /// What [edits] was at the start. Left out, it is the first one seen.
+  final Object? before;
+
+  /// The sheet has steps, and does its own thing on back or a tap outside.
+  final bool ownBack;
+  @override
+  State<SheetFrame> createState() => _SheetFrameState();
+}
+
+class _SheetFrameState extends State<SheetFrame> {
+  late Object? _before = widget.before ?? widget.edits;
+
+  /// How far a finger went down.
+  var _down = 0.0;
+
+  bool get _changed => widget.edits != null && widget.edits != _before;
+
+  @override
+  void didUpdateWidget(SheetFrame old) {
+    super.didUpdateWidget(old);
+    _before = widget.before ?? _before ?? widget.edits;
+  }
+
+  Future<void> _close() async {
+    if (_changed && !await mayDiscard(context)) return;
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final changed = _changed;
+    return PopScope(
+      canPop: widget.ownBack || !changed,
+      onPopInvokedWithResult: (popped, _) {
+        // Something else in the sheet may have held it back, not this.
+        if (!popped && changed && !widget.ownBack) _close();
+      },
+      // Flutter closes a sheet that is swiped down without asking PopScope, so
+      // once something is changed the swipe is caught here.
+      child: GestureDetector(
+        onVerticalDragStart: changed ? (_) => _down = 0 : null,
+        onVerticalDragUpdate: changed ? (d) => _down += d.delta.dy : null,
+        onVerticalDragEnd: changed
+            ? (d) {
+                if (_down > 80 || d.velocity.pixelsPerSecond.dy > 700) _close();
+              }
+            : null,
+        child: _panel(context),
+      ),
+    );
+  }
+
+  Widget _panel(BuildContext context) {
     final p = Scope.of(context).palette;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -499,16 +593,19 @@ class SheetFrame extends StatelessWidget {
                 children: [
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Words(title, style: big(28).copyWith(color: p.ink)),
+                    child: Words(
+                      widget.title,
+                      style: big(28).copyWith(color: p.ink),
+                    ),
                   ),
                   IconButton(
                     tooltip: tr('Close'),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _close,
                     icon: Icon(Icons.close_rounded, color: p.ink),
                   ),
                 ],
               ),
-              ...children,
+              ...widget.children,
             ],
           ),
         ),

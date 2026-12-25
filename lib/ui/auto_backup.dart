@@ -367,6 +367,7 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
     }
     return SheetFrame(
       title: tr('Restore a backup'),
+      edits: _code.text,
       children: [
         CodeField(tr('Backup code'), _code, type: CodeType.backup),
         WebButton(

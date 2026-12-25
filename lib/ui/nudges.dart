@@ -165,6 +165,8 @@ class _FirstAmountsSheetState extends State<FirstAmountsSheet> {
         filled.every((w) => parseSen(_field(w).text) != null);
     return SheetFrame(
       title: tr('What do you have now?'),
+      edits: _fields.values.any((c) => c.text.isNotEmpty),
+      before: false,
       children: [
         Quiet(tr('A rough amount is fine. You can skip any.')),
         for (final w in data.wallets)

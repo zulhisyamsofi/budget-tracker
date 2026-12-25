@@ -357,13 +357,17 @@ class _ShellState extends State<Shell> {
   /// Where the big number was tapped. The history goes back into it.
   var _number = Offset.zero;
 
-  void _space(String space) {
+  /// Where the way back from the family page goes, until there is a family.
+  var _before = Tabs.home;
+
+  void _space(String space, {Tabs tab = Tabs.home}) {
     final data = Scope.of(context).data;
     if (data.settings['space'] == space) return;
     data
       ..set('space', space)
       ..keepPlan();
-    _go(Tabs.home, way: space == 'family' ? 1 : -1);
+    _before = _tab;
+    _go(tab, way: space == 'family' ? 1 : -1);
     unawaited(data.family.sync());
   }
 
@@ -437,11 +441,13 @@ class _ShellState extends State<Shell> {
         ),
     ];
     const last = 44.0;
+    void leaveIntro() => _space('mine', tab: _before);
 
     return PopScope(
-      canPop: showTab == Tabs.home && !_history,
+      canPop: showTab == Tabs.home && !_history && !intro,
       onPopInvokedWithResult: (popped, _) {
         if (popped) return;
+        if (intro) return leaveIntro();
         final jars = scope.data.book.openJars;
         final inJar = jars.length > 1 && jars.any((j) => j.id == _jar);
         _go(inJar ? Tabs.savings : Tabs.home);
@@ -509,7 +515,7 @@ class _ShellState extends State<Shell> {
             child: PageSlide(
               key: _page,
               child: intro
-                  ? const FamilyIntro()
+                  ? FamilyIntro(onBack: leaveIntro)
                   : switch (showTab) {
                       Tabs.home when _history => HistoryScreen(
                         onBack: () => _go(Tabs.home),
@@ -536,6 +542,7 @@ class _ShellState extends State<Shell> {
                       Tabs.people => const PeopleScreen(),
                       Tabs.settings => SettingsScreen(
                         onDone: () => _go(Tabs.home),
+                        onFamily: () => _space('family'),
                       ),
                     },
             ),

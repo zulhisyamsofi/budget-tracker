@@ -67,7 +67,16 @@ class EveryBudgetSheet extends StatelessWidget {
     title: tr('All categories'),
     children: [
       BudgetTiles(Scope.of(context).data.book.budgets),
-      const Align(alignment: Alignment.centerLeft, child: AddCategory()),
+      Wrap(
+        spacing: 24,
+        children: [
+          LinkButton(
+            tr('Edit all budgets'),
+            onTap: () => openSheet(context, const AllBudgetsSheet()),
+          ),
+          const AddCategory(),
+        ],
+      ),
     ],
   );
 }
@@ -476,7 +485,10 @@ class _ChatState extends State<_Chat> {
                 onTap: widget.onHistory,
               ),
             ),
-          if (screen.maxHeight >= _roomy) const _AllCategories(),
+          // On a small phone it only makes way for the keyboard.
+          if (screen.maxHeight >= _roomy ||
+              screen.maxHeight >= 300 && !_typing(context))
+            const _AllCategories(),
           Expanded(
             child: _FadingTop(
               back,
@@ -704,6 +716,16 @@ class _FadingTop extends StatelessWidget {
 
 /// Below this height, most likely with the keyboard up, the talk goes first.
 const _roomy = 500.0;
+
+/// Whether the keyboard is up. The Scaffold hides that from what is in it.
+bool _typing(BuildContext context) =>
+    (Navigator.of(context).context
+            .getInheritedWidgetOfExactType<MediaQuery>()
+            ?.data
+            .viewInsets
+            .bottom ??
+        0) >
+    0;
 
 String get _whichBudget => tr('Which category should I take it from?');
 

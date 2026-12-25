@@ -3,11 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/language.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
-import '../data/money.dart';
 import 'about.dart';
 import 'auto_backup.dart';
-import 'budget_sheets.dart';
-import 'home.dart';
 import 'import.dart';
 import 'motion.dart';
 import 'palette.dart';
@@ -18,8 +15,15 @@ import 'widgets.dart';
 const modes = {'light': 'Light', 'dark': 'Dark', 'auto': 'Auto'};
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, required this.onDone});
+  const SettingsScreen({
+    super.key,
+    required this.onDone,
+    required this.onFamily,
+  });
   final VoidCallback onDone;
+
+  /// Opens the family side.
+  final VoidCallback onFamily;
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -72,40 +76,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ? tr('Open the family side')
                 : tr('One budget for all of you'),
             icon: Icons.chevron_right_rounded,
-            onTap: () {
-              data.set('space', 'family');
-              widget.onDone();
-            },
+            onTap: widget.onFamily,
           ),
         ],
-        _Heading(
-          data.shared ? tr('Family budgets each month') : tr('Monthly budgets'),
-        ),
-        for (final b in data.book.mostUsed(shortList, data.now))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: RowCard(
-              b.name,
-              value: b.monthly == 0 ? tr('Set') : amount(b.monthly),
-              onTap: () => openSheet(context, BudgetSheet(b)),
-            ),
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16),
-            child: Wrap(
-              spacing: 24,
-              children: [
-                if (data.book.budgets.length > shortList) const SeeAll(),
-                LinkButton(
-                  tr('Add a category'),
-                  onTap: () => openSheet(context, const NewBudgetSheet()),
-                ),
-              ],
-            ),
-          ),
-        ),
         _Heading(tr('Backup')),
         RowCard(
           tr('Automatic backup'),

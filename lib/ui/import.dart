@@ -43,6 +43,10 @@ class _ImportSheetState extends State<ImportSheet> {
   var _dayFirst = true;
   var _step = _Step.check;
 
+  /// What was filled in right after the file was read.
+  Object? _before;
+  var _placesBefore = '';
+
   /// The category whose place is being chosen.
   String? _category;
   final _rates = <String, TextEditingController>{};
@@ -92,6 +96,10 @@ class _ImportSheetState extends State<ImportSheet> {
       );
     }
     _import = next;
+    if (last == null) {
+      _before = _edits;
+      _placesBefore = _places;
+    }
   }
 
   Future<void> _choose() async {
@@ -164,7 +172,18 @@ class _ImportSheetState extends State<ImportSheet> {
     );
   }
 
-  void _back() => setState(() {
+  Future<void> _back() async {
+    // Going back to the file forgets where the categories should go.
+    if (_import != null &&
+        _category == null &&
+        _step == _Step.check &&
+        _places != _placesBefore) {
+      if (!await mayDiscard(context) || !mounted) return;
+    }
+    _stepBack();
+  }
+
+  void _stepBack() => setState(() {
     if (_category != null) {
       _category = null;
     } else if (_import == null) {
@@ -176,6 +195,18 @@ class _ImportSheetState extends State<ImportSheet> {
       _step = _Step.check;
     }
   });
+
+  /// Where categories go, as text.
+  String get _places => '${_import?.into}';
+
+  /// All that can be filled in, to see if closing would lose something.
+  Object get _edits => (
+    _places,
+    _dayFirst,
+    [
+      for (final c in [..._rates.values, ..._amounts.values]) c.text,
+    ].join('|'),
+  );
 
   Widget _backLink() => Center(child: LinkButton(tr('Back'), onTap: _back));
 
@@ -280,6 +311,9 @@ class _ImportSheetState extends State<ImportSheet> {
         Expanded(child: _Count(name, import.count(kind)));
     return SheetFrame(
       title: tr('Here is what we found'),
+      edits: _edits,
+      before: _before,
+      ownBack: true,
       children: [
         Quiet(
           tr('From {app}, {from} to {to}', {
@@ -372,6 +406,9 @@ class _ImportSheetState extends State<ImportSheet> {
     final p = Scope.of(context).palette;
     return SheetFrame(
       title: tr('Categories'),
+      edits: _edits,
+      before: _before,
+      ownBack: true,
       children: [
         Quiet(tr('Tap one to put its spends somewhere else.'), size: 17),
         Column(
@@ -396,6 +433,9 @@ class _ImportSheetState extends State<ImportSheet> {
 
   Widget _place(OldImport import, String key) => SheetFrame(
     title: import.categoryName(key),
+    edits: _edits,
+    before: _before,
+    ownBack: true,
     children: [
       Labelled(
         tr('Where should these spends go?'),
@@ -424,6 +464,9 @@ class _ImportSheetState extends State<ImportSheet> {
     });
     return SheetFrame(
       title: tr('What is in each wallet today?'),
+      edits: _edits,
+      before: _before,
+      ownBack: true,
       children: [
         Quiet(
           tr('Old apps don’t export this. A rough amount is fine.'),

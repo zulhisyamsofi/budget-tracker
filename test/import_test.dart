@@ -690,10 +690,21 @@ void main() {
       await shot(tester, '$tag-6-place');
       await tap(tr('Fun'));
       await tap(tr('Done'));
+      // Going back to the file would forget what was just chosen.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Discard your changes?')), findsOneWidget);
+      await tap(tr('Keep editing'));
       await tap(tr('Next'));
       await tester.enterText(find.byType(TextField).first, '3250');
       await tester.pumpAndSettle();
       await shot(tester, '$tag-7-wallets');
+      await tester.ensureVisible(find.byTooltip(tr('Close')));
+      await tester.tap(find.byTooltip(tr('Close')));
+      await tester.pumpAndSettle();
+      expect(find.text(tr('Discard your changes?')), findsOneWidget);
+      await tap(tr('Keep editing'));
+      expect(find.text('3250'), findsOneWidget);
       await tap(tr('Add {count} records', {'count': 72}));
       expect(data.personal.entries, hasLength(72));
       expect(data.personal.budgets.map((b) => b.savedName), contains('Pets'));

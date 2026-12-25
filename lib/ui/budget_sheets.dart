@@ -59,6 +59,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
     final left = book.left(b, month);
     return SheetFrame(
       title: b.name,
+      edits: (_name.text, _amount.text),
       children: [
         Row(
           spacing: 8,
@@ -207,6 +208,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     return SheetFrame(
       title: tr('New category'),
+      edits: (_name.text, _amount.text),
       children: [
         Field(tr('Name'), _name, hint: tr('Pets'), autofocus: true),
         if (taken)
@@ -288,6 +290,9 @@ class AllBudgetsSheet extends StatefulWidget {
 class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
   final _fields = <String, TextEditingController>{};
 
+  /// What each field said when it was made.
+  final _before = <String, String>{};
+
   @override
   void initState() {
     super.initState();
@@ -296,12 +301,11 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
   }
 
   /// Someone in the family may add a budget while this is open.
-  TextEditingController _field(Budget b) => _fields.putIfAbsent(
-    b.id,
-    () =>
-        TextEditingController(text: b.monthly == 0 ? '' : amount(b.monthly))
-          ..addListener(() => setState(() {})),
-  );
+  TextEditingController _field(Budget b) => _fields.putIfAbsent(b.id, () {
+    final text = _before[b.id] = b.monthly == 0 ? '' : amount(b.monthly);
+    return TextEditingController(text: text)
+      ..addListener(() => setState(() {}));
+  });
 
   @override
   void dispose() {
@@ -325,6 +329,8 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
     final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
     return SheetFrame(
       title: tr('Your budgets'),
+      edits: _fields.entries.any((f) => f.value.text != _before[f.key]),
+      before: false,
       children: [
         Quiet(tr('How much for each, every month? You can skip any.')),
         for (final b in scope.data.book.budgets)

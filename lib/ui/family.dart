@@ -158,12 +158,26 @@ class _WatchState extends State<_Watch> {
 
 /// The family side before there is a family on this phone.
 class FamilyIntro extends StatelessWidget {
-  const FamilyIntro({super.key});
+  const FamilyIntro({super.key, required this.onBack});
+
+  /// Goes back to where the person came from.
+  final VoidCallback onBack;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
     final family = scope.data.family;
+    final back = Align(
+      alignment: Alignment.centerLeft,
+      child: IconButton(
+        tooltip: tr('Back'),
+        onPressed: onBack,
+        // In line with the title under it.
+        padding: EdgeInsets.zero,
+        alignment: Alignment.centerLeft,
+        icon: Icon(Icons.arrow_back_rounded, color: p.ink),
+      ),
+    );
     if (family.waiting) {
       return _Watch(
         child: Screen(
@@ -173,6 +187,7 @@ class FamilyIntro extends StatelessWidget {
             action: family.stopWaiting,
           ),
           children: [
+            back,
             Text(tr('Almost in'), style: big(38)),
             const SizedBox(height: 12),
             Quiet(
@@ -234,6 +249,7 @@ class FamilyIntro extends StatelessWidget {
         ],
       ),
       children: [
+        back,
         Text(tr('One budget for all of you'), style: big(38)),
         const SizedBox(height: 14),
         Quiet(
@@ -305,6 +321,7 @@ class _StartSheetState extends State<_StartSheet> with Typing {
     if (data.family.inside) return const RecoverySheet(first: true);
     return SheetFrame(
       title: tr('Start a family'),
+      edits: _name.text,
       children: [
         Field(
           tr('Your name'),
@@ -337,6 +354,7 @@ class _JoinSheetState extends State<_JoinSheet> with Typing {
     final family = Scope.of(context).data.family;
     return SheetFrame(
       title: tr('Join your family'),
+      edits: (_code.text, _name.text),
       children: [
         CodeField(tr('Invite'), _code, type: CodeType.invite),
         Field(tr('Your name'), _name, hint: tr('What they call you')),
@@ -369,6 +387,7 @@ class _RecoverSheetState extends State<_RecoverSheet> with Typing {
     final family = Scope.of(context).data.family;
     return SheetFrame(
       title: tr('Come back as an owner'),
+      edits: _code.text,
       children: [
         CodeField(tr('Recovery code'), _code, type: CodeType.recovery),
         Quiet(
@@ -943,6 +962,7 @@ class _MeSheetState extends State<_MeSheet> with Typing {
     }
     return SheetFrame(
       title: tr('You'),
+      edits: _name.text,
       children: [
         Field(tr('Your name'), _name),
         WebButton(

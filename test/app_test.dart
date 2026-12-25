@@ -693,7 +693,8 @@ void main() {
   testWidgets('add your own categories', (tester) async {
     await open(tester);
     budgets();
-    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tap(tester, 'All categories');
     await tap(tester, 'Add a category');
     await type(tester, 0, 'groceries');
     expect(find.text('You already have groceries.'), findsOneWidget);
@@ -705,8 +706,8 @@ void main() {
     await tap(tester, 'Add category');
     expect(data.book.budgets.last.monthly, 20000);
     await rest(tester);
-    await shot(tester, '61-settings');
-    await tap(tester, 'Chat');
+    await shot(tester, '61-all-categories');
+    await tap(tester, find.byTooltip('Close'));
 
     // Straight from a spend: it is picked, and the typed text stays.
     await tap(tester, find.bySemanticsLabel('Add with details'));
@@ -846,7 +847,8 @@ void main() {
     await tap(tester, 'Save budgets');
     expect(data.book.planTotal(), 690000, reason: 'over is still saved');
 
-    await tap(tester, find.bySemanticsLabel('Settings'));
+    await rest(tester);
+    await tap(tester, 'All categories');
     await tap(tester, 'Groceries');
     await type(tester, 1, '599');
     await shot(tester, '83-one');
@@ -872,6 +874,133 @@ void main() {
     expect(find.text('Baby'), findsOneWidget);
     await shot(tester, '84-new');
     await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Discard');
+    expect(find.text('New category'), findsNothing);
+  });
+
+  testWidgets('asks before typed budgets are lost', (tester) async {
+    // Tall enough to see some of the page above the panel.
+    await open(tester, size: const Size(390, 1100));
+    await tap(tester, 'Set your budgets');
+    final sheet = find.text('Your budgets');
+    final asks = find.text('Discard your changes?');
+    // Nothing typed, nothing to ask.
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+
+    await tap(tester, 'Set your budgets');
+    await type(tester, 0, '900');
+    Future<void> asked(Future<void> Function() leave) async {
+      await leave();
+      await tester.pumpAndSettle();
+      expect(asks, findsOneWidget);
+      await tap(tester, 'Keep editing');
+      expect(asks, findsNothing);
+      expect(find.text('900'), findsOneWidget);
+    }
+
+    await asked(() => tester.tapAt(const Offset(195, 4)));
+    await shot(tester, '100-budgets');
+    await asked(() => tester.tap(find.byTooltip('Close')));
+    await asked(() => tester.binding.handlePopRoute());
+    await asked(() => tester.fling(sheet, const Offset(0, 300), 1500));
+
+    // A tap outside the question keeps everything too.
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    await shot(tester, '101-asks');
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    expect(asks, findsNothing);
+    expect(find.text('900'), findsOneWidget);
+
+    // Back as it was, there is nothing to lose.
+    await type(tester, 0, '');
+    await tester.fling(sheet, const Offset(0, 300), 1500);
+    await tester.pumpAndSettle();
+    expect(asks, findsNothing);
+    expect(sheet, findsNothing);
+
+    await tap(tester, 'Set your budgets');
+    await type(tester, 0, '900');
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    await tap(tester, 'Discard');
+    expect(sheet, findsNothing);
+    expect(data.book.planned, isEmpty);
+
+    // Saving never asks. All of them can be changed again later.
+    await tap(tester, 'Set your budgets');
+    await type(tester, 0, '900');
+    await tap(tester, 'Save budgets');
+    expect(asks, findsNothing);
+    expect(data.book.budget('groceries')!.monthly, 90000);
+    await rest(tester);
+    await tap(tester, 'All categories');
+    await shot(tester, '102-all-categories');
+    await tap(tester, 'Edit all budgets');
+    expect(find.text('900'), findsOneWidget);
+    await tap(tester, find.byTooltip('Close'));
+    expect(asks, findsNothing);
+  });
+
+  testWidgets('changing a spend asks before the change is lost', (
+    tester,
+  ) async {
+    await open(tester);
+    data.say('Lunch 18');
+    await tester.pumpAndSettle();
+    await tap(tester, find.textContaining('Lunch').first);
+    expect(find.text('Change this'), findsOneWidget);
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Change this'), findsNothing);
+    await tap(tester, find.textContaining('Lunch').first);
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(SheetFrame),
+        matching: find.text('Groceries'),
+      ),
+    );
+    await tester.tapAt(const Offset(195, 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tap(tester, 'Discard');
+    expect(data.book.entries.single.budget, 'eating');
+  });
+
+  testWidgets('the family page has a way back', (tester) async {
+    await open(tester);
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await shot(tester, '103-settings');
+    for (final leave in [
+      () => tap(tester, find.byTooltip('Back')),
+      () async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      },
+    ]) {
+      await tap(tester, 'Share with your family');
+      expect(find.text('Start a family'), findsOneWidget);
+      await shot(tester, '104-family');
+      await leave();
+      expect(find.text('Start a family'), findsNothing);
+      expect(find.text('Share with your family'), findsOneWidget);
+      expect(data.familySpace, isFalse);
+    }
+  });
+
+  testWidgets('a small phone also reaches every category', (tester) async {
+    await open(tester, size: const Size(360, 640));
+    budgets();
+    await tester.pumpAndSettle();
+    expect(find.text('All categories'), findsOneWidget);
+    await shot(tester, '105-small');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(find.text('All categories'), findsNothing);
   });
 
   testWidgets('several savings jars', (tester) async {
