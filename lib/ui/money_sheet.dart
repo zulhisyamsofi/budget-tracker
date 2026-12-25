@@ -50,7 +50,7 @@ class _MoneySheetState extends State<MoneySheet> {
     final scope = Scope.of(context);
     final p = scope.palette;
     final data = scope.data;
-    final wallet = _wallet ?? data.wallets.first.id;
+    final wallet = _wallet ?? data.personal.ownWallets.first.id;
     final sen = parseSen(_amount.text) ?? 0;
     final max = widget.max;
     final problem = max != null && sen > max
@@ -85,7 +85,7 @@ class _MoneySheetState extends State<MoneySheet> {
         Labelled(
           widget.walletLabel,
           Chips(
-            {for (final w in data.wallets) w.id: w.name},
+            {for (final w in data.personal.ownWallets) w.id: w.name},
             wallet,
             (id) => setState(() => _wallet = id),
           ),

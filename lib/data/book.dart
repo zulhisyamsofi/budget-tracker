@@ -72,13 +72,27 @@ class Book {
     var sum = this.wallet(wallet)?.opening ?? 0;
     for (final e in entries) {
       if (e.wallet == wallet) sum += e.kind.sign * e.sen;
-      if (e.to == wallet) sum += e.sen;
+      if (e.to == wallet) sum += e.arrived;
       if (e.id == until?.id) break;
     }
     return sum;
   }
 
-  int get allWallets => wallets.fold(0, (sum, w) => sum + balance(w.id));
+  /// Wallets with money of the person's own. There is always at least one.
+  List<Wallet> get ownWallets => switch (wallets.where((w) => !w.later)) {
+    final own when own.isNotEmpty => own.toList(),
+    _ => wallets,
+  };
+
+  int get allWallets =>
+      wallets.where((w) => !w.later).fold(0, (sum, w) => sum + balance(w.id));
+
+  /// What is owed on a pay later wallet, or was right after [until].
+  int owedOn(Wallet wallet, {Entry? until}) =>
+      wallet.later ? max(0, -balance(wallet.id, until: until)) : 0;
+
+  /// What is owed on all pay later wallets.
+  int get owedLater => wallets.fold(0, (sum, w) => sum + owedOn(w));
 
   /// The first day that something is known about [wallet], or null when nothing
   /// is. One from before that day was kept counts from the first record of all,
@@ -110,7 +124,7 @@ class Book {
     for (final e in entries) {
       if (e.day.compareTo(day) > 0) break;
       if (e.wallet == wallet.id) sum += e.kind.sign * e.sen;
-      if (e.to == wallet.id) sum += e.sen;
+      if (e.to == wallet.id) sum += e.arrived;
     }
     return sum;
   }

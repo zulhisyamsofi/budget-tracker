@@ -97,7 +97,8 @@ const _banks = [
   ...['maybank', 'mae', 'cimb', 'rhb', 'bsn', 'ambank', 'public bank'],
   ...['hong leong', 'bank islam', 'bank rakyat', 'affin', 'alliance bank'],
   ...['uob', 'ocbc', 'hsbc', 'gxbank', 'tng', "touch 'n go", 'touch n go'],
-  ...['grabpay', 'boost', 'shopeepay'],
+  ...['grabpay', 'boost', 'shopeepay', 'shopee paylater', 'spaylater'],
+  ...['grab paylater', 'tiktok paylater', 'paylater', 'atome'],
 ];
 
 /// Takes the wallet out of a message, such as the "cash" in "Lunch 18 cash".
@@ -115,8 +116,14 @@ const _banks = [
       r'melalui)\s+)+(?:my\s+|duit\s+)?';
   const money = r'(?:rm\s*)?[\d.,]*';
   String? without(String name, {bool anywhere = false}) {
-    final n = RegExp.escape(name.trim());
-    if (n.isEmpty) return null;
+    if (name.trim().isEmpty) return null;
+    // "shopeepaylater" and "Shopee Pay Later" are the same wallet.
+    final n = name
+        .trim()
+        .replaceAll(RegExp(r'pay\s?later', caseSensitive: false), 'pay later')
+        .split(RegExp(r'\s+'))
+        .map(RegExp.escape)
+        .join(r'\s*');
     for (final said in [
       '(?<=^|\\s)$by$n(?=\\s|\$)',
       '(?<=^|\\s)$n(?=\\s*$money\$)',
@@ -557,8 +564,13 @@ extension Chat on Controller {
   /// Saves money in, a loan or a move, always in the person's own records.
   Undo? _keep(MoneyMessage m, String text, String day) {
     final sen = m.sen!;
+    final own = personal.ownWallets;
+    // Loans and money in are the person's own money, unless they said a wallet.
     final wallet =
-        (personal.wallet(m.wallet ?? settings['wallet']) ?? wallets.first).id;
+        (personal.wallet(m.wallet) ??
+                own.where((w) => w.id == settings['wallet']).firstOrNull ??
+                own.first)
+            .id;
     final label = text.trim();
     final undo = switch (m.kind) {
       Kind.move => move(sen, from: wallet, to: m.to!, label: label, day: day),

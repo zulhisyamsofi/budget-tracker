@@ -317,7 +317,6 @@ class Controller extends ChangeNotifier {
     String wallet, {
     String? debt,
     String? jar,
-    String? to,
     String label = '',
     String? day,
     int after = 0,
@@ -331,7 +330,6 @@ class Controller extends ChangeNotifier {
     label: label,
     debt: debt,
     jar: jar,
-    to: to,
   );
 
   Undo income(int sen, String wallet, {String label = '', String? day}) =>
@@ -340,7 +338,8 @@ class Controller extends ChangeNotifier {
       );
 
   /// Moves money between two wallets, or changes [edit]. Neither spending nor
-  /// income.
+  /// income. Paying a pay later wallet more than is owed settles it, see
+  /// [Entry.extra].
   Undo move(
     int sen, {
     required String from,
@@ -348,23 +347,52 @@ class Controller extends ChangeNotifier {
     String label = '',
     String? day,
     Entry? edit,
-  }) => _commit(
-    put: [
-      if (edit == null)
-        _entry(Kind.move, sen, from, to: to, label: label, day: day)
-      else
+  }) {
+    final into = personal.wallet(to);
+    final same = edit != null && edit.sen == sen && edit.to == to;
+    // What is owed without the payment that is being changed.
+    final owed =
+        (edit != null && edit.to == to ? edit.arrived : 0) -
+        personal.balance(to);
+    return _commit(
+      put: [
         Entry(
-          edit.id,
+          edit?.id ?? newId(),
           kind: Kind.move,
           sen: sen,
-          day: edit.day,
-          at: edit.at,
+          day: edit?.day ?? day ?? today,
+          at: edit?.at ?? now.millisecondsSinceEpoch,
           wallet: from,
           to: to,
-          label: edit.label,
+          extra: same
+              ? edit.extra
+              : into != null && into.later
+              ? max(0, sen - max(0, owed))
+              : 0,
+          label: edit?.label ?? label,
         ),
-    ],
-  );
+      ],
+    );
+  }
+
+  /// Pays the bill of a pay later [wallet] in one go. When it is more than what
+  /// is owed here, the rest can count as a spend in [extraBudget].
+  Undo payLater(Wallet wallet, int sen, String from, {String? extraBudget}) {
+    final extra = sen - personal.owedOn(wallet);
+    final undoSpend = extraBudget == null || extra <= 0
+        ? null
+        : spend(
+            sen: extra,
+            name: tr('Fees and others'),
+            budget: extraBudget,
+            wallet: wallet.id,
+          );
+    final undoMove = move(sen, from: from, to: wallet.id);
+    return () {
+      undoMove();
+      undoSpend?.call();
+    };
+  }
 
   /// Puts right which wallet money in, a loan or a payment used.
   Undo changeWallet(Entry e, String wallet) => _commit(
@@ -385,12 +413,16 @@ class Controller extends ChangeNotifier {
 
   /// Adds a wallet, or changes [edit]. With [fix], a new [opening] puts the
   /// balance right from today on, and earlier days keep what they showed.
-  /// Without it, the wallet had that amount all along.
+  /// Without it, the wallet had that amount all along. So it is for a wallet
+  /// that turns into a pay later one or back, whatever [fix] says: it was one
+  /// all along.
   Undo saveWallet(
     String name, {
     int? opening,
     Wallet? edit,
     bool fix = false,
+    bool? later,
+    int? limit,
   }) => _commit(
     put: [
       Wallet(
@@ -403,16 +435,31 @@ class Controller extends ChangeNotifier {
         opening: opening ?? edit?.opening ?? 0,
         since: edit == null ? today : edit.since,
         fixes: {
-          ...?edit?.fixes,
-          if (fix && edit != null && opening != null && opening != edit.opening)
-            today: (edit.fixes[today] ?? 0) + opening - edit.opening,
+          if (later == null || later == edit?.later) ...{
+            ...?edit?.fixes,
+            if (fix &&
+                edit != null &&
+                opening != null &&
+                opening != edit.opening)
+              today: (edit.fixes[today] ?? 0) + opening - edit.opening,
+          },
         },
+        later: later ?? edit?.later ?? false,
+        limit: later == null
+            ? edit?.limit
+            : later
+            ? limit
+            : null,
       ),
     ],
   );
 
+  /// One wallet always holds the person's own money.
+  bool isLastOwn(Wallet wallet) =>
+      !wallet.later && personal.ownWallets.length == 1;
+
   bool canRemove(Wallet wallet) =>
-      wallets.length > 1 &&
+      !isLastOwn(wallet) &&
       !personal.entries.any((e) => e.wallet == wallet.id || e.to == wallet.id);
 
   Undo removeWallet(Wallet wallet) => _commit(remove: [wallet]);

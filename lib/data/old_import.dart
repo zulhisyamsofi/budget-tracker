@@ -237,6 +237,8 @@ class OldImport {
           // Past days are worked out from the records that came along.
           since: wallet == null ? data.today : wallet.since,
           fixes: wallet?.fixes ?? const {},
+          later: wallet?.later ?? false,
+          limit: wallet?.limit,
         ),
       );
     }

@@ -473,16 +473,18 @@ class _ImportSheetState extends State<ImportSheet> {
           size: 17,
         ),
         for (final key in import.wallets)
-          Field(
-            import.known(key)?.name ?? import.walletName(key),
-            _amounts[key]!,
-            hint: import.known(key) == null
-                ? amount(max(0, import.sumOf(key)))
-                : hidden
-                ? '••••'
-                : '0',
-            money: true,
-          ),
+          // What is owed on a pay later wallet is put right in Wallets.
+          if (!(import.known(key)?.later ?? false))
+            Field(
+              import.known(key)?.name ?? import.walletName(key),
+              _amounts[key]!,
+              hint: import.known(key) == null
+                  ? amount(max(0, import.sumOf(key)))
+                  : hidden
+                  ? '••••'
+                  : '0',
+              money: true,
+            ),
         Quiet(
           tr(
             'Left empty, a new wallet shows what the file adds up to, and one you already have stays as it is.',

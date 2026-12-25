@@ -598,8 +598,37 @@ const malay = <String, String>{
   'New wallet': 'Dompet baharu',
   'Savings account': 'Akaun simpanan',
   'How much is in it now? (RM)': 'Berapa ada di dalamnya sekarang? (RM)',
-  'Change this if it does not match your real balance. It does not count as spending or income.':
-      'Ubah kalau tak sama dengan baki sebenar anda. Ia tak dikira sebagai belanja atau pendapatan.',
+  'Write what is in it right now, after everything you have added here. It does not count as spending or income.':
+      'Tulis berapa ada di dalamnya sekarang, selepas semua yang anda tambah di sini. Ia tidak dikira sebagai belanja atau pendapatan.',
+  'Pay bill': 'Bayar bil',
+  'Bill paid': 'Bil dah dibayar',
+  'Pay {name}': 'Bayar {name}',
+  'How much is the bill? (RM)': 'Berapa bilnya? (RM)',
+  'This is all you owe here.': 'Ini semua hutang anda di sini.',
+  'You will still owe {money}, for the next bill.':
+      'Anda masih hutang {money}, untuk bil seterusnya.',
+  'That is {money} more than you owe here, maybe fees or a spend you did not add. You will owe nothing after this.':
+      'Itu {money} lebih daripada hutang di sini, mungkin caj atau belanja yang belum ditambah. Lepas ini anda tiada hutang.',
+  'Count the extra {money} in a budget?':
+      'Kira lebihan {money} dalam satu bajet?',
+  'Fees and others': 'Caj dan lain-lain',
+  'My money': 'Duit saya',
+  'Pay later': 'Paylater',
+  'How much do you owe on it now? (RM)':
+      'Berapa anda hutang padanya sekarang? (RM)',
+  'How much did you owe on it before this? (RM)':
+      'Berapa anda hutang padanya sebelum ini? (RM)',
+  'Limit, if you like (RM)': 'Had, kalau mahu (RM)',
+  'Also for credit cards. What you spend from it shows under Owed until you pay it back.':
+      'Untuk kad kredit juga. Apa yang anda belanja daripadanya ada di Hutang sampai anda bayar balik.',
+  'Is this pay later? Tap to set it up.': 'Ini paylater? Tekan untuk tetapkan.',
+  'Pay later, you owe this': 'Paylater, anda hutang ini',
+  'Pay later, nothing owed': 'Paylater, tiada hutang',
+  'Pay later, {money} over the limit': 'Paylater, {money} lebih had',
+  'Pay later, {money} left to use': 'Paylater, {money} boleh guna lagi',
+  'in all your wallets, without the {money} you owe':
+      'dalam semua dompet anda, tak termasuk hutang {money}',
+  'owed on pay later': 'hutang paylater',
   'Add wallet': 'Tambah dompet',
   'Wallet saved': 'Dompet disimpan',
   'Remove this wallet': 'Buang dompet ini',
@@ -874,6 +903,10 @@ const malay = <String, String>{
       '{who} hutang {money} je. Berapa yang untuk bayar hutang tu?',
   'You only owe {who} {money}. How much of it was for that?':
       'Hutang dengan {who} {money} je. Berapa yang untuk bayar hutang tu?',
+  'All settled! That was {money} more than I had here, so you owe {who} nothing now. 🎉':
+      'Settle! Terlebih {money} dari yang ada kat sini, so hutang dengan {who} dah zero. 🎉',
+  'You owe {name} {money} now.': 'Sekarang hutang {name} {money} tau.',
+  'Paid {name}': 'Bayar {name}',
   'Which wallet did it come out of?': 'Keluar dari dompet mana?',
   'Which wallet did it go into?': 'Masuk ke dompet mana?',
   'I don’t have a wallet called “{name}”. Pick one of these, or add it.':

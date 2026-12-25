@@ -5,7 +5,13 @@ import 'money.dart';
 import 'money_parser.dart';
 
 /// The person's own message, as it stays in the talk.
-String moneyTitle(Kind kind, {String? person, String? to, bool cash = false}) {
+String moneyTitle(
+  Kind kind, {
+  String? person,
+  String? to,
+  bool cash = false,
+  bool later = false,
+}) {
   final who = {'who': person ?? ''};
   return switch (kind) {
     Kind.lend => tr('Lent {who}', who),
@@ -13,6 +19,7 @@ String moneyTitle(Kind kind, {String? person, String? to, bool cash = false}) {
     Kind.paidBack => tr('{who} paid me back', who),
     Kind.payBack => tr('Paid {who} back', who),
     Kind.move when cash => tr('Took out cash'),
+    Kind.move when later && to != null => tr('Paid {name}', {'name': to}),
     Kind.move when to != null => tr('Moved to {name}', {'name': to}),
     Kind.move => tr('Moved money'),
     _ => tr(moneyIn),
@@ -39,14 +46,25 @@ String moneyReply(Book book, Entry entry, {required bool hidden}) {
   };
   final low =
       wallet != null &&
+      !wallet.later &&
       entry.kind.sign < 0 &&
       book.balance(wallet.id, until: entry) < 0;
   final check = low
       ? ' ${tr('{name} is below zero now, so check its amount in Wallets.', {'name': wallet.name})}'
       : '';
-  final loan = {'who': person, 'money': rm(owed)};
+  final later = into != null && into.later;
+  final loan = later
+      ? {'who': into.name, 'money': rm(book.owedOn(into, until: entry))}
+      : {'who': person, 'money': rm(owed)};
   final said = switch (entry.kind) {
-    Kind.income when hidden => tr('Nice! Added to {name}. 🎉', has(wallet)),
+    Kind.move when later && entry.extra > 0 => tr(
+      'All settled! That was {money} more than I had here, so you owe {who} nothing now. 🎉',
+      {'who': into.name, 'money': rm(entry.extra)},
+    ),
+    Kind.income when hidden || (wallet?.later ?? false) => tr(
+      'Nice! Added to {name}. 🎉',
+      has(wallet),
+    ),
     Kind.income => tr('Nice! {name} now has {money}. 🎉', has(wallet)),
     Kind.lend when owed > entry.sen => tr(
       'Noted! {who} owes you {money} in all now. 👌',
@@ -66,11 +84,15 @@ String moneyReply(Book book, Entry entry, {required bool hidden}) {
     ),
     Kind.paidBack when owed == 0 => tr('All settled with {who}! 🎉', loan),
     Kind.paidBack => tr('Got it! {who} still owes you {money}. 👍', loan),
-    Kind.payBack when owed == 0 => tr(
-      'All settled! You owe {who} nothing now. 🎉',
+    Kind.payBack || Kind.move
+        when later
+            ? book.owedOn(into, until: entry) == 0
+            : debt != null && owed == 0 =>
+      tr('All settled! You owe {who} nothing now. 🎉', loan),
+    Kind.payBack || Kind.move when later || debt != null => tr(
+      'Got it! You still owe {who} {money}. 👍',
       loan,
     ),
-    Kind.payBack => tr('Got it! You still owe {who} {money}. 👍', loan),
     Kind.move when hidden || low => tr(
       'Done! Moved to {name}. Your budgets stay the same. 👌',
       has(into),

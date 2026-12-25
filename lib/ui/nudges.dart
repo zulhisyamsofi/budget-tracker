@@ -157,7 +157,7 @@ class _FirstAmountsSheetState extends State<FirstAmountsSheet> {
     final p = scope.palette;
     final data = scope.data;
     final filled = [
-      for (final w in data.wallets)
+      for (final w in data.personal.ownWallets)
         if (_field(w).text.trim().isNotEmpty) w,
     ];
     final ok =
@@ -169,7 +169,7 @@ class _FirstAmountsSheetState extends State<FirstAmountsSheet> {
       before: false,
       children: [
         Quiet(tr('A rough amount is fine. You can skip any.')),
-        for (final w in data.wallets)
+        for (final w in data.personal.ownWallets)
           Field('${w.name} (RM)', _field(w), hint: '0', money: true),
         BigButton(
           tr('Save'),

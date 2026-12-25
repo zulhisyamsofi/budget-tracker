@@ -54,7 +54,8 @@ class MoneyMessage {
   /// What money in was for, such as "Salary".
   final String label;
 
-  /// What is still owed, for a payment on a debt.
+  /// What is still owed, for a payment on a debt or to a pay later wallet. The
+  /// name of that wallet is in [person] then.
   final int owed;
 
   /// The next question, or null when everything is known.
@@ -126,6 +127,12 @@ final _cashName = _re(r'\b(?:cash|tunai|purse|dompet)\b');
 Wallet? cashWallet(Iterable<Wallet> wallets) =>
     wallets.where((w) => w.names.any(_cashName.hasMatch)).firstOrNull;
 
+/// Whether a wallet of this name is most likely one to pay back later.
+bool soundsLater(String name) => _re(
+  r'pay\s?-?later|\batome\b|\bcredit\s?card\b|\bkad kredit\b|\bbnpl\b|'
+  r'bayar kemudian',
+).hasMatch(name);
+
 /// The wallet that [said] means, such as "my maybank account" or "tunai".
 Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
   String plain(String s) => _tidy(
@@ -138,9 +145,14 @@ Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
   if (name.isEmpty) return null;
   Wallet? only(Iterable<Wallet> found) =>
       found.length == 1 ? found.single : null;
+  // "shopeepaylater" and "Shopee Pay Later" are the same wallet.
+  String joined(String s) => plain(s).replaceAll(' ', '');
   return wallets
           .where((w) => w.names.any((n) => plain(n) == name))
           .firstOrNull ??
+      only(
+        wallets.where((w) => w.names.any((n) => joined(n) == joined(said))),
+      ) ??
       only(
         wallets.where(
           (w) => name.length > 2 && plain(w.name).split(' ').first == name,
@@ -150,7 +162,11 @@ Wallet? namedWallet(String said, Iterable<Wallet> wallets) {
           ? cashWallet(wallets)
           : null) ??
       (name == 'bank'
-          ? only(wallets.where((w) => !w.names.any(_cashName.hasMatch)))
+          ? only(
+              wallets.where(
+                (w) => !w.later && !w.names.any(_cashName.hasMatch),
+              ),
+            )
           : null);
 }
 
@@ -270,7 +286,7 @@ _Move? _readMove(String text, List<Wallet> wallets) {
     final name = part.to ?? (isCash(part.rest) ? '' : part.rest);
     final to = find(name);
     if (name.isNotEmpty && to == null) return null;
-    final others = wallets.where((w) => w != cash);
+    final others = wallets.where((w) => w != cash && !w.later);
     return (
       from: find(part.from) ?? cash,
       to: to ?? (others.length == 1 ? others.single : null),
@@ -293,6 +309,29 @@ _Move? _readMove(String text, List<Wallet> wallets) {
       to: to,
       cashOut: false,
     );
+  }
+
+  // "Paid Shopee PayLater 50". The spends were counted when they were made, so
+  // paying for them is no spend.
+  if ((_re(
+            r'^(?:paid|pay|paying|repaid|repay|settled?|bayar|langsaikan)'
+            r'(?:\s+(?:back|off|up|balik|hutang|duit))?(?=\s)(.*)$',
+          ).firstMatch(said) ??
+          _re(
+            '^((?!$_from\\s).+)\\s+(?:paid|bayar|bill|bil|payment)\$',
+          ).firstMatch(said) ??
+          _re(r'^(?:bill|bil|payment|bayaran)\b(.*)$').firstMatch(said))
+      case final m?) {
+    final part = split(
+      m[1]!.replaceAll(
+        _re(r'\s+(?:back|balik)(?=\s|$)|\b(?:bills?|bil|payment|hutang)\b'),
+        ' ',
+      ),
+    );
+    final to = part.rest.isEmpty ? find(part.to) : find(part.rest);
+    if (to != null && to.later) {
+      return (from: find(part.from), to: to, cashOut: false);
+    }
   }
 
   const topUp = r'(?:top(?:ped)? ?up|reload(?:ed)?|tambah nilai)';
@@ -358,7 +397,9 @@ MoneyMessage? readMoney(
     var from = picked ?? move.from?.id;
     var to = book.wallet(facts[Fact.to])?.id ?? move.to?.id;
     if (from == to) from = null;
-    Iterable<Wallet> but(String? id) => wallets.where((w) => w.id != id);
+    // Money that is still owed is never the one to guess.
+    Iterable<Wallet> but(String? id) =>
+        book.ownWallets.where((w) => w.id != id);
     if (from == null && to != null) {
       from = but(to).length == 1
           ? but(to).single.id
@@ -374,9 +415,12 @@ MoneyMessage? readMoney(
     if (to == null && from != null && !move.cashOut && but(from).length == 1) {
       to = but(from).single.id;
     }
+    final into = book.wallet(to);
     return MoneyMessage(
       Kind.move,
       sen: sen,
+      person: into != null && into.later ? into.name : null,
+      owed: into == null ? 0 : book.owedOn(into),
       wallet: from,
       to: to,
       ask: sen == null
@@ -457,8 +501,8 @@ MoneyMessage? readMoney(
     bool same(Entry e) => like(e.label) == like(name);
     final into =
         wallet ??
-        (wallets.length == 1
-            ? wallets.single.id
+        (book.ownWallets.length == 1
+            ? book.ownWallets.single.id
             : (before.where(same).lastOrNull ?? before.lastOrNull)?.wallet);
     return MoneyMessage(
       Kind.income,

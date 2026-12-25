@@ -1,5 +1,6 @@
 import 'controller.dart';
 import 'models.dart';
+import 'money_parser.dart';
 
 /// Small hints for people who skipped a step. Each can be turned down for good.
 extension Nudges on Controller {
@@ -27,10 +28,25 @@ extension Nudges on Controller {
   /// Nobody said yet how much is in the wallets, so what they show is wrong.
   bool get asksForWallets =>
       settings['noWallets'] != '1' &&
-      wallets.every((w) => w.opening == 0) &&
+      personal.ownWallets.every((w) => w.opening == 0) &&
       !personal.entries.any((e) => e.kind == Kind.income);
 
   void dontAskForWallets() => set('noWallets', '1');
+
+  Set<String> get _notLater => (settings['notLater'] ?? '').split(',').toSet();
+
+  /// A wallet from before pay later wallets, or one that was added as a usual
+  /// one, although its name says something else.
+  bool asksIfLater(Wallet wallet) =>
+      !wallet.later &&
+      !isLastOwn(wallet) &&
+      soundsLater(wallet.name) &&
+      !_notLater.contains(wallet.id);
+
+  void notLater(Wallet wallet) => set(
+    'notLater',
+    {..._notLater.where((id) => id.isNotEmpty), wallet.id}.join(','),
+  );
 
   /// Offers the automatic backup once there is something to lose, and until
   /// the code is kept.

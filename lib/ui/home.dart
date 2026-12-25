@@ -1078,7 +1078,8 @@ class _WaitingMoney extends StatelessWidget {
           const {Fact.kind: Fact.spend}: tr('A spend'),
       },
       Ask.from || Ask.to || Ask.into => {
-        for (final w in data.wallets)
+        // Only a move can go into a pay later wallet, to pay it back.
+        for (final w in m.ask == Ask.to ? data.wallets : own.ownWallets)
           if (w.id != other) {walletFact: w.id}: w.name,
         const {}: tr('+ New'),
       },
@@ -1534,6 +1535,7 @@ class _EntryViewState extends State<_EntryView> {
                   person: person,
                   to: to?.name,
                   cash: to != null && to == cashWallet(scope.data.wallets),
+                  later: to != null && to.later,
                 ),
           text: comesIn
               ? from == null || !told
@@ -1627,7 +1629,9 @@ class _EntryViewState extends State<_EntryView> {
                 children: [
                   _Bubble(
                     mine: false,
-                    text: replyTo(book, budget, entry).text,
+                    text:
+                        replyTo(book, budget, entry).text +
+                        owedReply(scope.data.personal, entry, wallet),
                     // The reply is about this spend, so that is what opens.
                     onTap: other == null
                         ? open
@@ -1689,6 +1693,10 @@ String describe(Book book, Entry e) {
       'money': money,
       'label': e.label,
     }),
+    Kind.move when book.wallet(e.to)?.later ?? false => tr(
+      'You paid {who} back {money}',
+      {'who': book.wallet(e.to)!.name, 'money': money},
+    ),
     Kind.move => tr('{money} moved from {from} to {to}', {
       'money': money,
       'from': '${book.wallet(e.wallet)?.name}',

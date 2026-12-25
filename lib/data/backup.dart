@@ -5,13 +5,15 @@ import 'models.dart';
 
 const _app = 'budget-tracker';
 
-/// 2 added the wallet side of family records, 3 moves between wallets.
-const _version = 3;
+/// 2 added the wallet side of family records, 3 moves between wallets, 4 pay
+/// later wallets.
+const _version = 4;
 
 String encodeBackup(Iterable<Item> items, DateTime now) =>
     const JsonEncoder.withIndent(' ').convert({
       'app': _app,
-      'version': _version,
+      // Without a pay later wallet, an older app reads all of it.
+      'version': items.any((i) => i is Wallet && i.later) ? _version : 3,
       'savedAt': now.toIso8601String(),
       'items': [
         for (final item in items)

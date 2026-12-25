@@ -22,6 +22,7 @@ budgets answer.
 - **History** of every month, with a search.
 - **Bill reminders** for the bills you pay each month, recorded with one tap.
 - **Wallets** for your bank accounts and cash, and moving money between them.
+- **Pay later wallets** and credit cards: what you spend shows as owed until you pay it back.
 - **More than spends in the chat:** write `Salary 5000`, `Lent Ali 50` or `Withdrew 200`, in English or
   Malay.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
