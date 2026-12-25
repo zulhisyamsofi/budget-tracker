@@ -575,6 +575,14 @@ class Controller extends ChangeNotifier {
     super.dispose();
   }
 
+  /// Adds records from another app to the person's own, all at once.
+  Undo addOld(List<Item> items) {
+    final first = !ready;
+    final undo = _commit(put: items);
+    if (first) unawaited(usage.check());
+    return undo;
+  }
+
   /// Swaps the person's own records for a checked backup.
   Future<void> replaceAll(List<Item> items) async {
     await _saving;

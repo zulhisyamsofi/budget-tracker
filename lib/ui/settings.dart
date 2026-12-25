@@ -8,6 +8,7 @@ import 'about.dart';
 import 'auto_backup.dart';
 import 'budget_sheets.dart';
 import 'home.dart';
+import 'import.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
@@ -118,6 +119,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           sub: tr('With your backup code or a file'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const RestoreSheet()),
+        ),
+        const SizedBox(height: 8),
+        RowCard(
+          tr('Import from another app (Beta)'),
+          sub: data.shared
+              ? tr('Into your personal side')
+              : tr('Spendee or Money Manager'),
+          icon: Icons.chevron_right_rounded,
+          onTap: () => openSheet(context, const ImportSheet()),
         ),
         _Heading(tr('About')),
         RowCard(

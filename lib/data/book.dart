@@ -261,8 +261,11 @@ class Book {
   /// nothing to celebrate: no plan, nothing written down, or over plan.
   WeekWin? weekWin(DateTime today) {
     var end = DateTime(today.year, today.month, today.day - today.weekday);
+    // Weeks from before this app, brought in from another one, are no win here.
+    final since = settings[usedSince] ?? '';
     WeekWin? win;
     for (var weeks = 1; ; weeks++) {
+      if (dayKey(end).compareTo(since) < 0) return win;
       final under = _weekUnder(end);
       if (under == null || under < 0) return win;
       win = WeekWin(
@@ -295,6 +298,10 @@ class Book {
     return plan - spent;
   }
 }
+
+/// The setting with the first day of using this app, kept when older records
+/// are brought in.
+const usedSince = 'since';
 
 class WeekWin {
   const WeekWin({

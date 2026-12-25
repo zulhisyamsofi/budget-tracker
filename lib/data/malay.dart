@@ -890,4 +890,77 @@ const malay = <String, String>{
       'Ini tidak dikira sebagai belanja atau duit masuk.',
   'Move it': 'Pindahkan',
   'Wallet': 'Dompet',
+  'In the Spendee phone app, open Settings or More, then Export data.':
+      'Dalam aplikasi Spendee di telefon, buka Settings atau More, kemudian Export data.',
+  'Choose all wallets, the longest period, and CSV.':
+      'Pilih semua dompet, tempoh paling panjang, dan CSV.',
+  'Save the files on this phone, then choose them all here.':
+      'Simpan fail-fail itu dalam telefon ini, kemudian pilih semuanya di sini.',
+  'In Money Manager, open More, then Backup.':
+      'Dalam Money Manager, buka More, kemudian Backup.',
+  'Choose the export to Excel, not the backup file.':
+      'Pilih eksport ke Excel, bukan fail sandaran.',
+  'Save the file on this phone, then choose it here.':
+      'Simpan fail itu dalam telefon ini, kemudian pilih di sini.',
+  'This is not an export from Spendee or Money Manager. Please check the steps above.':
+      'Ini bukan fail eksport daripada Spendee atau Money Manager. Cuba semak langkah di atas.',
+  'There are no records in this file.': 'Tiada rekod dalam fail ini.',
+  'This is a backup file, which only its own app can open. Please choose the export instead.':
+      'Ini fail sandaran yang hanya boleh dibuka oleh aplikasi asalnya. Pilih fail eksport.',
+  'This is an old kind of Excel file. Open it in Google Sheets or Excel, save it as .xlsx or .csv, and choose that.':
+      'Ini fail Excel jenis lama. Buka dalam Google Sheets atau Excel, simpan sebagai .xlsx atau .csv, dan pilih yang itu.',
+  '1 record added': '1 rekod ditambah',
+  '{count} records added': '{count} rekod ditambah',
+  'Which app are you coming from?': 'Anda datang dari aplikasi mana?',
+  'Your old spends, income, wallets and categories can come along.':
+      'Belanja, duit masuk, dompet dan kategori lama anda boleh dibawa sekali.',
+  'Get your file from {app}': 'Ambil fail anda dari {app}',
+  'Free Spendee accounts can export up to the last 365 days.':
+      'Akaun Spendee percuma boleh eksport sehingga 365 hari terakhir.',
+  'Choose the files': 'Pilih fail-fail',
+  'Choose the file': 'Pilih fail',
+  'Read on this phone only, and not sent anywhere.':
+      'Dibaca dalam telefon ini sahaja, dan tidak dihantar ke mana-mana.',
+  'rows we could not read ({count})': 'baris yang tak dapat dibaca ({count})',
+  'transfers without their other wallet ({count})':
+      'pindahan tanpa dompet yang lagi satu ({count})',
+  'records dated after today ({count})':
+      'rekod bertarikh selepas hari ini ({count})',
+  'Here is what we found': 'Ini yang kami jumpa',
+  'From {app}, {from} to {to}': 'Dari {app}, {from} hingga {to}',
+  'Spends': 'Belanja',
+  'Moves': 'Pindahan',
+  '1 category': '1 kategori',
+  '{count} categories': '{count} kategori',
+  'All fit the ones here': 'Semua sepadan dengan yang ada',
+  '{count} will be added as new': '{count} akan ditambah sebagai baharu',
+  'Is 03/04 in this file 3 April or 4 March?':
+      '03/04 dalam fail ini 3 April atau 4 Mac?',
+  '3 April': '3 April',
+  '4 March': '4 Mac',
+  '1 {code} is how many ringgit?': '1 {code} bersamaan berapa ringgit?',
+  'One rate for all of them': 'Satu kadar untuk semua',
+  '{count} are here already and will not be added twice.':
+      '{count} sudah ada di sini dan tidak akan ditambah dua kali.',
+  'Left out: {reasons}.': 'Ditinggalkan: {reasons}.',
+  'Nothing new to add': 'Tiada yang baharu',
+  'Next': 'Seterusnya',
+  'Categories': 'Kategori',
+  'Tap one to put its spends somewhere else.':
+      'Tekan satu untuk letak belanjanya di tempat lain.',
+  'Goes to {name}': 'Masuk ke {name}',
+  'Where should these spends go?': 'Belanja ini patut masuk ke mana?',
+  'Keep as its own': 'Kekalkan sendiri',
+  'What is in each wallet today?': 'Berapa ada dalam setiap dompet hari ini?',
+  'Old apps don’t export this. A rough amount is fine.':
+      'Aplikasi lama tak eksport jumlah ini. Anggaran pun boleh.',
+  'Left empty, a new wallet shows what the file adds up to, and one you already have stays as it is.':
+      'Kalau kosong, dompet baharu ikut jumlah dalam fail, dan dompet yang sudah ada kekal seperti sekarang.',
+  'Add 1 record': 'Tambah 1 rekod',
+  'Add {count} records': 'Tambah {count} rekod',
+  'Coming from another app? (Beta)': 'Datang dari aplikasi lain? (Beta)',
+  'Import from another app (Beta)': 'Import dari aplikasi lain (Beta)',
+  'Into your personal side': 'Ke bahagian peribadi anda',
+  'Spendee or Money Manager': 'Spendee atau Money Manager',
+  'Other': 'Lain-lain',
 };

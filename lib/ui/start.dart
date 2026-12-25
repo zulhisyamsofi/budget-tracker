@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import 'about.dart';
 import 'auto_backup.dart';
+import 'import.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -85,7 +86,7 @@ class _StartScreenState extends State<StartScreen> {
         ],
       );
     }
-    return Padding(
+    final page = Padding(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -150,6 +151,10 @@ class _StartScreenState extends State<StartScreen> {
               spacing: 24,
               children: [
                 LinkButton(
+                  tr('Coming from another app? (Beta)'),
+                  onTap: () => openSheet(context, const ImportSheet()),
+                ),
+                LinkButton(
                   tr('Restore a backup'),
                   onTap: () => openSheet(context, const RestoreSheet()),
                 ),
@@ -162,6 +167,15 @@ class _StartScreenState extends State<StartScreen> {
           ),
         ],
       ),
+    );
+    // Big text on a small phone needs more than one screen.
+    final least = MediaQuery.textScalerOf(context).scale(560);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxHeight >= least
+          ? page
+          : SingleChildScrollView(
+              child: SizedBox(height: least, child: page),
+            ),
     );
   }
 
