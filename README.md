@@ -30,6 +30,7 @@ budgets answer.
 - **Savings jars** that fill up as you pour money in.
 - **Automatic backup**, if you turn it on: a locked copy online, and a code that brings everything back
   on a new phone.
+- **Import (Beta)** of your records from Spendee or Money Manager.
 - **English or Malay**, for each phone, so a family can mix.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
 
