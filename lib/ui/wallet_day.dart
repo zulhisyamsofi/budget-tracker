@@ -55,7 +55,9 @@ class _WalletDaySheetState extends State<WalletDaySheet> {
               return Text(
                 unit ? rm(shown) : amount(shown),
                 semanticsLabel: unit ? rm(sen) : amount(sen),
-                style: big(size),
+                style: big(
+                  size,
+                ).copyWith(color: unit && sen < 0 ? p.down : null),
               );
             },
           );

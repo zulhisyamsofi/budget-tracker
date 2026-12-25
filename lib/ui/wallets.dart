@@ -89,7 +89,13 @@ class WalletsScreen extends StatelessWidget {
                         label,
                       ],
                     )
-                  : MoneyText(book.allWallets, size: 46, label: label, gap: 6),
+                  : MoneyText(
+                      book.allWallets,
+                      size: 46,
+                      label: label,
+                      gap: 6,
+                      colour: book.allWallets < 0 ? p.down : null,
+                    ),
             ),
             IconButton(
               tooltip: data.hidden ? tr('Show amounts') : tr('Hide amounts'),

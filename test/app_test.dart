@@ -15,6 +15,7 @@ import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/family.dart';
 import 'package:budget_tracker/ui/backup_files.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/money_text.dart';
 import 'package:budget_tracker/ui/palette.dart';
 import 'package:budget_tracker/ui/widgets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -409,10 +410,14 @@ void main() {
 
     await tap(tester, 'Wallets');
     await shot(tester, '91-wallets');
+    Color? total() => tester.widget<MoneyText>(find.byType(MoneyText)).colour;
+    expect(data.book.allWallets, isNegative);
+    expect(total(), looks[defaultLook]!.light.down);
     await tap(tester, 'Add what you have now');
     await type(tester, 0, '1,200');
     await tap(tester, 'Save');
     expect(data.book.allWallets, 120000, reason: 'what there is now');
+    expect(total(), isNull);
     expect(find.text('Add what you have now'), findsNothing);
     await tap(tester, 'Undo');
     expect(data.book.allWallets, -11300);
