@@ -36,13 +36,16 @@ import 'widgets.dart';
 import 'win.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onHistory});
+  const HomeScreen({super.key, required this.onHistory, required this.draft});
+
+  /// What is typed in the chat and not sent yet.
+  final TextEditingController draft;
   final VoidCallback onHistory;
   @override
   Widget build(BuildContext context) =>
       Scope.of(context).data.settings['layout'] == 'grid'
       ? _Grid(onHistory)
-      : _Chat(onHistory);
+      : _Chat(onHistory, draft);
 }
 
 /// How many budgets a list shows before the rest move behind "See all".
@@ -333,7 +336,8 @@ void _tellFixed(Scope scope, String id, Undo undo) {
 }
 
 class _Chat extends StatefulWidget {
-  const _Chat(this.onHistory);
+  const _Chat(this.onHistory, this.draft);
+  final TextEditingController draft;
   final VoidCallback onHistory;
   @override
   State<_Chat> createState() => _ChatState();
@@ -667,7 +671,7 @@ class _ChatState extends State<_Chat> {
               ),
             ),
           ),
-          _ChatBar(key: const ValueKey('bar'), onSend: _send),
+          _ChatBar(widget.draft, key: const ValueKey('bar'), onSend: _send),
         ],
       ),
     );
@@ -767,7 +771,8 @@ String get _whichBudget => tr('Which category should I take it from?');
 /// Where to write. Empty, its button opens the form with every detail. With
 /// something in it, the button sends.
 class _ChatBar extends StatefulWidget {
-  const _ChatBar({super.key, required this.onSend});
+  const _ChatBar(this.text, {super.key, required this.onSend});
+  final TextEditingController text;
 
   /// Gets the text, and where on the screen it was typed.
   final void Function(String text, Rect from) onSend;
@@ -776,14 +781,8 @@ class _ChatBar extends StatefulWidget {
 }
 
 class _ChatBarState extends State<_ChatBar> {
-  final _text = TextEditingController();
+  late final _text = widget.text;
   final _field = GlobalKey();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
 
   void _send() {
     final text = _text.text.trim();

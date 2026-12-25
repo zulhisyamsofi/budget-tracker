@@ -149,10 +149,7 @@ class _SpendSheetState extends State<SpendSheet> {
       title: widget.edit == null
           ? tr('What did you spend?')
           : tr('Change this'),
-      // Tapping a budget in an empty form is nothing to lose.
-      edits: edit == null
-          ? _text.text
-          : (_text.text, budget?.id, wallet.id, _day),
+      edits: (_text.text, budget?.id, wallet.id, day),
       children: [
         Field(
           tr('Write it like a message'),

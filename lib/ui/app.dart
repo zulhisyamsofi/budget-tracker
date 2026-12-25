@@ -348,6 +348,16 @@ class _ShellState extends State<Shell> {
   var _tab = Tabs.home;
   final _page = GlobalKey<PageSlideState>();
 
+  /// What is typed in the chat and not sent. It stays while other pages are
+  /// open.
+  final _draft = TextEditingController();
+
+  @override
+  void dispose() {
+    _draft.dispose();
+    super.dispose();
+  }
+
   /// The savings jar picked from the list, by id.
   String? _jar;
 
@@ -443,15 +453,25 @@ class _ShellState extends State<Shell> {
     const last = 44.0;
     void leaveIntro() => _space('mine', tab: _before);
 
-    return PopScope(
-      canPop: showTab == Tabs.home && !_history && !intro,
-      onPopInvokedWithResult: (popped, _) {
-        if (popped) return;
-        if (intro) return leaveIntro();
-        final jars = scope.data.book.openJars;
-        final inJar = jars.length > 1 && jars.any((j) => j.id == _jar);
-        _go(inJar ? Tabs.savings : Tabs.home);
-      },
+    // Back closes the app from here, and an unsent message with it.
+    final home = showTab == Tabs.home && !_history && !intro;
+    return ListenableBuilder(
+      listenable: _draft,
+      builder: (context, page) => PopScope(
+        canPop: home && (grid || _draft.text.trim().isEmpty),
+        onPopInvokedWithResult: (popped, _) {
+          if (popped) return;
+          if (intro) return leaveIntro();
+          if (home) {
+            leaveApp(context);
+            return;
+          }
+          final jars = scope.data.book.openJars;
+          final inJar = jars.length > 1 && jars.any((j) => j.id == _jar);
+          _go(inJar ? Tabs.savings : Tabs.home);
+        },
+        child: page!,
+      ),
       child: Column(
         children: [
           if (scope.data.familySpace || family.inside || family.waiting)
@@ -521,6 +541,7 @@ class _ShellState extends State<Shell> {
                         onBack: () => _go(Tabs.home),
                       ),
                       Tabs.home => HomeScreen(
+                        draft: _draft,
                         onHistory: () {
                           scope.notice.clear();
                           _number = lastTouch;

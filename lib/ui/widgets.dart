@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/language.dart';
 import '../data/models.dart';
@@ -376,6 +377,12 @@ class Field extends StatelessWidget {
   final Widget? info;
   @override
   Widget build(BuildContext context) {
+    assert(
+      context.findAncestorWidgetOfExactType<SheetFrame>()?.edits != null ||
+          context.findAncestorWidgetOfExactType<SheetFrame>() == null,
+      'Give the SheetFrame around "$label" its edits, so it asks before they '
+      'are lost.',
+    );
     final p = Scope.of(context).palette;
     const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
     final maxLength = code
@@ -499,6 +506,31 @@ Future<bool> mayDiscard(BuildContext context) async =>
       ),
     ) ??
     false;
+
+/// Closes the app like the back button does, but asks first.
+Future<void> leaveApp(BuildContext context) async {
+  if (await mayDiscard(context)) await SystemNavigator.pop();
+}
+
+/// The way back at the top of a page, in line with the title under it.
+class BackArrow extends StatelessWidget {
+  const BackArrow({super.key, required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: IconButton(
+      tooltip: tr('Back'),
+      onPressed: onTap,
+      padding: EdgeInsets.zero,
+      alignment: Alignment.centerLeft,
+      icon: Icon(
+        Icons.arrow_back_rounded,
+        color: Scope.of(context).palette.ink,
+      ),
+    ),
+  );
+}
 
 /// A panel with a title and a cross. With [edits], closing it asks first when
 /// something was changed. Saving closes it with [Navigator.pop] and never asks.

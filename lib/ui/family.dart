@@ -167,17 +167,7 @@ class FamilyIntro extends StatelessWidget {
     final scope = Scope.of(context);
     final p = scope.palette;
     final family = scope.data.family;
-    final back = Align(
-      alignment: Alignment.centerLeft,
-      child: IconButton(
-        tooltip: tr('Back'),
-        onPressed: onBack,
-        // In line with the title under it.
-        padding: EdgeInsets.zero,
-        alignment: Alignment.centerLeft,
-        icon: Icon(Icons.arrow_back_rounded, color: p.ink),
-      ),
-    );
+    final back = BackArrow(onTap: onBack);
     if (family.waiting) {
       return _Watch(
         child: Screen(

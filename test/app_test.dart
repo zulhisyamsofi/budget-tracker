@@ -1030,6 +1030,71 @@ void main() {
     expect(data.book.entries.single.budget, 'eating');
   });
 
+  testWidgets('an unsent message stays, and closing the app asks', (
+    tester,
+  ) async {
+    final left = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') left.add(call.method);
+        return null;
+      },
+    );
+    await open(tester);
+    await type(tester, 0, 'Lunch 1');
+    await tap(tester, 'Wallets');
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Chat');
+    expect(find.text('Lunch 1'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tap(tester, 'Keep editing');
+    expect(left, isEmpty);
+    expect(find.text('Lunch 1'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tap(tester, 'Discard');
+    expect(left, hasLength(1));
+
+    // With nothing typed, back closes the app at once.
+    await type(tester, 0, '');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(left, hasLength(2));
+  });
+
+  testWidgets('the first wallets page has a way back', (tester) async {
+    await open(tester, started: false);
+    await tap(tester, 'Just me');
+    await type(tester, 1, '1,000');
+    await shot(tester, '106-first-wallets');
+    await tap(tester, find.byTooltip('Back'));
+    expect(find.text('Hello. Who is this budget for?'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tap(tester, 'Keep editing');
+    await tap(tester, 'Just me');
+    expect(find.text('1,000'), findsOneWidget, reason: 'nothing is lost');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Hello. Who is this budget for?'), findsOneWidget);
+  });
+
+  testWidgets('a picked chip counts as a change', (tester) async {
+    await open(tester);
+    await tap(tester, 'Owed');
+    await tap(tester, 'Add a debt');
+    await tap(tester, 'I owe them');
+    await tap(tester, find.byTooltip('Close'));
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tap(tester, 'Discard');
+    expect(find.byType(SheetFrame), findsNothing);
+  });
+
   testWidgets('the family page has a way back', (tester) async {
     await open(tester);
     await tap(tester, find.bySemanticsLabel('Settings'));

@@ -406,6 +406,7 @@ class _PayBillSheetState extends State<PayBillSheet> {
 
     return SheetFrame(
       title: tr('Pay {name}', {'name': name}),
+      edits: (_amount.text, from, _budget),
       children: [
         Field(
           tr('How much is the bill? (RM)'),
@@ -491,7 +492,7 @@ class _DebtSheetState extends State<DebtSheet> {
     final sen = parseSen(_amount.text) ?? 0;
     return SheetFrame(
       title: tr('Add a debt'),
-      edits: (_person.text, _amount.text),
+      edits: (_person.text, _amount.text, _toMe, wallet),
       children: [
         Choice(
           {true: tr('They owe me'), false: tr('I owe them')},

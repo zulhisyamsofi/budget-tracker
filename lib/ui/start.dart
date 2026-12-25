@@ -18,7 +18,8 @@ class StartScreen extends StatefulWidget {
 class _StartScreenState extends State<StartScreen> {
   var _wallets = false;
   var _family = false;
-  final _bank = TextEditingController(text: tr('Bank'));
+  final _bankName = tr('Bank');
+  late final _bank = TextEditingController(text: _bankName);
   final _inBank = TextEditingController();
   final _inCash = TextEditingController();
 
@@ -38,11 +39,29 @@ class _StartScreenState extends State<StartScreen> {
     super.dispose();
   }
 
+  /// Something typed that closing the app would lose.
+  bool get _typed =>
+      _inBank.text.isNotEmpty ||
+      _inCash.text.isNotEmpty ||
+      _bank.text != _bankName;
+
   static int? _sen(TextEditingController c) =>
       c.text.trim().isEmpty ? 0 : parseSen(c.text);
 
+  void _back() => setState(() => _wallets = false);
+
+  /// Going back keeps what was typed. Leaving the app does not, so that asks.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_wallets && !_typed,
+    onPopInvokedWithResult: (popped, _) {
+      if (popped) return;
+      _wallets ? _back() : leaveApp(context);
+    },
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
     final open = scope.data.family.available;
@@ -65,6 +84,7 @@ class _StartScreenState extends State<StartScreen> {
                 },
         ),
         children: [
+          BackArrow(onTap: _back),
           Text(tr('What do you have now?'), style: big(36)),
           const SizedBox(height: 10),
           Quiet(
@@ -117,7 +137,10 @@ class _StartScreenState extends State<StartScreen> {
                 p.theirs,
                 p.onTheirs,
                 left: true,
-                onTap: () => setState(() => _wallets = true),
+                onTap: () => setState(() {
+                  _wallets = true;
+                  _family = false;
+                }),
               ),
             ),
           ),

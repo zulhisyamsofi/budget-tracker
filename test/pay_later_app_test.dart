@@ -323,6 +323,38 @@ void main() {
     await rest(tester);
   });
 
+  testWidgets('a bill and a limit are not lost by mistake', (tester) async {
+    await open(tester);
+    budgets();
+    data.saveWallet('Shopee PayLater', later: true, limit: 50000);
+    data.say('Nasi ayam 50 shopee paylater');
+    await tester.pumpAndSettle();
+    final asks = find.text('Discard your changes?');
+    await tap(tester, 'Owed');
+    await tap(tester, 'Pay bill');
+    await tap(tester, find.byTooltip('Close'));
+    expect(asks, findsNothing);
+    await tap(tester, 'Pay bill');
+    await type(tester, 0, '45');
+    await tap(tester, find.byTooltip('Close'));
+    expect(asks, findsOneWidget);
+    await tap(tester, 'Keep editing');
+    expect(find.text('45'), findsOneWidget);
+    await tap(tester, 'Bill paid');
+    expect(asks, findsNothing);
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+
+    await tap(tester, 'Wallets');
+    await tap(tester, 'Shopee PayLater');
+    await type(tester, 2, '600');
+    await tap(tester, find.byTooltip('Close'));
+    expect(asks, findsOneWidget);
+    await tap(tester, 'Discard');
+    expect(find.byType(SheetFrame), findsNothing);
+    expect(data.wallets.last.limit, 50000);
+  });
+
   for (final (width, text) in [(390.0, 1.0), (360.0, 1.6)]) {
     testWidgets('in Malay it fits $width wide, text $text', (tester) async {
       await open(tester, size: Size(width, 780), text: text);
@@ -342,6 +374,7 @@ void main() {
       await type(tester, 0, '45');
       await shot(tester, 'pl-ms-$text-zbill');
       await tap(tester, find.byTooltip('Tutup'));
+      await tap(tester, find.widgetWithText(BigButton, 'Buang'));
       await tap(tester, 'Dompet');
       await tap(tester, 'Shopee PayLater');
       await shot(tester, 'pl-ms-$text-sheet');

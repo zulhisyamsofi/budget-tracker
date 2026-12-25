@@ -392,8 +392,10 @@ class _RestoreSheetState extends State<RestoreSheet> with Typing {
         Center(
           child: LinkButton(
             tr('Use a backup file instead'),
-            onTap: () {
+            onTap: () async {
               final host = Navigator.of(context).context;
+              if (_code.text.isNotEmpty && !await mayDiscard(context)) return;
+              if (!context.mounted) return;
               Navigator.pop(context);
               restoreBackup(host);
             },

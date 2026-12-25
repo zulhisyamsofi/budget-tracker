@@ -280,7 +280,7 @@ class _WalletSheetState extends State<WalletSheet> {
                   : edit.opening - data.personal.balance(edit.id));
     return SheetFrame(
       title: edit == null ? tr('New wallet') : edit.name,
-      edits: (_name.text, _amount.text),
+      edits: (_name.text, _amount.text, _limit.text, later),
       children: [
         Field(
           tr('Name'),
@@ -447,8 +447,7 @@ class _MoveSheetState extends State<MoveSheet> {
 
     return SheetFrame(
       title: tr('Move money'),
-      // Tapping a wallet in an empty form is nothing to lose.
-      edits: edit == null ? _amount.text : (_amount.text, from, to),
+      edits: (_amount.text, from, to),
       children: [
         Field(
           tr('How much? (RM)'),
