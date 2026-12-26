@@ -352,6 +352,10 @@ void _tellFixed(Scope scope, String id, Undo undo) {
   );
 }
 
+/// Something in the talk that is no record: a request with its answer, or a
+/// message that waits for one, by its place in [Chat.waiting].
+typedef _Extra = ({String day, Note? note, int? open});
+
 class _Chat extends StatefulWidget {
   const _Chat(this.onHistory, this.draft, this.onIdea);
   final ValueChanged<Idea> onIdea;
@@ -421,10 +425,30 @@ class _ChatState extends State<_Chat> {
     final notes = data.notes;
     final same = _shared == data.shared;
     _known = {for (final e in entries) e.id: e.budget};
-    _asked = waiting;
+    _asked = [...waiting];
     _notes = {for (final n in notes) n.id};
     _shared = data.shared;
     _sent = null;
+    // What was answered goes, and the others keep their own place.
+    final answered = asked.length > waiting.length;
+    final gone = <GlobalKey>[];
+    for (var i = 0; same && asked.length > waiting.length;) {
+      if (i < waiting.length &&
+          asked[i].at == waiting[i].at &&
+          (asked[i].at != null || asked[i].text == waiting[i].text)) {
+        i++;
+        continue;
+      }
+      asked.removeAt(i);
+      gone.add(_questionPlaces.removeAt(i));
+      final after = {
+        for (final MapEntry(:key, :value) in _questions.entries)
+          if (key != i) key > i ? key - 1 : key: value,
+      };
+      _questions
+        ..clear()
+        ..addAll(after);
+    }
     while (_questionPlaces.length < waiting.length) {
       _questionPlaces.add(GlobalKey());
     }
@@ -444,7 +468,7 @@ class _ChatState extends State<_Chat> {
             (!data.canChange(e) ||
                 now - e.at < 10000 ||
                 // It has the time it was sent, before the question.
-                waiting.length < asked.length))
+                answered))
           e,
     ];
     // Many at once are a family catching up.
@@ -468,26 +492,32 @@ class _ChatState extends State<_Chat> {
     var joins = false;
     // An answered question makes way for the record.
     var over = 0.0;
-    if (fresh.isNotEmpty && waiting.length < asked.length) {
-      for (final key in _questionPlaces.skip(waiting.length)) {
+    if (fresh.isNotEmpty) {
+      for (final key in gone) {
         final box = key.currentContext?.findRenderObject() as RenderBox?;
         if (box != null && box.hasSize) over += box.size.height;
       }
     }
+    // With a reply of its own, what was sent lands above that.
+    final replied =
+        sent != null &&
+        notes.any((n) => !told.contains(n.id) && n.said == sent.text.trim());
     for (final (i, e) in fresh.indexed) {
       final read = sent == null ? null : data.read(sent.text);
-      final part = asked.length <= waiting.length || i > 0
+      final part = !answered || i > 0
           ? Fresh.message
+          : replied
+          ? Fresh.added
           : data.asked.contains(e.id)
           ? Fresh.answer
           // On its own it could not have been a spend.
           : sent == null || read!.sen == null || read.name.isEmpty
           ? Fresh.added
           : Fresh.message;
-      if (i == 0) joins = part == Fresh.added;
+      if (i == 0) joins = part == Fresh.added && !replied;
       _arrivals[e.id] = Arrival(
         part,
-        sent: i == 0 ? sent : null,
+        sent: i == 0 && !replied ? sent : null,
         over: i == 0 ? over : 0,
         delay: messageGap * i,
       );
@@ -499,11 +529,6 @@ class _ChatState extends State<_Chat> {
           last.text == w.text &&
           last.tried == w.tried &&
           last.facts.length == w.facts.length) {
-        continue;
-      }
-      // One further up that was answered moves the rest, which is not news.
-      if (sent == null && waiting.length < asked.length) {
-        _questions.remove(i);
         continue;
       }
       final part = last == null
@@ -522,7 +547,7 @@ class _ChatState extends State<_Chat> {
     var heard = false;
     for (final n in notes) {
       if (told.contains(n.id)) continue;
-      heard = sent != null && fresh.isEmpty;
+      heard = sent != null && (fresh.isEmpty || replied);
       _arrivals[n.id] = Arrival(Fresh.message, sent: heard ? sent : null);
     }
     // "Cancel" leaves no message behind, so nothing flies.
@@ -588,23 +613,59 @@ class _ChatState extends State<_Chat> {
         : null;
     final waiting = scope.data.waiting;
     final guessed = scope.data.guessed;
-    // Each answer to a request goes under the record that came before it. One
-    // that came after an open question goes under that.
+    // Requests and open questions go under the record that came before them, by
+    // the time they were sent.
     final notes = scope.data.notes;
-    final open = waiting.isEmpty ? null : scope.data.openNote;
-    final under = <String, List<Note>>{};
-    for (final n in notes) {
-      if (n.id == open?.id) continue;
+    final extras = [
+      for (final n in notes)
+        (day: n.day, at: n.at, extra: (day: n.day, note: n, open: null)),
+      for (final (i, w) in waiting.indexed)
+        (
+          day: w.sentDay,
+          at: w.at ?? 0,
+          extra: (
+            // The link under a reply asks without a message.
+            day: w.fixes && w.text.isEmpty ? '' : w.sentDay,
+            note: null,
+            open: i,
+          ),
+        ),
+    ];
+    final order = {for (final (i, e) in extras.indexed) e.extra: i};
+    extras.sort((a, b) {
+      final day = a.day.compareTo(b.day);
+      final at = day != 0 ? day : a.at.compareTo(b.at);
+      return at != 0 ? at : order[a.extra]!.compareTo(order[b.extra]!);
+    });
+    final under = <String, List<_Extra>>{};
+    for (final (:day, :at, :extra) in extras) {
       final before = entries
           .where(
-            (e) => switch (e.day.compareTo(n.day)) {
-              0 => e.at <= n.at,
-              final day => day < 0,
+            (e) => switch (e.day.compareTo(day)) {
+              0 => e.at <= at,
+              final days => days < 0,
             },
           )
           .firstOrNull;
-      (under[before?.id ?? ''] ??= []).add(n);
+      final list = under[before?.id ?? ''] ??= [];
+      list.add(
+        extra.day.isEmpty
+            ? (
+                day: list.lastOrNull?.day ?? before?.day ?? day,
+                note: null,
+                open: extra.open,
+              )
+            : extra,
+      );
     }
+    // A question that nothing was saved after ends the talk. Until then there
+    // is no other one, and what came after it is below it.
+    final last = under[entries.firstOrNull?.id ?? ''] ?? [];
+    final asking = last.indexWhere((x) => x.open != null);
+    final ending = asking < 0 ? const <_Extra>[] : last.sublist(asking);
+    final waits = ending.isNotEmpty;
+    if (waits) last.removeRange(asking, last.length);
+    if (last.isEmpty) under.remove(entries.firstOrNull?.id ?? '');
     final newest = scope.data.openNote;
     // One question at a time.
     final asks = newest != null;
@@ -621,242 +682,245 @@ class _ChatState extends State<_Chat> {
     final back = scope.palette.back;
     _look(scope.data, entries, waiting);
 
-    /// Answers one after the other, with a line where a new day begins.
-    List<Widget> since(List<Note>? notes, String day) => [
-      for (final (i, n) in (notes ?? const <Note>[]).indexed) ...[
-        if (n.day != (i == 0 ? day : notes![i - 1].day)) DayLine(n.day),
-        OfDay(n.day, child: told(n)),
-      ],
-    ];
-    // What still waits for an answer may be the first of a new day.
-    var last = entries.isEmpty
-        ? under['']?.last.day ?? ''
-        : under[entries.first.id]?.last.day ?? entries.first.day;
-    List<Widget> later(String day, Widget Function(String day) child) {
-      final begins = day.compareTo(last) > 0;
-      if (begins) last = day;
-      return [if (begins) DayLine(day), OfDay(last, child: child(last))];
+    /// One after the other, with a line where a new day begins.
+    List<Widget> since(List<_Extra>? extras, String day, {required bool low}) {
+      final all = <Widget>[];
+      for (final x in extras ?? const <_Extra>[]) {
+        if (x.day != day) all.add(DayLine(x.day));
+        day = x.day;
+        all.add(
+          OfDay(
+            x.day,
+            child: switch (x) {
+              (:final note?, day: _, open: _) => told(note),
+              (:final open?, day: _, note: _) => Grow(
+                key: _questionPlaces[open],
+                arrival: _questions[open],
+                child: _WaitingView(
+                  open,
+                  waiting[open],
+                  under: x.day,
+                  low: low,
+                  arrival: _questions[open],
+                ),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        );
+      }
+      return all;
     }
 
+    final lastDay = entries.isEmpty
+        ? under['']?.last.day ?? ''
+        : under[entries.first.id]?.last.day ?? entries.first.day;
     final talk = LayoutBuilder(
-      builder: (context, screen) => Column(
-        children: [
-          // The keyboard takes half the screen. What is left is for the talk.
-          if (screen.maxHeight >= 300)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-              child: _BigNumber(
-                head.sen,
-                46,
-                Quiet('${head.over}\n${head.under}', align: TextAlign.end),
-                beside: true,
-                onTap: widget.onHistory,
+      builder: (context, screen) {
+        final low = screen.maxHeight < _roomy;
+        return Column(
+          children: [
+            // The keyboard takes half the screen. What is left is for the talk.
+            if (screen.maxHeight >= 300)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                child: _BigNumber(
+                  head.sen,
+                  46,
+                  Quiet('${head.over}\n${head.under}', align: TextAlign.end),
+                  beside: true,
+                  onTap: widget.onHistory,
+                ),
               ),
-            ),
-          // On a small phone it only makes way for the keyboard.
-          if (screen.maxHeight >= _roomy ||
-              screen.maxHeight >= 300 && !_typing(context))
-            const _AllCategories(),
-          Expanded(
-            child: DayFloat(
-              child: _FadingTop(
-                back,
-                child: ListView.builder(
-                  key: const ValueKey('talk'),
-                  controller: _scroll,
-                  reverse: true,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(18, 30, 18, 12),
-                  itemCount: entries.length + 1,
-                  // A message keeps its state when newer ones push it up.
-                  findChildIndexCallback: (key) {
-                    final i = entries.indexWhere((e) => ValueKey(e.id) == key);
-                    return i < 0 ? null : i + 1;
-                  },
-                  itemBuilder: (context, i) {
-                    if (i == 0) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // From before the first record, or without any.
-                          if (entries.isEmpty) ...since(under[''], ''),
-                          if (tour != null && waiting.isEmpty && !asks)
-                            TourView(tour, key: ValueKey(tour), onTry: _try)
-                          else if (entries.isEmpty && waiting.isEmpty && !asks)
-                            Bubble(
-                              mine: false,
-                              title: tr('Tell me what you spend'),
-                              text: scope.data.shared
-                                  ? tr(
-                                      'Write it like a message, such as “Lunch 18”.',
+            // On a small phone it only makes way for the keyboard.
+            if (screen.maxHeight >= _roomy ||
+                screen.maxHeight >= 300 && !_typing(context))
+              const _AllCategories(),
+            Expanded(
+              child: DayFloat(
+                child: _FadingTop(
+                  back,
+                  child: ListView.builder(
+                    key: const ValueKey('talk'),
+                    controller: _scroll,
+                    reverse: true,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(18, 30, 18, 12),
+                    itemCount: entries.length + 1,
+                    // A message keeps its state when newer ones push it up.
+                    findChildIndexCallback: (key) {
+                      final i = entries.indexWhere(
+                        (e) => ValueKey(e.id) == key,
+                      );
+                      return i < 0 ? null : i + 1;
+                    },
+                    itemBuilder: (context, i) {
+                      if (i == 0) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // From before the first record, or without any.
+                            if (entries.isEmpty)
+                              ...since(under[''], '', low: low),
+                            if (tour != null && !waits && !asks)
+                              TourView(tour, key: ValueKey(tour), onTry: _try)
+                            else if (entries.isEmpty && !waits && !asks)
+                              Bubble(
+                                mine: false,
+                                title: tr('Tell me what you spend'),
+                                text: scope.data.shared
+                                    ? tr(
+                                        'Write it like a message, such as “Lunch 18”.',
+                                      )
+                                    : tr(
+                                        'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
+                                      ),
+                              ),
+                            // One nudge at a time: the newest reply may ask.
+                            // It makes way little by little for what comes next.
+                            Grow(
+                              child: waits || asks
+                                  ? const SizedBox(width: double.infinity)
+                                  : idea != null
+                                  ? IdeaView(
+                                      idea,
+                                      entries.first,
+                                      key: ValueKey(('idea', entries.first.id)),
+                                      wait: _arrivals.containsKey(
+                                        entries.first.id,
+                                      ),
+                                      onGo: widget.onIdea,
                                     )
-                                  : tr(
-                                      'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
-                                    ),
+                                  : tip != null
+                                  ? TipView(
+                                      tip,
+                                      entries.first,
+                                      key: ValueKey(('tip', entries.first.id)),
+                                      wait: _arrivals.containsKey(
+                                        entries.first.id,
+                                      ),
+                                      onTry: _try,
+                                      onHistory: widget.onHistory,
+                                    )
+                                  : const SizedBox(width: double.infinity),
                             ),
-                          // One nudge at a time: the newest reply may ask.
-                          // It makes way little by little for what comes next.
-                          Grow(
-                            child: waiting.isNotEmpty || asks
-                                ? const SizedBox(width: double.infinity)
-                                : idea != null
-                                ? IdeaView(
-                                    idea,
-                                    entries.first,
-                                    key: ValueKey(('idea', entries.first.id)),
-                                    wait: _arrivals.containsKey(
-                                      entries.first.id,
+                            if (tour == null &&
+                                idea == null &&
+                                tip == null &&
+                                book.planned.isEmpty &&
+                                !waits &&
+                                !asks &&
+                                !(entries.isNotEmpty &&
+                                    scope.data.asksForBudget(entries.first)))
+                              const Padding(
+                                padding: EdgeInsets.only(top: 8, bottom: 8),
+                                child: _SetBudgets(),
+                              ),
+                            if (bills.isNotEmpty && !waits && !asks)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  spacing: 8,
+                                  children: [
+                                    Bubble(
+                                      mine: false,
+                                      text: tr(
+                                        'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
+                                        {
+                                          'name': bills.last.bill.name,
+                                          'money': amount(bills.last.sen + 500),
+                                        },
+                                      ),
                                     ),
-                                    onGo: widget.onIdea,
-                                  )
-                                : tip != null
-                                ? TipView(
-                                    tip,
-                                    entries.first,
-                                    key: ValueKey(('tip', entries.first.id)),
-                                    wait: _arrivals.containsKey(
-                                      entries.first.id,
-                                    ),
-                                    onTry: _try,
-                                    onHistory: widget.onHistory,
-                                  )
-                                : const SizedBox(width: double.infinity),
-                          ),
-                          if (tour == null &&
-                              idea == null &&
-                              tip == null &&
-                              book.planned.isEmpty &&
-                              waiting.isEmpty &&
-                              !asks &&
-                              !(entries.isNotEmpty &&
-                                  scope.data.asksForBudget(entries.first)))
-                            const Padding(
-                              padding: EdgeInsets.only(top: 8, bottom: 8),
-                              child: _SetBudgets(),
-                            ),
-                          if (bills.isNotEmpty && waiting.isEmpty && !asks)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: 8,
+                                    const BillChips(),
+                                  ],
+                                ),
+                              ),
+                            if (askBackup && !waits && !asks) ...[
+                              Bubble(
+                                mine: false,
+                                title: scope.data.backup.on
+                                    ? tr('One more step')
+                                    : tr('Want me to keep your records safe?'),
+                                text: scope.data.backup.on
+                                    ? tr(
+                                        'Keep your backup code somewhere safe. Without it, I can’t bring your records back.',
+                                      )
+                                    : tr(
+                                        'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.',
+                                      ),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.only(top: 6, bottom: 8),
+                                child: BackupNudge(),
+                              ),
+                            ],
+                            if (win != null && !asks)
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Bubble(
-                                    mine: false,
-                                    text: tr(
-                                      'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
-                                      {
-                                        'name': bills.last.bill.name,
-                                        'money': amount(bills.last.sen + 500),
-                                      },
-                                    ),
+                                  Text(
+                                    '${tr('You kept to your plan last week.')} ',
                                   ),
-                                  const BillChips(),
+                                  LinkButton(
+                                    tr('See how you did'),
+                                    onTap: () => showWeek(context, win),
+                                  ),
                                 ],
                               ),
-                            ),
-                          if (askBackup && waiting.isEmpty && !asks) ...[
-                            Bubble(
-                              mine: false,
-                              title: scope.data.backup.on
-                                  ? tr('One more step')
-                                  : tr('Want me to keep your records safe?'),
-                              text: scope.data.backup.on
-                                  ? tr(
-                                      'Keep your backup code somewhere safe. Without it, I can’t bring your records back.',
-                                    )
-                                  : tr(
-                                      'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.',
-                                    ),
-                            ),
-                            const Padding(
-                              padding: EdgeInsets.only(top: 6, bottom: 8),
-                              child: BackupNudge(),
-                            ),
+                            ...since(ending, lastDay, low: low),
                           ],
-                          if (win != null && !asks)
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  '${tr('You kept to your plan last week.')} ',
-                                ),
-                                LinkButton(
-                                  tr('See how you did'),
-                                  onTap: () => showWeek(context, win),
-                                ),
-                              ],
-                            ),
-                          for (final (i, w) in waiting.indexed)
-                            ...later(
-                              // The link under a reply asks without a message.
-                              w.fixes && w.text.isEmpty
-                                  ? ''
-                                  : switch (writtenAt(w.at ?? 0)) {
-                                      final at? => dayKey(at),
-                                      null => w.day,
-                                    },
-                              (day) => Grow(
-                                key: _questionPlaces[i],
-                                arrival: _questions[i],
-                                child: _WaitingView(
-                                  i,
-                                  w,
-                                  under: day,
-                                  low: screen.maxHeight < _roomy,
-                                  arrival: _questions[i],
-                                ),
+                        );
+                      }
+                      final entry = entries[i - 1];
+                      final older = i == entries.length ? null : entries[i];
+                      final first =
+                          (under[older?.id ?? '']?.last.day ?? older?.day) !=
+                          entry.day;
+                      final arrival = _arrivals[entry.id];
+                      final month = entry.day.substring(0, 7);
+                      final ends =
+                          month !=
+                          (i == 1
+                              ? scope.data.month
+                              : entries[i - 2].day.substring(0, 7));
+                      final recap = ends ? scope.data.recap(month) : null;
+                      return Grow(
+                        key: ValueKey(entry.id),
+                        arrival: arrival,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (i == entries.length)
+                              ...since(under[''], '', low: low),
+                            if (first) DayLine(entry.day),
+                            OfDay(
+                              entry.day,
+                              child: _EntryView(
+                                entry,
+                                arrival,
+                                offer: _offers[entry.id],
+                                guessed: guessed == entry.id,
                               ),
                             ),
-                          if (open != null)
-                            ...later(open.day, (_) => told(open)),
-                        ],
+                            if (recap != null) _RecapView(recap),
+                            ...since(under[entry.id], entry.day, low: low),
+                          ],
+                        ),
                       );
-                    }
-                    final entry = entries[i - 1];
-                    final older = i == entries.length ? null : entries[i];
-                    final first =
-                        (under[older?.id ?? '']?.last.day ?? older?.day) !=
-                        entry.day;
-                    final arrival = _arrivals[entry.id];
-                    final month = entry.day.substring(0, 7);
-                    final ends =
-                        month !=
-                        (i == 1
-                            ? scope.data.month
-                            : entries[i - 2].day.substring(0, 7));
-                    final recap = ends ? scope.data.recap(month) : null;
-                    return Grow(
-                      key: ValueKey(entry.id),
-                      arrival: arrival,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (i == entries.length) ...since(under[''], ''),
-                          if (first) DayLine(entry.day),
-                          OfDay(
-                            entry.day,
-                            child: _EntryView(
-                              entry,
-                              arrival,
-                              offer: _offers[entry.id],
-                              guessed: guessed == entry.id,
-                            ),
-                          ),
-                          if (recap != null) _RecapView(recap),
-                          ...since(under[entry.id], entry.day),
-                        ],
-                      ),
-                    );
-                  },
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-          _ChatBar(widget.draft, key: _bar, onSend: _send),
-        ],
-      ),
+            _ChatBar(widget.draft, key: _bar, onSend: _send),
+          ],
+        );
+      },
     );
     return Stack(
       fit: StackFit.expand,

@@ -4,6 +4,7 @@ import 'book.dart';
 import 'clean.dart';
 import 'controller.dart';
 import 'correction.dart';
+import 'days.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
@@ -64,6 +65,18 @@ class Waiting {
 
   /// What the answers so far said, see [Fact].
   final Map<String, String> facts;
+
+  /// The day it was sent, which is where it stands in the talk.
+  String get sentDay => switch (writtenAt(at ?? 0)) {
+    final sent? => dayKey(sent),
+    null => day,
+  };
+
+  /// Whether something from [day] that was written [at] comes after it.
+  bool isBefore(String day, int at) => switch (day.compareTo(sentDay)) {
+    0 => at > (this.at ?? 0),
+    final days => days > 0,
+  };
 
   /// It is about the category of a spend that is saved already.
   bool get fixes => facts.containsKey(Fact.fix);
@@ -267,6 +280,16 @@ extension Chat on Controller {
       if (!w.fixes || fixing(w) != null) w,
   ];
 
+  /// Whether the talk went on after [w], so that its question is further up.
+  bool passed(Waiting w) =>
+      notes.any((n) => w.isBefore(n.day, n.at)) || _spentSince(w);
+
+  bool _spentSince(Waiting w) =>
+      book.entries.any((e) => w.isBefore(e.day, e.at));
+
+  /// Whether what was just made can still be meant for [w].
+  bool fills(Waiting w) => !_spentSince(w);
+
   /// The spend that [w] asks the right category of.
   Entry? fixing(Waiting w) => book.entries
       .where(
@@ -292,8 +315,11 @@ extension Chat on Controller {
 
   /// The last spend, while its category is still the app's guess.
   String? get guessed {
-    if (waiting.isNotEmpty) return null;
-    final id = mySpends.firstOrNull?.id;
+    final last = mySpends.firstOrNull;
+    if (last == null) return null;
+    // One question at a time, but one further up is not in the way.
+    if (waiting.any((w) => !w.isBefore(last.day, last.at))) return null;
+    final id = last.id;
     return asked.contains(id) || settings['fixed'] == id ? null : id;
   }
 
@@ -478,7 +504,8 @@ extension Chat on Controller {
         last != null &&
         !last.fixes &&
         readWaitingOwn(last) == null &&
-        readWaiting(last).missing == Missing.budget;
+        readWaiting(last).missing == Missing.budget &&
+        !passed(last);
     if (read.sen == null && !asks) {
       final wrong = readCorrection(text, mySpends, book.budgets, wallets);
       if (wrong != null) {
@@ -504,22 +531,28 @@ extension Chat on Controller {
         final budget = parseBudget(text, book.budgets, book.entries);
         if (budget == entry.budget) {
           dropWaiting(all.length - 1);
-        } else if (budget != null) {
+          return null;
+        }
+        if (budget != null) {
           fix(entry, budget);
-        } else {
+          return null;
+        }
+        if (!passed(last)) {
           _sentWith(
             last,
             () => askToFix(entry, said: last!.text, tried: text.trim()),
           );
+          return null;
         }
-        return null;
       }
       // A new message. The spend stays where it is.
       dropWaiting(all.length - 1);
       all = waiting;
       last = all.lastOrNull;
     }
-    if (last != null) {
+    if (last != null && passed(last)) {
+      if (_hearLate(text, read, last)) return null;
+    } else if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
       if (_cancel.hasMatch(text.trim())) {
         dropWaiting(all.length - 1);
@@ -612,23 +645,85 @@ extension Chat on Controller {
     };
   }
 
+  /// Hears a typed answer to [w], whose question is further up by now. That
+  /// message stays where it was sent, so the answer gets a reply of its own.
+  /// False when [text] is a message of its own.
+  bool _hearLate(String text, Message read, Waiting w) {
+    final index = waiting.length - 1;
+    final money = readWaitingOwn(w);
+    void Function()? act;
+    if (money != null) {
+      final facts = _answerIn(text, w, money);
+      if (facts != null) act = () => answerOwn(index, facts);
+    } else {
+      final asked = readWaiting(w);
+      switch (asked.missing) {
+        case Missing.amount:
+          final spend =
+              !asked.talk ||
+              !_question.hasMatch(w.text) &&
+                  w.text.split(RegExp(r'\s+')).length <= 2;
+          if (spend &&
+              read.sen != null &&
+              read.name.isEmpty &&
+              readOwn(text)?.sen == null) {
+            act = () {
+              dropWaiting(index);
+              _sentWith(w, () => _hear('${w.text} $text', w.day));
+            };
+          } else {
+            // Anything but an amount is a new message, and that was no spend.
+            dropWaiting(index);
+          }
+        case Missing.name || Missing.bill when read.sen == null:
+          act = () {
+            dropWaiting(index);
+            _sentWith(w, () => _hear('$text ${w.text}', w.day));
+          };
+        case Missing.budget when read.sen == null:
+          final budget = parseBudget(text, book.budgets, book.entries);
+          if (budget != null) act = () => answer(index, budget);
+        case _:
+      }
+    }
+    if (act == null) return false;
+    if (!answerLate(text.trim(), act)) {
+      // There is more to ask, and that has to be in sight.
+      final all = waiting;
+      final next = all.removeLast();
+      _wait([
+        ...all,
+        Waiting(
+          next.text,
+          next.day,
+          at: stamp,
+          tried: next.tried,
+          facts: next.facts,
+        ),
+      ]);
+    }
+    return true;
+  }
+
   /// Does [act] for a message that waited for an answer, so that what it saves
-  /// has the time it was sent. When more was written since, it goes below that,
-  /// with the time of the answer.
+  /// has the time it was sent and stays in its place in the talk.
   T _sentWith<T>(Waiting w, T Function() act) {
     final at = w.at;
-    final passed =
-        at == null ||
-        at > now.millisecondsSinceEpoch ||
-        notes.any((n) => n.at >= at) ||
-        personal.entries.any((e) => e.at >= at) ||
-        shared && book.entries.any((e) => e.at >= at);
-    if (!passed) sentAt = at;
-    try {
-      return act();
-    } finally {
-      sentAt = null;
+    if (at == null || at > now.millisecondsSinceEpoch) return act();
+    T save() {
+      sentAt = at;
+      try {
+        return act();
+      } finally {
+        sentAt = null;
+      }
     }
+
+    if (!passed(w)) return save();
+    // By its time it is an old record, but "undo" is about what came last.
+    late T done;
+    logChange(() => done = save());
+    return done;
   }
 
   Undo? _hear(String text, String day, {Map<String, String> facts = const {}}) {
@@ -742,7 +837,7 @@ extension Chat on Controller {
     if (read.sen == null) return null;
     if (budget == billsBudget && read.name.isEmpty && bill == null) {
       // Bills go by name, so that is the next question.
-      _wait([...all, Waiting('bill ${w.text}', w.day, at: w.at)]);
+      _wait(all..insert(index, Waiting('bill ${w.text}', w.day, at: w.at)));
       return null;
     }
     _wait(all);

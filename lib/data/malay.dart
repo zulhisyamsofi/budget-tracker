@@ -1162,6 +1162,7 @@ const malay = <String, String>{
   'Moved! {item} is under {day} now. 👌':
       'Dah pindah! {item} sekarang bawah {day}. 👌',
   'Which wallet was it?': 'Guna dompet mana?',
+  'Got it, {item} is added. 👌': 'Okay, {item} dah direkod. 👌',
   'Got it, {item} went into {name}. 👌': 'Okay, {item} masuk {name}. 👌',
   'Got it, {item} came from {name}. 👌': 'Okay, {item} guna {name}. 👌',
   'What should I call it?': 'Nak panggil apa?',
