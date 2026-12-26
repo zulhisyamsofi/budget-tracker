@@ -416,7 +416,7 @@ void main() {
     does('add a category', Do.newCategory);
   });
 
-  test('off topic, it is blunt, and says it another way each time', () {
+  test('off topic, it says a kind no, another way each time', () {
     final heard = <String>[];
     for (final text in [
       "what's the weather today?",

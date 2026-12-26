@@ -425,13 +425,21 @@ final _ours = _words(
 /// Whether a question that nobody can answer is still about the app.
 bool aboutApp(String said) => _ours.hasMatch(said);
 
-/// What to say to a question about anything else. They take turns.
+/// A friendly no to a question about anything else. They take turns.
 List<String> get offTopic => [
-  tr('I’m not an AI chatbot. I only do budgets.'),
-  tr('No idea, and I won’t pretend to know. Ask me about your spending.'),
-  tr('Wrong place for that one. I count money, that’s it.'),
-  tr('That’s not my job. Keeping an eye on your ringgit is.'),
-  tr('I’m a budget app, not a search engine. Google that one.'),
+  tr(
+    'Sorry, I can’t help with that one. I’m a budget app, not an AI chatbot. Happy to help with your spending, though.',
+  ),
+  tr(
+    'I wish I could help with that. I only know about your budget and your spends.',
+  ),
+  tr('That one is beyond me, sorry. Ask me about your money any time.'),
+  tr(
+    'I’d love to help, but budgets are all I know. Want to see what I can answer?',
+  ),
+  tr(
+    'Hmm, I’m not sure about that. I’m better with budgets, wallets and savings.',
+  ),
 ];
 
 /// Every question, as the page with all of them shows it.

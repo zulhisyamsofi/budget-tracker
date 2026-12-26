@@ -908,7 +908,7 @@ extension Orders on Controller {
     ),
     Do.unsure => _Answer(
       o[Say.guide] == null
-          ? _blunt()
+          ? _politeNo()
           : tr('I don’t know that one yet. It may be in my list of questions.'),
     ),
     Do.hello => _Answer(tr('Hey! What did you spend today?')),
@@ -927,7 +927,7 @@ extension Orders on Controller {
   };
 
   /// The answer to a question about anything else, never the last one again.
-  String _blunt() {
+  String _politeNo() {
     final last = _notes
         .where((n) => n.order?.what == Do.unsure)
         .map((n) => offTopic.indexOf(n.reply))

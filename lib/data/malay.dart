@@ -1429,20 +1429,20 @@ const malay = <String, String>{
   'Can I scan a receipt?': 'Boleh scan resit tak?',
   'How do I update the app?': 'Macam mana nak update app?',
   'How do I report a bug?': 'Macam mana nak lapor masalah?',
-  'I’m not an AI chatbot. I only do budgets.':
-      'Aku bukan AI chatbot. Aku tahu pasal bajet je.',
-  'No idea, and I won’t pretend to know. Ask me about your spending.':
-      'Entah, dan aku takkan buat-buat tahu. Tanya pasal spending, boleh la.',
-  'Wrong place for that one. I count money, that’s it.':
-      'Salah tempat tanya tu. Aku kira duit je kat sini.',
-  'That’s not my job. Keeping an eye on your ringgit is.':
-      'Bukan kerja aku tu. Kerja aku jaga ringgit kau.',
-  'I’m a budget app, not a search engine. Google that one.':
-      'Aku app bajet, bukan search engine. Google je la.',
   'I don’t know that one yet. It may be in my list of questions.':
       'Yang tu aku tak tahu lagi. Mungkin ada dalam senarai soalan aku.',
   'Everything you can ask is on one page, with the answers. It’s in Settings too, under “Questions and answers”.':
       'Semua yang boleh tanya ada kat satu page, siap dengan jawapan. Ada juga kat Tetapan, “Soalan dan jawapan”.',
+  'Sorry, I can’t help with that one. I’m a budget app, not an AI chatbot. Happy to help with your spending, though.':
+      'Sorry, yang ni aku tak dapat tolong. Aku app bajet je, bukan AI chatbot. Kalau pasal spending, boleh tanya aku.',
+  'I wish I could help with that. I only know about your budget and your spends.':
+      'Kalau boleh memang nak tolong, tapi aku tahu pasal bajet dan spending je.',
+  'That one is beyond me, sorry. Ask me about your money any time.':
+      'Yang ni luar kemampuan aku, sorry ya. Pasal duit, tanya je bila-bila.',
+  'I’d love to help, but budgets are all I know. Want to see what I can answer?':
+      'Nak sangat tolong, tapi aku cuma tahu pasal bajet. Nak tengok apa yang boleh ditanya?',
+  'Hmm, I’m not sure about that. I’m better with budgets, wallets and savings.':
+      'Hmm, yang tu aku tak pasti. Aku lagi pandai bab bajet, dompet dan tabung.',
   'What can I ask?': 'Boleh tanya apa?',
   'Questions and answers': 'Soalan dan jawapan',
   'How everything works': 'Cara semuanya berfungsi',
