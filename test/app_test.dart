@@ -46,7 +46,8 @@ final shots = Platform.environment['SHOTS'];
 Finder reply(String budget, String money) => find.byWidgetPredicate(
   (w) =>
       w is Text &&
-      (w.data ?? '').contains(budget) &&
+      w.data != null &&
+      w.data!.contains(budget) &&
       w.data!.contains('RM $money') &&
       w.data!.length > budget.length + money.length + 8,
 );
