@@ -846,7 +846,7 @@ class _Row extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 14),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: rowColour(budget.id, book.budgets.map((b) => b.id)),
+                  color: rowColour(budget, book.budgets),
                 ),
               ),
             Expanded(

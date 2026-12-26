@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../data/colours.dart';
 import '../data/models.dart';
 
 /// The colours of one look. Every screen reads from here.
@@ -213,52 +214,11 @@ const looks = <String, Look>{
   ),
 };
 
-/// Each budget's own colour in Grid.
-const rowColours = <String, Color>{
-  'groceries': Color(0xFFFFCF3F),
-  'eating': Color(0xFFFF8A73),
-  'transport': Color(0xFF7FC4FF),
-  'bills': Color(0xFFC9CDD6),
-  'fun': Color(0xFFFFAFC6),
-  'health': Color(0xFF8CD9B0),
-};
+Color solid(int rgb) => Color(0xFF000000 | rgb);
 
-/// For budgets people add themselves, in turn. No two are the same, up to 30
-/// categories.
-const ownRowColours = [
-  Color(0xFFC9B6FF),
-  Color(0xFFCFE56E),
-  Color(0xFF7FDFDD),
-  Color(0xFFE6C3A0),
-  Color(0xFF9F9530),
-  Color(0xFFCA6BB5),
-  Color(0xFF43A4A0),
-  Color(0xFF8285EB),
-  Color(0xFFB48480),
-  Color(0xFF64BC65),
-  Color(0xFF069CE4),
-  Color(0xFFE79C27),
-  Color(0xFF8E9AC1),
-  Color(0xFF94AE88),
-  Color(0xFFDE6672),
-  Color(0xFFEA93E8),
-  Color(0xFFC8BB31),
-  Color(0xFF2EC3D5),
-  Color(0xFFF982AA),
-  Color(0xFFDA7134),
-  Color(0xFFCA9FB7),
-  Color(0xFFB591E2),
-  Color(0xFF93D771),
-  Color(0xFFC9A687),
-];
-
-/// The colour of [id] among all the budget [ids], in the order shown.
-Color rowColour(String id, Iterable<String> ids) {
-  final own = ids.where((i) => !rowColours.containsKey(i)).toList();
-  return rowColours[id] ??
-      ownRowColours[own.indexOf(id).clamp(0, own.length) %
-          ownRowColours.length];
-}
+/// The colour of [budget] among all [budgets].
+Color rowColour(Budget budget, Iterable<Budget> budgets) =>
+    solid(coloursOf(budgets)[budget.id] ?? moreColours.first);
 
 /// [colour] as a text colour that is easy to read on [back]: the same hue, as
 /// much darker or lighter as it takes.
@@ -284,10 +244,13 @@ Color inkOf(Color colour, Color back) {
 }
 
 /// The text colour of each category on [back], by name.
-Map<String, Color> categoryInks(List<Budget> budgets, Color back) => {
-  for (final b in budgets)
-    if (b.name.trim().isNotEmpty)
-      b.name: inkOf(rowColour(b.id, budgets.map((b) => b.id)), back),
-};
+Map<String, Color> categoryInks(List<Budget> budgets, Color back) {
+  final colours = coloursOf(budgets);
+  return {
+    for (final b in budgets)
+      if (b.name.trim().isNotEmpty) b.name: inkOf(solid(colours[b.id]!), back),
+  };
+}
 
+/// On any of those colours.
 const rowInk = Color(0xFF1D2030);

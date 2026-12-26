@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../data/colours.dart';
 import '../data/language.dart';
 import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/recap.dart';
+import 'emoji_text.dart';
 import 'home.dart';
+import 'motion.dart';
+import 'palette.dart';
 import 'reactions.dart';
 import 'scope.dart';
 import 'wallet_plan.dart';
 import 'widgets.dart';
 
-/// One budget: what is left, the latest spends and its monthly amount.
+/// One budget: what is left, its name, monthly amount and colour.
 class BudgetSheet extends StatefulWidget {
   const BudgetSheet(this.budget, {super.key});
   final Budget budget;
@@ -21,6 +25,7 @@ class BudgetSheet extends StatefulWidget {
 
 class _BudgetSheetState extends State<BudgetSheet> {
   late final _name = TextEditingController(text: widget.budget.name);
+  int? _colour;
   late final _amount = TextEditingController(
     text: widget.budget.monthly == 0 ? '' : amount(widget.budget.monthly),
   );
@@ -51,9 +56,10 @@ class _BudgetSheetState extends State<BudgetSheet> {
     final month = scope.data.month;
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     final left = book.left(b, month);
+    final colours = coloursOf(book.budgets);
     return SheetFrame(
       title: b.name,
-      edits: (_name.text, _amount.text),
+      edits: (_name.text, _amount.text, _colour ?? colours[b.id]),
       children: [
         Row(
           spacing: 8,
@@ -110,6 +116,12 @@ class _BudgetSheetState extends State<BudgetSheet> {
           info: WalletPlanButton(amounts: {b.id: ?sen}),
           saved: true,
         ),
+        ColourPick(
+          name: _name.text,
+          of: b.id,
+          picked: _colour ?? colours[b.id] ?? nextColour(book.budgets),
+          onPick: (colour) => setState(() => _colour = colour),
+        ),
         BigButton(
           tr('Save budget'),
           colour: p.mine,
@@ -122,6 +134,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
                     b,
                     name: _name.text,
                     sen: sen,
+                    colour: _colour,
                   );
                   Navigator.pop(context);
                   scope.notice.show(tr('Budget saved'), undo);
@@ -157,6 +170,7 @@ class NewBudgetSheet extends StatefulWidget {
 class _NewBudgetSheetState extends State<NewBudgetSheet> {
   late final _name = TextEditingController(text: widget.name);
   final _amount = TextEditingController();
+  int? _colour;
   var _saved = false;
 
   @override
@@ -185,7 +199,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     return SheetFrame(
       title: tr('New category'),
-      edits: (_name.text, _amount.text),
+      edits: (_name.text, _amount.text, _colour),
       children: [
         Field(tr('Name'), _name, hint: tr('Pets'), autofocus: true),
         if (taken)
@@ -198,6 +212,11 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
           info: WalletPlanButton(extra: sen ?? 0),
         ),
         Quiet(tr('You can leave the amount empty and set it later.')),
+        ColourPick(
+          name: _name.text,
+          picked: _colour ?? nextColour(data.book.budgets),
+          onPick: (colour) => setState(() => _colour = colour),
+        ),
         BigButton(
           tr('Add category'),
           colour: p.mine,
@@ -206,7 +225,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
               ? null
               : () {
                   _saved = true;
-                  final added = data.addBudget(name, sen: sen);
+                  final added = data.addBudget(name, sen: sen, colour: _colour);
                   Navigator.pop(context);
                   if (widget.onAdded case final tell?) {
                     tell(added.id);
@@ -219,6 +238,207 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
                 },
         ),
       ],
+    );
+  }
+}
+
+/// The colour of a category. It opens to all of them with a tap, and shows the
+/// name the way Chat writes it.
+class ColourPick extends StatefulWidget {
+  const ColourPick({
+    super.key,
+    required this.name,
+    required this.picked,
+    required this.onPick,
+    this.of,
+  });
+  final String name;
+  final int picked;
+  final ValueChanged<int> onPick;
+
+  /// The category it is for, unless it is a new one.
+  final String? of;
+  @override
+  State<ColourPick> createState() => _ColourPickState();
+}
+
+class _ColourPickState extends State<ColourPick> {
+  var _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Scope.of(context);
+    final p = scope.palette;
+    final budgets = scope.data.book.budgets;
+    final colours = coloursOf(budgets);
+    final others = {
+      for (final b in budgets)
+        if (b.id != widget.of) colours[b.id]!: b.name,
+    };
+    final name = widget.name.trim();
+    final fresh = widget.of == null;
+    final other = others[widget.picked];
+
+    Widget swatch(int colour) {
+      final on = colour == widget.picked;
+      final taken = others[colour];
+      return Tap(
+        // A new one has no colour to give in return.
+        onTap: fresh && taken != null ? null : () => widget.onPick(colour),
+        selected: on,
+        label: taken == null
+            ? tr('Colour {number}', {'number': allColours.indexOf(colour) + 1})
+            : tr('Colour of {name}', {'name': taken}),
+        radius: 24,
+        child: SizedBox(
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: solid(
+                  colour,
+                ).withValues(alpha: taken != null && !on ? 0.35 : 1),
+                border: on ? Border.all(color: p.ink, width: 3) : null,
+              ),
+              child: on
+                  ? const Icon(Icons.check_rounded, size: 22, color: rowInk)
+                  : taken == null
+                  ? null
+                  : Text(
+                      taken.characters.first.toUpperCase(),
+                      semanticsLabel: '',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: p.ink,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Labelled(
+      tr('Colour'),
+      Material(
+        color: p.card,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Tap(
+              onTap: () => setState(() => _open = !_open),
+              label: tr('Choose a colour'),
+              radius: 20,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 62),
+                padding: const EdgeInsets.fromLTRB(20, 8, 18, 8),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: solid(widget.picked),
+                      ),
+                    ),
+                    Expanded(
+                      child: name.isEmpty
+                          ? const SizedBox.shrink()
+                          : Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: p.theirs,
+                                  borderRadius: const BorderRadius.only(
+                                    topLeft: Radius.circular(14),
+                                    topRight: Radius.circular(14),
+                                    bottomLeft: Radius.circular(4),
+                                    bottomRight: Radius.circular(14),
+                                  ),
+                                ),
+                                child: ExcludeSemantics(
+                                  child: Words(
+                                    name,
+                                    lines: 1,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      color: inkOf(
+                                        solid(widget.picked),
+                                        p.theirs,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                    ),
+                    Icon(
+                      _open ? Icons.expand_less_rounded : Icons.edit_rounded,
+                      size: _open ? 24 : 20,
+                      color: p.quiet,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: isStill(context)
+                  ? const Duration(milliseconds: 1)
+                  : const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: !_open
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < allColours.length; i += 6)
+                            Row(
+                              children: [
+                                for (final c in allColours.skip(i).take(6))
+                                  Expanded(child: swatch(c)),
+                              ],
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+                            child: Quiet(
+                              other != null && !fresh
+                                  ? tr(
+                                      '{other} has this colour now. When you save, they swap.',
+                                      {'other': other},
+                                    )
+                                  : fresh
+                                  ? tr(
+                                      'The ones with a letter belong to another category.',
+                                    )
+                                  : tr(
+                                      'The ones with a letter belong to another category. Pick one to swap.',
+                                    ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

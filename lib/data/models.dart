@@ -85,7 +85,7 @@ class Wallet extends Item {
 }
 
 class Budget extends Item {
-  const Budget(super.id, {required String name, this.monthly = 0})
+  const Budget(super.id, {required String name, this.monthly = 0, this.colour})
     : savedName = name;
 
   /// As it is saved, and shared with a family. The usual budgets are saved in
@@ -100,10 +100,17 @@ class Budget extends Item {
 
   /// 0 means not set yet.
   final int monthly;
+
+  /// As RRGGBB, or null for one the app picks.
+  final int? colour;
   @override
   String get table => 'budget';
   @override
-  Map<String, Object?> toJson() => {'name': savedName, 'monthly': monthly};
+  Map<String, Object?> toJson() => {
+    'name': savedName,
+    'monthly': monthly,
+    'colour': ?colour,
+  };
 }
 
 /// A remembered bill name.
@@ -325,6 +332,12 @@ Item itemFromJson(
       id,
       name: cleanText(get('name')),
       monthly: money('monthly'),
+      colour: switch (get<int?>('colour')) {
+        final c? when c < 0 || c > 0xFFFFFF => throw FormatException(
+          'Bad $table colour',
+        ),
+        final c => c,
+      },
     ),
     'bill' => Bill(id, name: cleanText(get('name'))),
     'debt' => Debt(

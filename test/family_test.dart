@@ -263,6 +263,11 @@ void main() {
       ..saveBudgets(const {'bills': 20000});
     b.set('space', 'family');
     await both();
+    // A colour is the same on every phone, like the name.
+    final bills = a.book.budget('bills')!;
+    a.saveBudget(bills, name: bills.name, sen: 20000, colour: 0x64BC65);
+    await both();
+    expect(b.book.budget('bills')!.colour, 0x64BC65);
     a.spend(sen: 9000, name: 'Water', budget: 'bills', wallet: a.wallets[1].id);
     await both();
     now = DateTime(2027, 1, 18);

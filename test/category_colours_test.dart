@@ -4,7 +4,10 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/backup.dart';
 import 'package:budget_tracker/data/chat.dart';
+import 'package:budget_tracker/data/colours.dart';
+import 'package:budget_tracker/data/models.dart';
 import 'package:budget_tracker/data/recap.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
@@ -120,25 +123,134 @@ void main() {
     return (max(x, y) + 0.05) / (min(x, y) + 0.05);
   }
 
-  final ids = [...rowColours.keys, for (var i = 0; i < 24; i++) 'own$i'];
+  final many = [
+    for (final id in [
+      ...usualColours.keys,
+      for (var i = 0; i < 24; i++) 'own$i',
+    ])
+      Budget(id, name: id),
+  ];
 
   test('30 categories have 30 colours', () {
-    expect({for (final id in ids) rowColour(id, ids)}, hasLength(30));
+    expect({for (final b in many) rowColour(b, many)}, hasLength(30));
   });
 
   test('every name is easy to read on every reply', () {
     for (final look in looks.values) {
       for (final p in [look.light, look.dark]) {
-        for (final id in ids) {
-          final ink = inkOf(rowColour(id, ids), p.theirs);
+        for (final b in many) {
+          final ink = inkOf(rowColour(b, many), p.theirs);
           expect(
             contrast(ink, p.theirs),
             greaterThanOrEqualTo(4.5),
-            reason: '${look.name}, $id',
+            reason: '${look.name}, ${b.id}',
           );
         }
       }
     }
+  });
+
+  test('text on every colour is easy to read', () {
+    for (final c in allColours) {
+      expect(contrast(solid(c), rowInk), greaterThanOrEqualTo(4.5));
+    }
+  });
+
+  test('a choice changes no other colour', () {
+    Budget own(String id, [int? colour]) =>
+        Budget(id, name: id, colour: colour);
+    final before = coloursOf([own('a'), own('b'), own('c')]);
+    final after = coloursOf([own('a', allColours.last), own('b'), own('c')]);
+    expect(after['b'], before['b']);
+    expect(after['c'], before['c']);
+    // One that two phones chose at once stays, the app's own pick makes way.
+    final taken = coloursOf([own('a', before['b']), own('b'), own('c')]);
+    expect(taken.values.toSet(), hasLength(3));
+    expect(
+      () => itemFromJson('budget', 'x', {
+        'name': 'x',
+        'monthly': 0,
+        'colour': 0x1000000,
+      }),
+      throwsFormatException,
+    );
+  });
+
+  testWidgets('a colour is chosen, swapped, kept and undone', (tester) async {
+    await open(tester);
+    int? of(String id) => coloursOf(data.book.budgets)[id];
+    final groceries = of('groceries'), health = of('health');
+    final free = moreColours[7];
+    await tester.tap(find.text('All categories'));
+    await tester.pumpAndSettle();
+    await shot(tester, '8-all-categories-light');
+    data.set('mode', 'dark');
+    await tester.pumpAndSettle();
+    await shot(tester, '8-all-categories-dark');
+
+    Future<void> tap(Finder what) async {
+      await tester.ensureVisible(what);
+      await tester.pumpAndSettle();
+      await tester.tap(what);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Groceries').last);
+    await shot(tester, '9-closed');
+    await tap(find.bySemanticsLabel('Choose a colour'));
+    await tap(find.bySemanticsLabel('Colour ${allColours.indexOf(free) + 1}'));
+    await shot(tester, '9-free');
+    await tap(find.text('Save budget'));
+    expect(of('groceries'), free);
+    // An amount changed elsewhere leaves it alone.
+    data.saveBudgets(const {'groceries': 80000});
+    expect(of('groceries'), free);
+
+    await tap(find.text('Groceries').last);
+    await tap(find.bySemanticsLabel('Choose a colour'));
+    await tap(find.bySemanticsLabel('Colour of Health'));
+    expect(find.textContaining('Health has this colour now'), findsOneWidget);
+    await shot(tester, '9-swap');
+    await tap(find.text('Save budget'));
+    expect((of('groceries'), of('health')), (health, free));
+    // The panel behind it covers the notice.
+    await tap(find.byTooltip('Close').last);
+    await tap(find.text('Undo'));
+    expect((of('groceries'), of('health')), (free, health));
+    expect(groceries, isNot(free));
+
+    // A backup keeps it.
+    final back = decodeBackup(
+      encodeBackup([...data.book.budgets, ...data.wallets], now),
+    );
+    expect(
+      back.whereType<Budget>().firstWhere((b) => b.id == 'groceries').colour,
+      free,
+    );
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('a new category gets a colour of its own', (tester) async {
+    await open(tester);
+    data.set('mode', 'dark');
+    unawaited(
+      openSheet(tester.element(find.byType(NoticeBar)), const NewBudgetSheet()),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(Field, 'Name'), 'Pets');
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Choose a colour'));
+    await tester.pumpAndSettle();
+    await shot(tester, '9-new');
+    await tester.ensureVisible(find.text('Add category'));
+    await tester.tap(find.text('Add category'));
+    await tester.pumpAndSettle();
+    final pets = data.book.budgets.last;
+    expect(pets.colour, moreColours.first);
+    final toys = data.addBudget('Toys').id;
+    data.removeBudget(pets);
+    expect(coloursOf(data.book.budgets)[toys], moreColours[1]);
+    await tester.pump(const Duration(seconds: 7));
   });
 
   /// The colour [name] is written in, in a reply with [part].
@@ -258,7 +370,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Save budget'), findsOneWidget);
     expect(find.text('This month'), findsNothing);
-    expect(find.byIcon(Icons.edit_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.edit_rounded), findsNWidgets(3));
     await shot(tester, '5-category-light');
     data.set('mode', 'dark');
     await tester.pumpAndSettle();

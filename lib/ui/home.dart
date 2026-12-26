@@ -8,6 +8,7 @@ import '../data/language.dart';
 import '../data/bills.dart';
 import '../data/book.dart';
 import '../data/chat.dart';
+import '../data/colours.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -129,8 +130,8 @@ class BudgetTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
-    final p = scope.palette;
     final book = scope.data.book;
+    final colours = coloursOf(book.budgets);
     return LayoutBuilder(
       builder: (context, box) => Wrap(
         spacing: 6,
@@ -141,7 +142,8 @@ class BudgetTiles extends StatelessWidget {
               width: (box.maxWidth - 12.01) / 3,
               child: Tap(
                 onTap: () => openSheet(context, BudgetSheet(b)),
-                colour: p.card,
+                colour: solid(colours[b.id]!),
+                ink: rowInk,
                 radius: 16,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -160,7 +162,10 @@ class BudgetTiles extends StatelessWidget {
                         child: Words(
                           b.name,
                           lines: 1,
-                          style: TextStyle(fontSize: 14, color: p.quiet),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -2394,7 +2399,7 @@ class _GridRow extends StatelessWidget {
     final p = scope.palette;
     final book = scope.data.book;
     final month = scope.data.month;
-    final colour = rowColour(budget.id, book.budgets.map((b) => b.id));
+    final colour = rowColour(budget, book.budgets);
     final text = leftText(book, budget, month);
     final paid = text == tr('Paid');
     final full = paid
