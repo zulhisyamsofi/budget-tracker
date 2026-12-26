@@ -59,7 +59,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
     final colours = coloursOf(book.budgets);
     return SheetFrame(
       title: b.name,
-      edits: (_name.text, _amount.text, _colour ?? colours[b.id]),
+      edits: (_name.text, _amount.text, _colour),
       children: [
         Row(
           spacing: 8,
@@ -120,7 +120,8 @@ class _BudgetSheetState extends State<BudgetSheet> {
           name: _name.text,
           of: b.id,
           picked: _colour ?? colours[b.id] ?? nextColour(book.budgets),
-          onPick: (colour) => setState(() => _colour = colour),
+          onPick: (colour) =>
+              setState(() => _colour = colour == colours[b.id] ? null : colour),
         ),
         BigButton(
           tr('Save budget'),

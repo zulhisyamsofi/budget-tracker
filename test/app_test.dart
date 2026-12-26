@@ -950,7 +950,7 @@ void main() {
     expect(line('More than you have now'), findsOneWidget);
     await shot(tester, '84-hidden');
     await tap(tester, find.byTooltip('Close'));
-    expect(find.text('Baby'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Baby'), findsOneWidget);
     await shot(tester, '84-new');
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'Discard');

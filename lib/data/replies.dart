@@ -6,21 +6,11 @@ import 'recap.dart';
 
 /// Answers a message that is no money and no request.
 String get notUnderstood => tr(
-  'Hmm, I didn’t get that 🤔 Try “Lunch 18” or “Undo”, or ask “What can you do?”',
+  'Hmm, I didn’t get that Try “Lunch 18” or “Undo”, or ask “What can you do?”',
 );
 
 /// How a budget is doing right after a spend.
 enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
-
-/// What the usual budgets were spent on.
-const _faces = {
-  'groceries': ['🛒', '🥦'],
-  'eating': ['😋', '🍜'],
-  'transport': ['🚗', '⛽'],
-  billsBudget: ['👌', '😌'],
-  'fun': ['🎈', '😎'],
-  'health': ['💪', '🍀'],
-};
 
 /// Answers [entry], which was taken from [budget]. Worked out from the records
 /// each time, so the words and the numbers stay true when one is changed.
@@ -93,22 +83,15 @@ const _faces = {
       'Noted. That’s {money} over for {name} this month.',
     ],
   };
-  final faces = switch (mood) {
-    Mood.billsPaid => ['🎉'],
-    Mood.noPlan || Mood.fine => _faces[budget.id] ?? ['👍', '😊'],
-    Mood.half => ['👀', '🌗'],
-    Mood.low => ['😬', '🐢', '🤏'],
-    Mood.empty => ['😅', '😴'],
-    Mood.over when before >= 0 => ['🙈', '😱'],
-    Mood.over => ['💸', '🥲'],
-  };
   // In turn, so that two replies in a row are not the same words.
   final turn = book.spendsUntil(entry);
   return (
     mood: mood,
-    text:
-        '${tr(said[turn % said.length], {'name': name, 'money': money, 'days': days})} '
-        '${faces[turn % faces.length]}',
+    text: tr(said[turn % said.length], {
+      'name': name,
+      'money': money,
+      'days': days,
+    }),
   );
 }
 
@@ -132,19 +115,19 @@ String recapText(Recap recap, String name, String next) {
     'next': next,
   };
   return recap.plan == 0
-      ? tr('{name} is wrapped up! You spent {spent} in all. 👌', values)
+      ? tr('{name} is wrapped up! You spent {spent} in all.', values)
       : under < 0
       ? tr(
-          '{name} is wrapped up! You spent {spent}, {money} over plan. {next} is a fresh start. 🍀',
+          '{name} is wrapped up! You spent {spent}, {money} over plan. {next} is a fresh start.',
           values,
         )
       : under == 0
       ? tr(
-          '{name} is wrapped up! You spent {spent}, exactly your plan. 🎉',
+          '{name} is wrapped up! You spent {spent}, exactly your plan.',
           values,
         )
       : tr(
-          '{name} is wrapped up! You spent {spent}, {money} under plan. 🎉',
+          '{name} is wrapped up! You spent {spent}, {money} under plan.',
           values,
         );
 }
