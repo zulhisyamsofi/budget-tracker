@@ -182,6 +182,12 @@ final _more = _re(
 /// price that nobody paid yet.
 bool onlyPlanned(String said) =>
     RegExp(r'\d').hasMatch(said) &&
-    _planned.hasMatch(said) &&
     !_done.hasMatch(said) &&
-    !_more.hasMatch(said);
+    (_weighs.hasMatch(said) ||
+        _planned.hasMatch(said) && !_more.hasMatch(said));
+
+/// "The menu says lunch is 16, worth it?"
+final _weighs = _re(
+  r'^(?:the |dalam |kat )*menu (?:says|said|tulis|kata|cakap)\b|'
+  r'\b(?:worth it|berbaloi(?: ke| tak)?|(?:mahal|murah|okay|ok) (?:ke|tak)|(?:expensive|cheap|pricey) or not|too expensive|good (?:price|deal))\s*\?+$',
+);

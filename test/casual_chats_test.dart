@@ -88,7 +88,23 @@ const _chats = {
     ],
     'tol 7 hari ini': ['Tol 7 transport 23'],
   },
+  'only the last of a list': {
+    'mee 6 teh 3 bas 2|batal yang terakhir': [
+      'Mee 6 eating 23',
+      'Teh 3 eating 23',
+    ],
+    'mee 6|teh 3|delete the last one': ['Mee 6 eating 23'],
+    'mee 6 teh 3|undo': [],
+  },
   'plans and wishes are not spent': {
+    'the menu says lunch is 16, worth it?': [],
+    'lunch set 25, mahal tak?': [],
+    'paid 16 for lunch, worth it?': ['Lunch worth 16 eating 23'],
+    'my train leaves 0745': [],
+    'grab car no JQD 8320': [],
+    'bus tiba 1430': [],
+    'grab to KL 20': ['Grab to KL 20 transport 23'],
+    'train 6.80': ['Train 6.8 transport 23'],
     'planning nak isi petrol rm80 esok': [],
     'kopi rm999 in my dreams': [],
     'teringin makan bufet 150 sorang': [],

@@ -460,6 +460,15 @@ Order? readOrder(
         ? _talk(Talk.noMoney)
         : Order(Do.remove, {Say.items: same.first.id});
   }
+  // "Batal yang terakhir", after several in one message
+  if (!waits &&
+      _re(
+        '^(?!undo)$_delete (?:the |yang |my )*(?:last|latest|paling akhir|terakhir|akhir|belakang)(?: (?:one|item|entry|spend|record|tu|sekali|je))*\$',
+      ).hasMatch(said) &&
+      records.length > 1 &&
+      (records[0].at - records[1].at).abs() < 500) {
+    return Order(Do.remove, {Say.items: records.first.id});
+  }
   // Before a budget is read: "ubah minyak jadi 50" after petrol for 48.
   if (readFix(said, records, book.budgets, nameOf, now) case final fix?) {
     return fix;

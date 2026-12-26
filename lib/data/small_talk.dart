@@ -790,6 +790,15 @@ const _count =
     r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|(?:more )?days?|hari(?! (?:ni|ini|tu|itu|isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)\b)|weeks?|minggu(?! (?:ni|ini|lepas|lalu)\b)|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|friends?|kawan|members?|colleagues?|guests?|kids|children|budak|adults?|dewasa|ahli|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|seaters?|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
 final _number = _re(r'(?<![\p{L}\d.,])\d[\d,]*(?:\.\d+)?(?![\d%])');
 final _notMoney = [
+  // "My train leaves 0745"
+  _re(r'(?<![\d.,])0\d{3}(?!\d)'),
+  _re(
+    r'\b(?:leaves?|departs?|departing|arrives?|arriving|boarding|bertolak|tiba)(?: (?:at|pukul|jam))? \d{3,4}$',
+  ),
+  // "Grab car no JQD 8320"
+  _re(
+    r'\b(?:car|kereta|grab|taxi|teksi|driver|motor|van|bas|bus)\b.*\b(?:no\.?|number|nombor|plate) [a-z]{1,3} ?\d{1,4} ?[a-z]?$',
+  ),
   // An age
   _re(r'^umur\b\D*\d{1,2}$'),
   _re(
