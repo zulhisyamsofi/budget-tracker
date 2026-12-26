@@ -5,6 +5,7 @@ import '../data/language.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
 import 'motion.dart';
+import 'palette.dart';
 import 'scope.dart';
 
 export '../data/days.dart';
@@ -115,6 +116,14 @@ class BigButton extends StatelessWidget {
   }
 }
 
+/// Text that can be tapped.
+TextStyle linkStyle(Palette p) => TextStyle(
+  color: p.link,
+  fontWeight: FontWeight.w700,
+  decoration: TextDecoration.underline,
+  decorationColor: p.link,
+);
+
 class LinkButton extends StatelessWidget {
   const LinkButton(this.text, {super.key, required this.onTap});
   final String text;
@@ -126,15 +135,7 @@ class LinkButton extends StatelessWidget {
       onTap: onTap,
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: p.link,
-          fontWeight: FontWeight.w700,
-          decoration: TextDecoration.underline,
-          decorationColor: p.link,
-        ),
-      ),
+      child: Text(text, style: linkStyle(p)),
     );
   }
 }

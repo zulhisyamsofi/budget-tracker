@@ -25,7 +25,8 @@ import 'family_test.dart' show Line, config, fromNewer;
 Finder reply(String budget, String money) => find.byWidgetPredicate(
   (w) =>
       w is Text &&
-      (w.data ?? '').contains(budget) &&
+      w.data != null &&
+      w.data!.contains(budget) &&
       w.data!.contains('RM $money') &&
       w.data!.length > budget.length + money.length + 8,
 );

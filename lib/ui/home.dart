@@ -648,7 +648,20 @@ class _ChatState extends State<_Chat> {
               child: _BigNumber(
                 head.sen,
                 46,
-                Quiet('${head.over}\n${head.under}', align: TextAlign.end),
+                Text.rich(
+                  TextSpan(
+                    text: '${head.over}\n',
+                    children: [
+                      // It looks like a link, so people find the history.
+                      TextSpan(
+                        text: head.under,
+                        style: linkStyle(scope.palette),
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontSize: 15, color: scope.palette.quiet),
+                ),
                 beside: true,
                 onTap: widget.onHistory,
               ),
@@ -2148,7 +2161,17 @@ class _Grid extends StatelessWidget {
                       child: _BigNumber(
                         head.sen,
                         38,
-                        Text('${head.over} ${head.under}'),
+                        Text.rich(
+                          TextSpan(
+                            text: '${head.over} ',
+                            children: [
+                              TextSpan(
+                                text: head.under,
+                                style: linkStyle(scope.palette),
+                              ),
+                            ],
+                          ),
+                        ),
                         onTap: onHistory,
                       ),
                     ),
