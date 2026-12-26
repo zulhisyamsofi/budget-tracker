@@ -1221,6 +1221,26 @@ const malay = <String, String>{
   'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':
       'Rasanya nombor tu bukan duit, so aku tak simpan apa-apa. Kalau memang spend, taip dengan RM, macam “Makan RM 8”.',
   'What can you do?': 'Boleh buat apa?',
+  'One that works for many people: put a little aside on payday, before you spend anything. Start small, like “New goal Holiday 500”.':
+      'Cara yang ramai orang buat: simpan sikit bila gaji masuk, sebelum mula spend. Start kecil dulu, macam “Tabung baru Cuti 500”.',
+  'Try a small limit for the category you use most, like “Food budget 600”. I’ll tell you when it runs low.':
+      'Cuba letak had untuk kategori yang kau selalu guna, macam “Bajet makan 600”. Bila dah nak habis, aku bagitahu.',
+  'That’s something to be proud of! Keep it up.':
+      'Memang patut bangga! Teruskan.',
+  'Well done! Small steps like that add up.':
+      'Syabas! Sikit-sikit, lama-lama jadi bukit.',
+  'I’m sorry it’s a rough one. Be kind to yourself today.':
+      'Simpati dengan kau. Jaga diri baik-baik hari ni ya.',
+  'Sorry to hear that. I hope it gets lighter soon.':
+      'Sedih dengar. Harap semuanya makin okay nanti.',
+  'Welcome! Just type what you buy and the price, like “Lunch 18”, and I’ll keep count.':
+      'Selamat datang! Taip je apa yang kau beli dengan harga, macam “Nasi lemak 8”, nanti aku kira.',
+  'No, nothing is over. You have {money} left, {days}.':
+      'Takde yang terlebih. Ada lagi {money}, {days}.',
+  'That’s about {money} a day until the month ends. You have {left} left in all.':
+      'Lebih kurang {money} sehari sampai hujung bulan. Semua sekali ada lagi {left}.',
+  'You don’t have a wallet for “{text}” yet. Type “New wallet {text}” to add it.':
+      'Dompet “{text}” takde lagi. Type “Dompet baru {text}” untuk tambah.',
   'Hey! What did you spend today?': 'Hey! Hari ni spend apa?',
   'Anytime!': 'No hal!',
   'I only remove one thing at a time here, to be safe. To erase everything, go to Settings.':
@@ -1239,8 +1259,8 @@ const malay = <String, String>{
   'Done, that’s back the way it was.': 'Done, dah jadi macam asal.',
   'There is nothing to bring back.': 'Takde apa nak bawa balik.',
   'Which one do you mean?': 'Yang mana satu?',
-  'I can’t find “{text}” Is it one of these?':
-      'Tak jumpa “{text}” Salah satu yang ni ke?',
+  'I can’t find “{text}”. Is it one of these?':
+      'Tak jumpa “{text}”. Salah satu yang ni ke?',
   'Done, I removed {item}.': 'Done, dah buang {item}.',
   '{name} is {money} over this month.': '{name} dah over {money} bulan ni.',
   '{name} has {money} left this month.': '{name} ada lagi {money} bulan ni.',

@@ -10,7 +10,16 @@ final _number = RegExp(
 
 /// Reads "18", "1,250.50" or "RM12.5". Returns null for anything else.
 int? parseSen(String text) {
-  final match = _number.firstMatch(text.trim().replaceAll(' ', ''));
+  // "89,90" is 89.90: a comma for thousands has three digits after it.
+  final match = _number.firstMatch(
+    text
+        .trim()
+        .replaceAll(' ', '')
+        .replaceFirstMapped(
+          RegExp(r'^((?:rm)?\d+),(\d{2})(?=\D|$)', caseSensitive: false),
+          (m) => '${m[1]}.${m[2]}',
+        ),
+  );
   if (match == null) return null;
   final whole = match[2]!.replaceAll(',', '');
   if (whole.length > 9) return null;

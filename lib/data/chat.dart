@@ -212,7 +212,8 @@ Message readMessage(
 }) {
   var rest = text
       .replaceAllMapped(_moneyWord, (m) => 'RM${m[1]}')
-      .replaceAll(RegExp(r'[.!?,;]+(?=\s|$)'), '');
+      .replaceAll(RegExp(r'[.!?,;:]+(?=\s|$)'), '')
+      .replaceAll(RegExp(r'\s[-–—=]+(?=\s|$)'), '');
   final yesterday = _otherDay.hasMatch(rest);
   rest = rest.replaceAll(_otherDay, ' ').replaceAll(_sameDay, ' ').trim();
 
@@ -473,13 +474,7 @@ extension Chat on Controller {
       case Ask.person || Ask.debt:
         return null;
       case Ask.from || Ask.to || Ask.into:
-        final name = said.replaceFirst(
-          RegExp(
-            r'^(?:from|to|into|in|dari|ke|dalam)\s+',
-            caseSensitive: false,
-          ),
-          '',
-        );
+        final name = _answerOnly(said);
         final wallet = namedWallet(name, wallets);
         if (wallet == null) return null;
         return {money.ask == Ask.to ? Fact.to : Fact.wallet: wallet.id};
@@ -554,6 +549,13 @@ extension Chat on Controller {
       if (_hearLate(text, read, last)) return null;
     } else if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
+      if (_completed(last, text, read) case final whole?) {
+        dropWaiting(all.length - 1);
+        return _sentWith(
+          last,
+          () => _hear(whole, last!.day, facts: last.facts),
+        );
+      }
       if (_cancel.hasMatch(text.trim())) {
         dropWaiting(all.length - 1);
         return null;
@@ -617,6 +619,7 @@ extension Chat on Controller {
     }
 
     final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
+    text = _spelledOut(text);
     final parts = text.split(
       RegExp(
         r',\s+|;|&|\+|\s(?:and|then|dan|lepas tu)\s',
@@ -645,6 +648,39 @@ extension Chat on Controller {
     };
   }
 
+  /// Says sums in full: "Toll 1.50 + 2.30" as "Toll 1.50, Toll 2.30",
+  /// "Coffee 5 twice" as two coffees, and "Roti 2 + kopi 3 = 5" without its
+  /// total.
+  String _spelledOut(String text) {
+    const money = r'(?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?';
+    RegExp re(String p) => RegExp(p, caseSensitive: false);
+    var said = text.trim();
+    if (re('^(.+?)\\s*=\\s*($money)\$').firstMatch(said) case final m?) {
+      final parts = [
+        for (final n in re('(?<![\\w.,])$money(?![\\w.,])').allMatches(m[1]!))
+          parseSen(n[0]!) ?? 0,
+      ];
+      if (parts.length > 1 &&
+          parts.fold(0, (sum, sen) => sum + sen) == parseSen(m[2]!)) {
+        said = m[1]!;
+      }
+    }
+    if (re('^(\\D+?)\\s+($money)((?:\\s*\\+\\s*$money)+)\$').firstMatch(said)
+        case final m?) {
+      final all = [m[2]!, ...m[3]!.split('+').skip(1).map((s) => s.trim())];
+      return [for (final sen in all) '${m[1]} $sen'].join(', ');
+    }
+    if (re(
+          '^(.*\\D\\s$money)\\s+(?:(twice|two times|dua kali)|x ?([2-5])|([2-5]) ?(?:x|times|kali))'
+          r'(?:\s+(?:today|hari ni|hari ini|tadi))?$',
+        ).firstMatch(said)
+        case final m?) {
+      final times = int.parse(m[3] ?? m[4] ?? '2');
+      return List.filled(times, m[1]!).join(', ');
+    }
+    return said;
+  }
+
   /// "Lunch 18 petrol 50" as two spends. Null when it is one, such as
   /// "2 coffees 15", or when it isn't sure that each part is a spend.
   List<String>? _inARow(String text) {
@@ -668,6 +704,58 @@ extension Chat on Controller {
         ? parts
         : null;
   }
+
+  /// [w] with what [text] says about it, while its question is open: "no, 20"
+  /// puts its amount right, "cash" says how it was paid, and "from tutoring"
+  /// what the money was for. Null when it is none of these.
+  String? _completed(Waiting w, String text, Message read) {
+    RegExp re(String p) => RegExp(p, caseSensitive: false);
+    const money = r'(?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?k?';
+    final said = text.trim().replaceAll(RegExp(r'[.!]+$'), '');
+    if (re(
+          '^(?:(?:no|actually|sorry|eh|oops|wait|salah|silap|sebenarnya|i mean|make (?:it|that)|'
+          'change (?:it |that )?to|it was|(?:it )?should be|tukar(?: jadi| ke)?|sepatutnya|bukan)[,\\s]+)+'
+          '($money)\$',
+        ).firstMatch(said)
+        case final m?) {
+      final old = re('(?<![\\w.,])$money(?![\\w.,])').allMatches(w.text);
+      return old.length == 1
+          ? w.text.replaceRange(old.single.start, old.single.end, m[1]!)
+          : null;
+    }
+    if (read.sen != null) return null;
+    final asks = readWaitingOwn(w);
+    if (asks == null && readWaiting(w).missing == Missing.budget) {
+      final wallet = namedWallet(_answerOnly(said), wallets);
+      return wallet != null && parseBudget(said, book.budgets) == null
+          ? '${w.text} ${wallet.name}'
+          : null;
+    }
+    if (asks?.kind == Kind.income &&
+        asks?.ask == Ask.into &&
+        re(r'^(?:from|for|dari|daripada|untuk)\s+\S').hasMatch(said) &&
+        namedWallet(_answerOnly(said), wallets) == null) {
+      return '${w.text} $said';
+    }
+    return null;
+  }
+
+  /// "Tadi guna cash ya" is just "cash".
+  String _answerOnly(String said) => said
+      .replaceFirst(
+        RegExp(
+          r'^(?:(?:tadi|it was|i|paid|bayar|guna|pakai|use|used|using|with|by|from|to|into|in|dari|ke|dalam|masuk|dengan|my|the)\s+)+',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .replaceFirst(
+        RegExp(
+          r'(?:\s+(?:ya|la|lah|je|pls|please|tadi|only|account|acc))+$',
+          caseSensitive: false,
+        ),
+        '',
+      );
 
   /// Hears a typed answer to [w], whose question is further up by now. That
   /// message stays where it was sent, so the answer gets a reply of its own.

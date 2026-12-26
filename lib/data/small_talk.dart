@@ -26,6 +26,16 @@ enum Talk {
   /// "Who made you?"
   maker,
 
+  /// "Any tips?"
+  tips,
+
+  /// "I managed to save!"
+  proud,
+  sad,
+
+  /// "I'm new here"
+  fresh,
+
   /// "Can I ask something?"
   ask,
 
@@ -104,6 +114,27 @@ enum Talk {
     Talk.maker => [
       tr(
         'I was made by zulhisyamsofi. You can read more about me in Settings.',
+      ),
+    ],
+    Talk.tips => [
+      tr(
+        'One that works for many people: put a little aside on payday, before you spend anything. Start small, like “New goal Holiday 500”.',
+      ),
+      tr(
+        'Try a small limit for the category you use most, like “Food budget 600”. I’ll tell you when it runs low.',
+      ),
+    ],
+    Talk.proud => [
+      tr('That’s something to be proud of! Keep it up.'),
+      tr('Well done! Small steps like that add up.'),
+    ],
+    Talk.sad => [
+      tr('I’m sorry it’s a rough one. Be kind to yourself today.'),
+      tr('Sorry to hear that. I hope it gets lighter soon.'),
+    ],
+    Talk.fresh => [
+      tr(
+        'Welcome! Just type what you buy and the price, like “Lunch 18”, and I’ll keep count.',
       ),
     ],
     Talk.ask => [tr('Sure, ask away! Money questions are what I’m best at.')],
@@ -222,7 +253,15 @@ const _short = {
     'bli': 'beli',
     'dlm': 'dalam',
   },
-  ...{'yg': 'yang', 'tgk': 'tengok', 'duet': 'duit', 'tggl': 'tinggal'},
+  ...{
+    'yg': 'yang',
+    'skrg': 'sekarang',
+    'skang': 'sekarang',
+    'sbb': 'sebab',
+    'tgk': 'tengok',
+    'duet': 'duit',
+    'tggl': 'tinggal',
+  },
   ...{'tmbh': 'tambah', 'pdm': 'padam', 'bole': 'boleh', 'bleh': 'boleh'},
   ...{'blh': 'boleh', 'buleh': 'boleh', 'je': '', 'jer': '', 'ngan': 'dengan'},
 };
@@ -270,10 +309,10 @@ bool oneSlip(String typed, String word) {
 
 final _opening = _re(
   r"^(?:(?:hi+|hey+|hello+|helo+|hye|hai+|yo|salam|ok(?:ay)?|so|eh+|weh+|wei+|bro|boss|bot|um+|hmm+|well|and|then|btw|"
-  r'(?:good )?morning|assalamualaikum)[\s,]+)+(?=\S)',
+  r'budget buddy|buddy|tadi(?= (?:guna|pakai|bayar))|(?:good )?morning|assalamualaikum)[\s,]+)+(?=\S)',
 );
 final _closing = _re(
-  r'(?:[\s,]+(?:ah|la|lah|leh|lor|meh|sia|eh|bro|boss|sis|dude|man|please|pls|plz|kan|pun|(?<!(?:hari|bulan|minggu|malam|tahun) )(?:ni|tu)|then|now|actually|again|lol|haha))+$',
+  r'(?:[\s,]+(?:ah|la|lah|leh|lor|meh|sia|eh|bro|boss|sis|dude|man|please|pls|plz|kan|pun|(?<!(?:hari|bulan|minggu|malam|tahun) )(?:ni|tu)|then|now|actually|sebenarnya|again|lol|haha|ya|jugak|mate|awak))+$',
 );
 
 /// [said] in plain words, without what only makes it friendly. Null when that
@@ -282,6 +321,10 @@ String? plainly(String said) {
   final words = [
     for (final word in said.split(' '))
       () {
+        // "Banyak2"
+        if (RegExp(r'^[a-z]{4,}2$', caseSensitive: false).hasMatch(word)) {
+          return word.substring(0, word.length - 1);
+        }
         final low = word.toLowerCase();
         if (_short[low] case final meant?) return meant;
         if (low.length < 4 || _real.contains(low) || _wanted.contains(low)) {
@@ -295,7 +338,7 @@ String? plainly(String said) {
   return plain.isEmpty || plain == said ? null : plain;
 }
 
-const _im = r"(?:(?:i'm|i am|im|i feel|feeling|aku|saya|ak|sy)\s+)?";
+const _im = r"(?:(?:i'm|i am|am|im|i feel|feeling|aku|saya|ak|sy)\s+)?";
 const _very =
     r'(?:(?:so|very|really|damn|super|quite|too|a bit|kinda|still|always|all|dah|memang|rasa|tengah) )*';
 const _after =
@@ -328,9 +371,35 @@ final _talks = <(Talk, RegExp)>[
   (
     Talk.tired,
     _whole(
-      '$_im$_very(?:tired|exhausted|sleepy|burnt? ?out|stress(?:ed)?(?: out)?|sad|down|lonely|sick|unwell|upset|worried|anxious|penat|letih|sedih|risau|sakit|demam|serabut|tension|ngantuk|mengantuk|bad|busy|sibuk)(?:nya)?'
+      '$_im$_very(?:tired|exhausted|sleepy|burnt? ?out|stress(?:ed)?(?: out)?|sick|unwell|worried|anxious|penat|letih|risau|sakit|demam|serabut|tension|ngantuk|mengantuk|bad|busy|sibuk)(?:nya)?'
       r'(?: (?:with|about|of|pasal|dengan) (?:money|work|life|everything|duit|kerja))?|'
       r'(?:it was |had |what )?(?:a )?(?:long|bad|rough|tough|hard|tiring) day',
+    ),
+  ),
+  (
+    Talk.sad,
+    _whole(
+      '$_im$_very(?:sad|down|lonely|upset|heartbroken|depressed|depress|sedih|kecewa|sunyi)(?:nya)?|[\u{1f494}\u{1f62d}\u{1f622}\u{1f61e}\u{1f614}\u{1f97a}\u{2639}\u{fe0f}\\s]+',
+    ),
+  ),
+  (
+    Talk.proud,
+    _whole(
+      r"(?:i'm |i am |so |aku |saya )*(?:proud|bangga)(?: (?:of|aku|saya|dengan|that|sebab|i)\b.*)?|"
+      r'(?:i |aku |saya )?(?:did it|managed to save|berjaya (?:simpan|jimat|berjimat|menabung))(?: .*)?|yay i saved.*',
+    ),
+  ),
+  (
+    Talk.tips,
+    _whole(
+      r'(?:any |ada |bagi |give me |some |got any )*(?:saving |savings |money |budget(?:ing)? )*(?:tips?|advice|nasihat|petua)(?: (?:for|to|untuk|on) .*)?(?: tak| ke)?|'
+      r'(?:so )?what (?:do|should|can) i do(?: now)?|(?:macam mana|how)(?: do i| to| can i| nak| aku nak)* (?:save(?: more)?(?: money)|jimat|berjimat|spend less)',
+    ),
+  ),
+  (
+    Talk.fresh,
+    _whole(
+      r"(?:i'm |i am |im |aku |saya )*(?:new here|new to this(?: app)?|a new user|new user|baru (?:sini|kat sini|di sini|guna|start|mula|download|install)(?: app)?(?: ni)?|first time(?: here| using this)?)",
     ),
   ),
   (
@@ -338,6 +407,8 @@ final _talks = <(Talk, RegExp)>[
     _whole(
       '$_im$_very(?:broke|poor|pokai|kopak|sengkek|miskin|kering|out of money)|'
       r"(?:i )?(?:have |got |i've |ada )?(?:no|zero) (?:more )?money(?: left)?|(?:i )?(?:don't|dont) have (?:any |enough )?money|"
+      r"(?:it's |its )?(?:so |very )?(?:hard|difficult|tough) (?:to|nak) (?:save|budget)(?: money)?|susah(?:nya)?(?: (?:betul|gila))? nak (?:save|simpan|jimat|berjimat|menabung)(?: duit)?|"
+      r'(?:(?:stress|penat|risau|pening) (?:la )?)?duit (?:tak|x) (?:cukup|sampai)(?: .*)?|not enough money|'
       r'(?:duit|poket) (?:(?:aku|saya) )?(?:dah |semua )?(?:habis|takde|tak ada|kering)|(?:takde|tak ada|xde) duit|habis duit',
     ),
   ),
@@ -378,7 +449,7 @@ final _talks = <(Talk, RegExp)>[
       "(?:(?:you|u)(?:'re|re| are| r)|kau|awak|this is|this app is|app ni) (?:memang )?$_very(?:a |an )*(?:stupid|dumb|useless|bad|wrong|slow|annoying|terrible|horrible|trash|rubbish|idiot|bodoh|bengap|teruk|lembap|lembab|menyusahkan|sampah)(?: (?:bot|app|one))?|"
       '(?:stupid|dumb|useless|bad|trash|worst|lousy|bodoh|bengap|teruk|lembab)(?: (?:$_bot))?|'
       '(?:i |aku |saya )?(?:really )?(?:hate|benci|dislike) $_bot|$_bot (?:sucks?|is (?:bad|wrong|broken|trash)|teruk|bodoh)|'
-      r"(?:that's|thats|that is|it's|its|you're|your|you are) (?:wrong|not right|incorrect|not what i (?:said|meant|asked))|(?:wtf|wth|fuck(?: you| u| off)?|shit|ffs|babi|sial|celaka|damn it)",
+      r"(?:that's|thats|that is|it's|its|you're|your|you are) (?:wrong|not right|incorrect|not what i (?:said|meant|asked))|(?:asyik|selalu|always|keep) (?:salah|wrong|silap|error)|(?:wtf|wth|fuck(?: you| u| off)?|shit|ffs|babi|sial|celaka|damn it)",
     ),
   ),
   (
@@ -398,13 +469,13 @@ final _talks = <(Talk, RegExp)>[
     Talk.here,
     _whole(
       r"(?:are |r )?(?:you|u)(?: still)? there|(?:is )?any ?(?:one|body)(?: there| here| home)?|test(?:ing)?(?: (?:test(?:ing)?|1 ?2 ?3|123))*|ping|"
-      r"(?:hello+ )?ada (?:orang|sesiapa)(?: tak)?|can you (?:hear|see|read) (?:me|this)|(?:you|u) awake",
+      r"(?:hello+ )?ada (?:orang|sesiapa)(?: tak)?|can you (?:hear|see|read) (?:me|this)|knock[ ,]*knock|tok tok|(?:you|u) awake",
     ),
   ),
   (
     Talk.lost,
     _whole(
-      r"(?:i |i'm |sorry |sorry i )?(?:still )?(?:don't|dont|do not|didn't|didnt|can't|cannot) (?:really )?(?:understand|get)(?: (?:it|this|you|that|anything))?|(?:i'm |i am |so )*(?:confused|lost|confusing)|"
+      r"(?:i |i'm |sorry |sorry i )?(?:still )?(?:don't|dont|do not|didn't|didnt|can't|cannot) (?:really )?(?:understand|get)(?: (?:it|this|you|that|anything))?|(?:i'm |i am |so )*(?:confused|lost|confusing)|(?:this|it|the app|app ni)(?: is|'s)? (?:so |very |quite |a bit )?(?:confusing|hard to use|complicated|susah|mengelirukan)|(?:an )?example|contoh|(?:give|show) me (?:an )?example|(?:can|could) (?:you|u) (?:show|teach|explain)(?: (?:me|it))*(?: how)?|"
       r"(?:what|huh)(?: huh)?|\?+|what do (?:you|u) mean|(?:i'm )?not sure (?:how|what) .*|i (?:don't|dont) know (?:how|what) .*|teach me|show me how|"
       r'(?:aku |saya )?(?:tak|x|kurang) (?:faham|paham|phm|fhm)|(?:aku |saya )?(?:confuse|keliru|pening)|apa(?: (?:ni|tu|maksud(?:nya)?(?: (?:kau|awak|tu))?))|ajar (?:aku|saya)|'
       r'(?:how )?(?:this|it|the app) works?|(?:macam mana|how) (?:nak |to )?(?:guna|mula|start|pakai)(?: (?:app|this))?(?: ni)?',
@@ -457,6 +528,13 @@ bool soundsHurt(String said) => _hurts.hasMatch(said);
 /// The small talk in [said], which has no `’` and no dot at its end but keeps
 /// its question mark. Null when it is something else.
 Talk? readTalk(String said) {
+  // "I'm broke" with a crying face and "banyak2"
+  final words = said
+      .replaceAll(_picture, ' ')
+      .replaceAll(RegExp(r'(?<=\p{L}{3})2(?=\s|$)', unicode: true), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+  if (words.isNotEmpty) said = words;
   if (_tail.firstMatch(said) case final m?) {
     said = said.substring(0, m.start) + (m[0]!.contains('?') ? '?' : '');
   }
@@ -478,8 +556,11 @@ bool justNods(String said) =>
 
 const _nod =
     r'(?:o+k+(?:ay+|ey|ie|i|e)?|ok(?:ok)+|k+|yes+|yea+h*|yep+|yup+|ya+|sure|nah+|no+|nope|ha(?:ha)+h?|hehe+|lol+|lmao+|rofl|haha+|omg+|wow+|woah|whoa|yay+|nice+|cool+|great|good|noted?|alright|'
-    r'got it|i see|oh|ah+|right|true|correct|betul(?: tu)?|thanks|then|thank you|baik(?:lah)?|takpe|okla|la+h?|lor|best|power|fine|welcome|my bad|sorry|xde hal|takde hal|orait|roger|interesting|really|damn|oops+|100%|10\/10)';
+    r'got it|i see|oh|ah+|right|true|correct|betul(?: tu)?|thanks|then|thank you|baik(?:lah)?|takpe|okla|la+h?|lor|best|power|fine|welcome|my bad|sorry|cheers|okey|okie|dokey|joking|gurau|just kidding|jk|xde hal|takde hal|orait|roger|interesting|really|damn|oops+|100%|10\/10)';
 final _nods = _re('^$_nod(?:[\\s,.!]+$_nod){0,3}\$');
+final _picture = _re(
+  r'[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{fe0f}\u{200d}]+',
+);
 final _pictures = _re(
   r'^(?=.*\p{Extended_Pictographic})[\p{Extended_Pictographic}\p{Emoji_Modifier}\u{fe0f}\u{200d}\s]+$',
 );
@@ -487,7 +568,7 @@ final _pictures = _re(
 const _noun =
     r"(?!(?:left|only|in|cash|ringgit|bucks|dollars|rm|sen|je|sahaja|lagi|dalam|kat|di|dekat|duit|tinggal|from|for|to|now|today|on|at|budget|saved|baki)\b)\p{L}{2,}";
 const _count =
-    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|days?|hari|weeks?|minggu|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|steps|pages|darjah|%)';
+    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|days?|hari|weeks?|minggu|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
 final _number = _re(r'(?<![\p{L}\d.,])\d[\d,]*(?:\.\d+)?(?![\d%])');
 final _notMoney = [
   // A time.
@@ -505,7 +586,14 @@ final _notMoney = [
   _re(
     "^(?:i|we|they|he|she|there|aku|saya|kami|kita|dia)(?:'ve)? ?(?:have|has|are|is|got|ada)(?: got)? (?:about |only |like )?\\d{1,3} $_noun",
   ),
+  // Which one.
+  _re(
+    r'(?:^|\s)(?:gate|table|seat|platform|meja|unit|block|blok|floor|tingkat|bilik|iphone|ipad|galaxy|pixel|windows) (?:no\.? |number )?#?\d{1,2}$',
+  ),
   // A date.
+  _re(
+    r'^(?:today|hari ni|hari ini|esok|tomorrow|lusa)(?: is| tu)?(?: the)? \d{1,2}(?:hb|st|nd|rd|th)?$',
+  ),
   _re(
     r'^(?:my|the|our|his|her|birthday|hari jadi|exam|wedding)\b.*\b(?:is|on|pada) (?:the )?\d{1,2}(?:st|nd|rd|th|hb)? (?:of )?(?:jan|feb|mar|mac|apr|may|mei|jun|jul|aug|ogo|ogos|sep|sept|oct|okt|nov|dec|dis)[a-z]*$',
   ),

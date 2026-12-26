@@ -226,4 +226,134 @@ void main() {
     say('thats wrong');
     expect(c.waiting.single.fixes, isTrue);
   });
+
+  // Found by an independent tester, 2026-12-26.
+  group('amounts', () {
+    for (final (text, saved) in [
+      ('pizza 30 coke 5', ['Pizza 30.0', 'Coke 5.0']),
+      (
+        'beli ikan 15 sayur 6 telur 10',
+        ['Ikan 15.0', 'Sayur 6.0', 'Telur 10.0'],
+      ),
+      ('roti 2 + kopi 3 = 5', ['Roti 2.0', 'Kopi 3.0']),
+      ('toll 1.50 + 2.30', ['Toll 1.5', 'Toll 2.3']),
+      ('coffee 5 twice today', ['Coffee 5.0', 'Coffee 5.0']),
+      ('coffee 5 x3', ['Coffee 5.0', 'Coffee 5.0', 'Coffee 5.0']),
+      ('nasi ayam - 8.50', ['Nasi ayam 8.5']),
+      ('breakfast: RM 10', ['Breakfast 10.0']),
+      ('lunch 18,50', ['Lunch 18.5']),
+      ('lunch 1,850', ['Lunch 1850.0']),
+    ]) {
+      test('“$text”', () {
+        say(text);
+        expect(records(), saved);
+        expect(c.waiting, isEmpty);
+        if (saved.length < 3) {
+          say('undo');
+          expect(records(), isEmpty);
+        }
+      });
+    }
+
+    test('a number that is no price is not saved', () {
+      for (final text in [
+        ...['my flight is at 8', 'beli 3 biji telur', 'kopi 2 cawan'],
+        ...['gate 17', 'table 6', 'iphone 16', 'esok 26', 'ubat 2 kali sehari'],
+      ]) {
+        say(text);
+        expect(c.notes.last.order?[Say.talk], Talk.noMoney.name, reason: text);
+      }
+      expect(records(), isEmpty);
+    });
+
+    test(
+      'a move to a place that is no wallet here asks, and saves nothing',
+      () {
+        for (final text in [
+          ...['pindah rm40 dari cimb ke tng', 'cash -> tng 20'],
+          'moved 75 to savings account',
+        ]) {
+          say(text);
+          expect(records(), isEmpty, reason: text);
+          expect(c.readWaitingOwn(c.waiting.last)?.kind.name, 'move');
+          say('undo');
+        }
+        say('keluarkan 10 dari tabung');
+        expect(said(), contains('No savings yet'));
+        expect(records(), isEmpty);
+      },
+    );
+  });
+
+  test('“tol tu 4” puts the toll right', () {
+    say('grab 10 + tol 3');
+    say('tol tu 4');
+    expect(records(), ['Grab 10.0', 'Tol 4.0']);
+  });
+
+  group('a few words after an answer', () {
+    test('about the same question', () {
+      say('Lunch 18');
+      say('Petrol 50');
+      say('how much left?');
+      say('just food');
+      expect(said(), contains('Eating out has RM 582 left'));
+      say('what did I spend today?');
+      say('petrol only');
+      expect(said(), contains('Petrol'));
+      expect(said(), isNot(contains('Lunch')));
+      say('last month?');
+      expect(said(), startsWith('November'));
+      say('what did I spend today?');
+      expect(said(), contains('RM 68'));
+    });
+
+    test('with the amount that was asked for', () {
+      say('new category Pets');
+      say('set budget 150');
+      expect(c.book.budgets.last.monthly, 15000);
+      say('new jar Japan');
+      say('target 5000');
+      expect(c.book.openJars.single.target, 500000);
+      say('add 20');
+      expect(c.book.saved(c.book.openJars.single), 2000);
+      say('new wallet BigPay');
+      say('put 100 in it');
+      expect(c.wallets.last.opening, 10000);
+    });
+
+    test('that put a waiting message right', () {
+      say('Flowers 40');
+      say('no, 50');
+      expect(c.waiting.single.text, 'Flowers 50');
+      say('cash ya');
+      say('eating out');
+      expect(records(), ['Flowers 50.0']);
+      expect(c.book.entries.single.wallet, c.wallets.last.id);
+      say('bonus rm800');
+      say('actually 850');
+      say('masuk maybank');
+      expect(c.personal.entries.last.sen, 85000);
+    });
+
+    test('off topic, it stays a kind no', () {
+      say('tell me a joke');
+      say('another one');
+      expect(c.notes.last.order?.what, Do.unsure);
+      expect(records(), isEmpty);
+    });
+  });
+
+  test('over budget, and what is left for a day', () {
+    say('am i over budget?');
+    expect(said(), startsWith('No, nothing is over'));
+    say('Lunch 700');
+    say('am i over budget?');
+    expect(said(), contains('Eating out'));
+    say('undo');
+    say('Lunch 300');
+    say('how much can i spend per day');
+    // RM 900 for the nine days from the 23rd to the 31st.
+    expect(said(), contains('RM 100 a day'));
+  });
 }

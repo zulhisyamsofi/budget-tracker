@@ -93,7 +93,7 @@ enum Guide {
     '$_delete|kick(?: out)?|keluarkan',
   ], go: Spot.family),
   familySees([
-    '$_family|they|dia',
+    '$_family|they|dia|she|he',
     r'see|sees|know|knows|private|privacy|visible|look at|nampak|tengok|tahu|peribadi',
   ]),
   join(
@@ -272,7 +272,7 @@ enum Guide {
   ]),
   free([
     r'free|percuma|ads?|iklan|premium|subscribe|'
-        r'(?:app|this|it) cost|(?:pay|bayar) (?:for |to use |untuk )?(?:this|the|it|app|guna)',
+        r'(?:app|this|it) cost|(?:pay|bayar) (?:for |to use |untuk |ke )?(?:this|the|it|app|guna)',
   ]),
   settings([r'settings?|tetapan|setup'], go: Spot.settings);
 
@@ -345,7 +345,9 @@ final _asks = _re(
   r'(?:telefon|phone|fon) (?:(?:aku|saya|ni) )*(?:hilang|rosak)|'
   r'(?:my )?(?:family|keluarga|partner|wife|husband|isteri|suami) (?:(?:aku|saya) )?(?:boleh|can|nampak))\b|'
   // "App ni free ke?"
-  r'^(?:kena|perlu|app|aplikasi|data|rekod)\b.* ke$|'
+  r'^(?:kena|perlu|app|aplikasi|data|rekod)\b.* ke(?: (?:app |aplikasi )?(?:ni|guna))?$|'
+  // "Credit card boleh?", "dark mode where"
+  r'^(?:[\w-]+ ){1,3}(?:boleh(?: ke| tak)?|where|kat mana|di mana|mana|how)$|'
   // "It picked the wrong one, how do I change it?"
   r'^.*[,;] ?(?:how (?:do|can|to)|where|can i|what do|(?:macam|mcm) ?mana|camne)\b',
 );
@@ -372,6 +374,7 @@ final _bare = {
     r'(?:past|old|older|previous) (?:spend\w*|expenses?|records?|transactions?|months?)|(?:belanja|rekod) (?:lama|lepas))(?: (?:screen|page))?$',
   ),
   Guide.language: _re(
+    r'^(?:in |dalam )?(?:english|malay|melayu|bahasa melayu|bahasa inggeris|inggeris|bm|bi)$|'
     r'^(?:change|switch|set|use|tukar|ubah|pakai|guna)\b.*\b(?:language|bahasa|malay|melayu|english|inggeris)$',
   ),
   Guide.look: _re(
@@ -382,7 +385,15 @@ final _bare = {
   ),
   Guide.export: _re(r'^export(?: my (?:data|records|spendings?))?$'),
   Guide.backup: _re(r'^(?:back ?up|sandaran)(?: my (?:data|records))?$'),
-  Guide.newPhone: _re(r'^restore(?: my (?:data|records))?$'),
+  Guide.editCategories: _re(
+    r'^(?:(?:show|see|view|list|tunjuk|tengok|senarai) )(?:me )?(?:all )?(?:my |the )?(?:categories|kategori)(?: (?:aku|saya))?$',
+  ),
+  Guide.split: _re(
+    r'^split (?:(?:it|this|that|the bill|bill|lunch|dinner|equally|evenly|half) ?)+(?:(?:with|dengan) .+)?$|^bahagi dua(?: dengan .+)?$',
+  ),
+  Guide.newPhone: _re(
+    r'^(?:i )?(?:lost|forgot|lupa|hilang) (?:my |the )?(?:backup )?(?:code|kod)$|^restore(?: my (?:data|records))?$',
+  ),
   Guide.tour: _re(r'^(?:tutorial|guide|show me around|walkthrough)$'),
 };
 
@@ -406,15 +417,30 @@ bool surelyAsks(String said) {
 /// Talk that no budget app is for, also without a question word.
 final _idle = _re(
   r"^(?:tell me (?:a|an|about|something)|sing|write (?:me )?(?:a|an)|translate|recommend|explain|play (?:me|some|a)|"
-  r"let'?s (?:talk|chat)|cerita(?:kan)?(?: (?:aku|kat aku))? (?:lawak|jenaka|kisah|sesuatu)|buat lawak|nyanyi)\b(?=.* )",
+  r"let'?s (?:talk|chat)|call me|wake me|order (?:me|some|a)|book (?:me|a)|cerita(?:kan)?(?: (?:aku|kat aku))? (?:lawak|jenaka|kisah|sesuatu)|buat lawak|nyanyi)\b(?=.* )",
+);
+
+/// Other things that a chatbot is asked for.
+final _elsewhere = _re(
+  r'^(?:what(?: is|.s)? (?:the )?time(?: is it)?(?: now)?|pukul berapa(?: sekarang)?|(?:how is |hows )?(?:the )?weather\b.*|cuaca\b.*|(?:hari ni )?(?:nak )?hujan(?: ke| tak)?|'
+  r'(?:boleh |can you )?translate\b.*|terjemah\w*\b.*|.+ in (?:french|english|malay|chinese|mandarin|tamil|japanese|korean|arabic|spanish)|'
+  r'(?:nak |bagi |give me )?(?:nombor (?:toto|ekor|4d)|toto numbers?|4d numbers?|lottery numbers?)|'
+  r'(?:order|book|call|find|get|play|buy|send) .+ (?:for me|pls|please|untuk aku|untuk saya)|(?:write|do|finish|buat) (?:me )?(?:my |a |an )(?:assignment|homework|essay|poem|resume|email|song|letter)|buat(?:kan)? (?:assignment|homework|kerja rumah)\b.*|'
+  r'(?:jom|let.?s) (?:lepak|hang ?out|chill|chat|sembang|main)|knock knock joke)$',
 );
 final _wonders = _re(
   r"^(?:what|who|whose|which|when|apa|siapa|bila)(?:'s|'re)? .* .*\?$",
 );
 
+/// Whether [text] asks for something that has nothing to do with money.
+bool isElsewhere(String text) =>
+    _elsewhere.hasMatch(text.trim().replaceFirst(RegExp(r'[?.!\s]+$'), ''));
+
 /// Whether [text] only makes conversation, such as "Tell me a joke".
 bool justTalks(String text) =>
-    _idle.hasMatch(text.trim()) || _wonders.hasMatch(text.trim());
+    _idle.hasMatch(text.trim()) ||
+    isElsewhere(text) ||
+    _wonders.hasMatch(text.trim());
 
 /// Words that this app has something to do with.
 final _ours = _words(

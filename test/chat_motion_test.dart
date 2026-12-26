@@ -190,9 +190,10 @@ void main() {
     await send(tester, 'Xylophone 40');
     await run(tester, 1600);
     await send(tester, 'cancel');
+    await run(tester, 2000);
     expect(flight, findsNothing);
-    await run(tester, 800);
     expect(find.text('Xylophone'), findsNothing);
+    expect(find.textContaining('dropped “Xylophone 40”'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
 
