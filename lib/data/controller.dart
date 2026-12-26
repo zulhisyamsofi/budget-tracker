@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'bug_report.dart';
 import 'language.dart';
 import 'book.dart';
 import 'colours.dart';
@@ -42,6 +43,7 @@ class Controller extends ChangeNotifier {
     )..addListener(_backupChanged);
     updates = Updates(client: client, clock: clock)
       ..addListener(notifyListeners);
+    bugs = BugBox(config, client: client);
     usage = Usage(
       _store,
       config,
@@ -64,6 +66,7 @@ class Controller extends ChangeNotifier {
   Object? _recoveryKey;
   late final Updates updates;
   late final Usage usage;
+  late final BugBox bugs;
 
   /// The family space was chosen. Before joining, it shows how to start.
   bool get familySpace => settings['space'] == 'family' && family.available;

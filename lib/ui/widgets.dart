@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/bug_report.dart';
 import '../data/language.dart';
 import 'emoji_text.dart';
 import 'iphone_field.dart';
@@ -332,6 +333,7 @@ class Field extends StatelessWidget {
     this.code = false,
     this.chat = false,
     this.search = false,
+    this.long = false,
     this.onDone,
     this.info,
     this.saved = false,
@@ -349,6 +351,9 @@ class Field extends StatelessWidget {
 
   /// Round and without a label above it, like the chat bar.
   final bool search;
+
+  /// Several lines of text. Enter starts a new one.
+  final bool long;
   final VoidCallback? onDone;
 
   /// A button right after the label.
@@ -367,7 +372,9 @@ class Field extends StatelessWidget {
     );
     final p = Scope.of(context).palette;
     const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
-    final maxLength = code
+    final maxLength = long
+        ? longestReport
+        : code
         ? 1000
         : chat
         ? 100
@@ -388,6 +395,7 @@ class Field extends StatelessWidget {
         code: code,
         chat: chat,
         search: search,
+        long: long,
         pencil: saved,
         onDone: onDone,
       );
@@ -413,17 +421,25 @@ class Field extends StatelessWidget {
           controller: controller,
           autofocus: autofocus,
           maxLength: maxLength,
-          maxLines: code ? 3 : 1,
-          minLines: 1,
+          maxLines: long
+              ? 6
+              : code
+              ? 3
+              : 1,
+          minLines: long ? 3 : 1,
           autocorrect: !code,
           enableSuggestions: !code,
           keyboardType: money
               ? const TextInputType.numberWithOptions(decimal: true)
+              : long
+              ? TextInputType.multiline
               : TextInputType.text,
           textCapitalization: code
               ? TextCapitalization.characters
               : TextCapitalization.sentences,
-          textInputAction: chat
+          textInputAction: long
+              ? TextInputAction.newline
+              : chat
               ? TextInputAction.send
               : search
               ? TextInputAction.search
@@ -436,6 +452,7 @@ class Field extends StatelessWidget {
             counterText: '',
             hintText: hint,
             hintStyle: style.copyWith(color: p.quiet),
+            hintMaxLines: long ? 3 : null,
             filled: true,
             fillColor: p.card,
             suffixIcon: saved

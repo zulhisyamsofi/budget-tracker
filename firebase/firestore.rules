@@ -50,6 +50,28 @@ service cloud.firestore {
       allow get, list: if isAdmin();
     }
 
+    // Bug reports from the app, for the page in web/admin. There are only 100
+    // places, so that nobody can fill up the free plan. Nobody can change a
+    // report, and only the admin can read one or make room.
+    match /reports/{r} {
+      allow create: if r.matches('[0-9]{2}')
+        && request.resource.data.keys().hasAll(['kind', 'text', 'app', 't'])
+        && request.resource.data.keys()
+          .hasOnly(['kind', 'text', 'app', 'picture', 't'])
+        && request.resource.data.kind in ['Wrong amount',
+          'Not working', 'Chat misread me',
+          'Looks wrong', 'Closes or freezes', 'Something else']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 700
+        && request.resource.data.app is string
+        && request.resource.data.app.size() <= 200
+        && request.resource.data.get('picture', '') is string
+        && request.resource.data.get('picture', '').size() <= 600000
+        && request.resource.data.t == request.time;
+      allow get, list, delete: if isAdmin();
+    }
+
     // Leads from an invite code to its family. The ID can't be guessed, and
     // these can't be listed.
     match /doors/{i} {

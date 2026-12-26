@@ -90,6 +90,13 @@ const privacy = <Note>[
         'GitHub, and only locked ones go to Google.',
   ),
   (
+    title: 'If you report a bug',
+    text:
+        'What you wrote, your screenshot, app version, language, layout and '
+        'kind of phone go to Google Firebase. They are not locked, but only '
+        'the developer can read them, until they are deleted.',
+  ),
+  (
     title: 'Deleting',
     text:
         'Erasing or removing the app clears this device only. To delete the '

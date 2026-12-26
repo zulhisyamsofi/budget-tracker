@@ -35,6 +35,7 @@ budgets answer.
 - **Automatic backup**, if you turn it on: a locked copy online, and a code that brings everything back
   on a new phone.
 - **Import (Beta)** of your records from Spendee or Money Manager.
+- **Report a bug** in Settings, with a screenshot if you have one.
 - **English or Malay**, for each phone, so a family can mix.
 - **Your look**: chat or grid, light or dark, and seven colour pairs.
 
@@ -151,6 +152,12 @@ console, once:
    with a document that has this ID.
 
 Anyone could send made-up counts, as with any count without accounts. They can't read or change others'.
+
+### Bug reports
+
+Settings, Report a bug puts a report in `reports/{00 to 99}` in Firestore, screenshot included, for the admin
+page. The kinds of bugs and the limits are in `lib/data/bug_report.dart` and in `firebase/firestore.rules`.
+When all 100 places are taken, new reports are refused until some are deleted on the admin page.
 
 ### Family sharing
 

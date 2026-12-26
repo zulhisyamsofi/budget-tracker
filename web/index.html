@@ -42,7 +42,7 @@
       window.addEventListener(name, (event) => {
         if (!event.target.classList?.contains('field')) return;
         event.stopImmediatePropagation();
-        if (name === 'keydown' && event.key === 'Enter' && !event.isComposing) {
+        if (name === 'keydown' && event.key === 'Enter' && !event.isComposing && !event.target.classList.contains('long')) {
           event.preventDefault();
           event.target.dispatchEvent(new Event('fielddone'));
         }

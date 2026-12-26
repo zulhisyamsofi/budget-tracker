@@ -35,7 +35,10 @@ h1{font-size:clamp(32px,5.4vw,52px);font-weight:800;line-height:1.05;letter-spac
 main.in{padding-block:22px 40px}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 section{background:var(--card);border-radius:28px;padding:24px;grid-column:span 3}
-section.third{grid-column:span 2}
+section.third{grid-column:span 2}section.wide{grid-column:1/-1}
+.bug{display:flex;gap:18px;border-top:1px solid var(--track);padding-top:14px}.bug div{flex:1}.bug b{font-size:17px}.bug .said{color:var(--ink);font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 8px}
+.bug a img{display:block;width:84px;height:132px;object-fit:cover;object-position:top;border-radius:14px;background:var(--track)}
+.bug button{font:600 15px Onest,system-ui,sans-serif;color:var(--bar);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
 h2{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.035em;margin:0 0 4px}
 p{margin:0;color:var(--quiet);font-size:15px}
 .rows{margin-top:16px;display:grid;gap:13px}
@@ -49,6 +52,7 @@ a{color:var(--bar);font-weight:600}
 details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 28px 5px 0;border-bottom:1px solid var(--track)}
 [hidden]{display:none!important}
+#big{border:0;border-radius:28px;padding:16px;background:var(--card);max-height:94vh}#big::backdrop{background:#000a}#big img{display:block;max-width:100%;max-height:78vh;margin:auto}#big button{font:700 16px Onest,system-ui,sans-serif;color:var(--bar);background:none;border:0;min-height:44px;cursor:pointer}
 #door{min-height:100vh;min-height:100svh;display:grid;align-content:center;justify-items:center;padding:24px 18px;background:var(--top);color:#fff}
 #door>div{width:100%;max-width:560px}#door p{color:#fff;font-size:17px;margin:0 0 24px;white-space:pre-line;overflow-wrap:anywhere;user-select:text}
 #door button,#out{font:700 17px Onest,system-ui,sans-serif;background:#FFD84A;color:#12204A;border:0;border-radius:99px;min-height:52px;padding:0 26px;cursor:pointer}
@@ -64,6 +68,7 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 <div class="ends"><span id="from"></span><span id="say" aria-live="polite"></span><span>Today</span></div>
 </div></header>
 <main class="in"><div class="grid">
+<section class="wide"><h2>Bug reports</h2><p id="bugsSay"></p><div class="rows plain" id="bugs"></div></section>
 <section><h2>Do they come back?</h2><p>Phones that started at least a week ago, and how many opened the app in the last 7 days.</p><div class="rows" id="back"></div></section>
 <section><h2>Which version they have</h2><p id="behind"></p><div class="rows" id="version"></div></section>
 <section class="third"><h2>What they use</h2><p>Counted by phone or browser.</p><div class="rows" id="kind"></div></section>
@@ -74,6 +79,7 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 </div>
 <details><summary>Daily numbers as a table</summary><table><thead><tr><th>Day</th><th>Active phones</th><th>New phones</th></tr></thead><tbody id="tab"></tbody></table></details>
 </main></div>
+<dialog id="big"><form method="dialog"><button>Close</button></form><img id="bigPicture" alt="Screenshot"></dialog>
 <script type="module">
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const FB='https://www.gstatic.com/firebasejs/13.5.1/';
@@ -113,6 +119,24 @@ function drawRest(){
  const top=downloads.slice(0,5),rest=downloads.slice(5),sum=l=>l.reduce((a,x)=>a+x[1],0);
  rows('down',rest.length?[...top,['Older versions',sum(rest)]]:top,sum(downloads));
 }
+// All of this was typed by strangers, so it is only ever put in as plain text.
+function drawBugs(docs,remove){
+ if(!docs){$('bugsSay').textContent='The reports could not be read. The Firebase rules may need to be published.';$('bugs').replaceChildren();return}
+ const list=docs.map(d=>({id:d,...d.data(),at:d.data().t.toMillis()})).sort((a,b)=>b.at-a.at);
+ $('bugsSay').textContent=list.length?`${list.length} of 100 places used. Delete a report when it is dealt with.`:'None now.';
+ $('bugs').replaceChildren(...list.map(r=>{
+  const w=el('div',null,'bug'),a=el('div'),x=el('button','Delete');
+  a.append(el('b',r.kind),el('p',r.text,'said'),el('p',`${new Date(r.at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}. ${r.app}`),x);w.append(a);
+  if(r.picture&&/^[A-Za-z0-9+/=]+$/.test(r.picture)){
+   const link=el('a'),i=el('img');i.src='data:image/png;base64,'+r.picture;i.alt='Screenshot, opens larger';link.append(i);link.href='#';
+   link.onclick=e=>{e.preventDefault();$('bigPicture').src=i.src;$('big').showModal()};w.append(link);
+  }
+  x.onclick=async()=>{
+   if(x.textContent==='Delete'){x.textContent='Delete for good?';setTimeout(()=>{if(!x.disabled)x.textContent='Delete'},4000);return}
+   x.disabled=true;try{await remove(r.id.ref);drawBugs(docs.filter(d=>d!==r.id),remove)}catch{x.disabled=false;x.textContent='Delete'}
+  };
+  return w}));
+}
 async function github(){
  try{
   const reply=await fetch('https://api.github.com/repos/zulhisyamsofi/budget-tracker/releases?per_page=100');
@@ -140,8 +164,8 @@ try{
  $('out').onclick=$('leave').onclick=()=>A.signOut(auth);
  async function show(user){
   door('Budget Tracker admin','Reading the counts…');
-  let docs,fams;
-  try{[docs,fams,downloads]=await Promise.all([F.getDocs(F.collection(db,'phones')),F.getDocs(F.collection(db,'families')),github()])}
+  let docs,fams,bugs;
+  try{[bugs,docs,fams,downloads]=await Promise.all([F.getDocs(F.collection(db,'reports')).then(d=>d.docs,()=>null),F.getDocs(F.collection(db,'phones')),F.getDocs(F.collection(db,'families')),github()])}
   catch(e){
    if(auth.currentUser!==user)return;
    if(e.code==='permission-denied')door('This account has no access',`To let it in, add a document to “admins” in the Firebase console, with this as its ID:\n\n${user.uid}`,'retry','leave');
@@ -153,7 +177,7 @@ try{
   phones=docs.docs.filter(d=>!old.includes(d)).map(d=>{const x=d.data();return{...x,malay:x.language==='ms',since:ago(x.since),days:x.days.split(',').map(ago)}});
   families=fams.docs.map(d=>d.data().t.toMillis());
   LATEST=[...phones.map(p=>p.version),...(downloads||[]).slice(0,1).map(d=>d[0])].sort(versions).at(-1)||'';
-  $('door').hidden=true;$('page').hidden=false;draw();drawRest();
+  $('door').hidden=true;$('page').hidden=false;draw();drawRest();drawBugs(bugs,F.deleteDoc);
   // The privacy note says that these go after a year.
   for(const d of old)F.deleteDoc(d.ref).catch(()=>{});
  }
