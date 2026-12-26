@@ -416,26 +416,93 @@ void main() {
     does('add a category', Do.newCategory);
   });
 
-  test('what it doesn’t know, it says, and shows what else to ask', () {
+  test('off topic, it is blunt, and says it another way each time', () {
+    final heard = <String>[];
     for (final text in [
       "what's the weather today?",
       'why is the sky blue?',
       'when did I last go to Japan?',
       'can I fly to the moon?',
+      'tell me a joke',
+      'who won the match last night?',
+      'what time is it?',
+      'which phone is the best?',
+      'write me a poem',
+      'siapa menang bola semalam?',
+    ]) {
+      say(text);
+      expect(c.notes.last.said, text);
+      expect(offTopic, contains(said()), reason: text);
+      expect(c.waiting, isEmpty);
+      heard.add(said());
+    }
+    expect(heard.take(5).toSet(), hasLength(5));
+    expect(heard.skip(5), heard.take(5));
+    final only = c.tries(c.notes.last).single;
+    expect(only.label, 'What can I ask?');
+    expect(c.placeOf(only.facts), Spot.questions);
+    language = Language.ms;
+    expect(offTopic.toSet(), hasLength(5));
+    say('why is the sky blue?');
+    expect(offTopic, contains(said()));
+  });
+
+  test('about the app, it only says that it doesn’t know', () {
+    for (final text in [
+      'why does the chat scroll down?',
+      'does the app have a widget?',
     ]) {
       say(text);
       expect(said(), contains('don’t know that one'), reason: text);
+      final only = c.tries(c.notes.last).single;
+      expect(c.placeOf(only.facts), Spot.questions);
+    }
+  });
+
+  test('what else there is to ask is on a page of its own', () {
+    for (final text in [
+      ...['what else can I ask?', 'What can I ask', 'questions', 'faq'],
+      ...['what can I ask you?', 'show me the questions', 'Q&A'],
+      ...['boleh tanya apa?', 'apa lagi boleh aku tanya?', 'soalan'],
+    ]) {
+      say(text);
+      final only = c.tries(c.notes.last).single;
+      expect(only.label, 'Take me there', reason: text);
+      expect(c.placeOf(only.facts), Spot.questions, reason: text);
       expect(c.waiting, isEmpty);
     }
-    tap('What else can I ask?');
-    expect(c.tries(c.notes.last), hasLength(commonGuides.length));
-    for (final g in commonGuides) {
-      expect(g.question, isNotEmpty);
-      expect(readGuide(g.question), g, reason: g.question);
+    say('what can you do?');
+    final more = c.tries(c.notes.last).last;
+    expect(more.label, 'What else can I ask?');
+    expect(c.placeOf(more.facts), Spot.questions);
+  });
+
+  test('the page has every question once, and the chat knows them all', () {
+    final all = [for (final t in guideTopics) ...t.guides];
+    expect(all, hasLength(Guide.values.length));
+    expect(all.toSet(), Guide.values.toSet());
+    for (final l in Language.values) {
+      language = l;
+      final wrong = [
+        for (final g in all)
+          if (readGuide(g.question.replaceAll('?', '')) case final got
+              when got != g)
+            '${g.question}: ${got?.name}, not ${g.name}',
+      ];
+      expect(wrong, isEmpty, reason: wrong.join('\n'));
+      expect({for (final g in all) g.question}, hasLength(all.length));
     }
-    tap('Where are my past spends?');
-    expect(said(), contains('big number'));
-    expect(c.placeOf(c.tries(c.notes.last).single.facts), Spot.history);
+  });
+
+  test('looking for a question', () {
+    expect(findGuides('receipt'), contains(Guide.photo));
+    expect(findGuides('excel'), {Guide.export});
+    expect(findGuides('how do I edit my spendings?').first, Guide.editSpend);
+    expect(findGuides('PIN'), contains(Guide.lock));
+    expect(findGuides('xyzzy'), isEmpty);
+    expect(findGuides('savings').first.question, contains('savings'));
+    language = Language.ms;
+    expect(findGuides('resit'), contains(Guide.photo));
   });
 
   test('an answer leads on to doing it', () {
@@ -516,10 +583,7 @@ void main() {
     );
     ask('how much did I earn this month?', 'no money in yet');
     say('Salary 5000 Maybank');
-    ask(
-      'how much did I earn this month?',
-      'RM 5,000 came in.\nSalary 5,000',
-    );
+    ask('how much did I earn this month?', 'RM 5,000 came in.\nSalary 5,000');
     // Still a spend.
     say('Total petrol 50');
     expect(c.book.entries.last.sen, 5000);

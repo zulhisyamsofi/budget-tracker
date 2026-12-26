@@ -20,11 +20,15 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.onDone,
     required this.onFamily,
+    required this.onQuestions,
   });
   final VoidCallback onDone;
 
   /// Opens the family side.
   final VoidCallback onFamily;
+
+  /// Opens every question with its answer.
+  final VoidCallback onQuestions;
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -104,6 +108,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () => openSheet(context, const ImportSheet()),
         ),
         _Heading(tr('Help')),
+        RowCard(
+          tr('Questions and answers'),
+          sub: tr('How everything works'),
+          icon: Icons.chevron_right_rounded,
+          onTap: widget.onQuestions,
+        ),
+        const SizedBox(height: 8),
         RowCard(
           tr('Show me around'),
           sub: tr('Practise with pretend money'),

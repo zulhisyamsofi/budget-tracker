@@ -29,6 +29,7 @@ budgets answer.
   `How much is left for food?`, and it does it or answers.
   It also knows the app: ask `How do I add a category?` or `Where is my history?`, and one tap takes you there.
 - **A short guide** for your first spend. Play it again with pretend money in Settings.
+- **Questions and answers** in Settings, with a search. The chat answers the same questions.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.

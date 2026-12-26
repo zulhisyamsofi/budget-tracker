@@ -1263,8 +1263,8 @@ const malay = <String, String>{
   'What else can I ask?': 'Boleh tanya apa lagi?',
   'New savings goal': 'Tabung baharu',
   'Take me there': 'Jom ke sana',
-  'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” here.':
-      'Yang tu paling bawah kat Tetapan: “Padam semua”. Kalau nak buang satu je, type “Padam nasi lemak” kat sini.',
+  'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” in the chat.':
+      'Yang tu paling bawah kat Tetapan: “Padam semua”. Kalau nak buang satu je, type “Padam nasi lemak” kat chat.',
   'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?':
       'Type je apa yang spend, macam “Nasi lemak 8”, nanti aku kira. Nak cuba dengan duit olok-olok dulu?',
   'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.':
@@ -1314,8 +1314,8 @@ const malay = <String, String>{
       'Tekan lama mesej tu dan pilih kategori lain. Atau type “Tukar nasi lemak ke hiburan”.',
   'Open “All categories” above the chat and tap one to change its name or its monthly amount.':
       'Buka “Semua kategori” kat atas chat, tap satu, lepas tu boleh tukar nama atau jumlah bulanan dia.',
-  'Just type “New category Pets” and I’ll set it up. Or tap below.':
-      'Type je “Tambah kategori Kucing”, nanti aku buatkan. Atau tap kat bawah ni.',
+  'Just type “New category Pets” and I’ll set it up.':
+      'Type je “Tambah kategori Kucing”, nanti aku buatkan.',
   'Type “Take 50 from Holiday”, with the name of your jar. Or open the jar in Savings and tap “Take money out”.':
       'Type “Ambil 50 dari Cuti”, ikut nama tabung tu. Atau buka tabung tu kat Tabung dan tap “Keluarkan duit”.',
   'Open the jar in Savings and tap “Edit goal”. You can change it or remove it there. A jar with money in it has to be emptied first.':
@@ -1348,7 +1348,7 @@ const malay = <String, String>{
       'Type “Bajet makan 600”, terus settle. Nak tengok semua sekali, buka “Semua kategori” kat atas chat dan tap “Ubah semua bajet”.',
   'That’s what is left of all your budgets this month. Tap it to see your past spends.':
       'Tu baki semua bajet bulan ni. Tap je kalau nak tengok spending lama.',
-  'Write a bill once, like “Netflix bill 55”. From next month I’ll show it here in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.':
+  'Write a bill once, like “Netflix bill 55”. From next month I’ll show it in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.':
       'Type bil tu sekali, macam “Bil Netflix 55”. Mulai bulan depan aku tunjuk kat chat beberapa hari awal, tap je bila dah bayar. Notification phone memang takde.',
   'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”.':
       'Tambah hari, macam “Nasi lemak 8 semalam” atau “Nasi lemak 8 pada 3 Mac”. Dah send? Type “tu semalam”.',
@@ -1370,10 +1370,6 @@ const malay = <String, String>{
       'Boleh, takde internet pun jalan. Cuma Keluarga dan Sandaran automatik tunggu sampai online balik.',
   'It’s free, with no ads.': 'Free, takde ads.',
   'Tap the icon at the top right.': 'Tap ikon kat atas sebelah kanan.',
-  'Here’s what people often ask. Tap one!':
-      'Ni yang orang selalu tanya. Tap satu!',
-  'Hmm, I don’t know that one yet. Maybe one of these helps?':
-      'Hmm, yang tu tak tahu lagi. Mungkin salah satu ni membantu?',
   '{when}: no money in yet. Got some? Type “Salary 5000”.':
       '{when}: takde duit masuk lagi. Dah dapat? Type “Gaji 5000”.',
   '{when}: {money} came in.': '{when}: {money} masuk.',
@@ -1382,4 +1378,85 @@ const malay = <String, String>{
   '{when}: the biggest one is {item}.': '{when}: paling besar {item}.',
   '{when}: the biggest one is {item}, {day}.':
       '{when}: paling besar {item}, {day}.',
+  'How do I add a spend?': 'Macam mana nak tambah spending?',
+  'How do I add a spend from yesterday?':
+      'Macam mana nak tambah spending semalam?',
+  'How do I delete a spend?': 'Macam mana nak padam spending?',
+  'How do I split a bill?': 'Macam mana nak kongsi bil?',
+  'How do I edit my categories?': 'Macam mana nak edit kategori?',
+  'How do I change the category of a spend?':
+      'Macam mana nak pindahkan spending ke kategori lain?',
+  'How do I rename a category?': 'Macam mana nak tukar nama kategori?',
+  'How do I delete a category?': 'Macam mana nak padam kategori?',
+  'How do I set a budget?': 'Macam mana nak set bajet?',
+  'When does the budget reset?': 'Bila bajet reset?',
+  'What is the big number?': 'Apa nombor besar kat atas tu?',
+  'Can you remind me of my bills?': 'Boleh ingatkan aku pasal bil tak?',
+  'How do I add a wallet?': 'Macam mana nak tambah dompet?',
+  'Why is my balance wrong?': 'Kenapa baki dompet aku salah?',
+  'How do I choose which wallet I paid from?':
+      'Macam mana nak pilih bayar guna dompet mana?',
+  'How do I move money between wallets?':
+      'Macam mana nak pindah duit antara dompet?',
+  'How can I see my wallet balance on another day?':
+      'Macam mana nak tengok baki dompet hari lain?',
+  'How do I hide my balance?': 'Macam mana nak sorok baki aku?',
+  'How do I record money I lent?':
+      'Macam mana nak rekod duit yang aku pinjamkan?',
+  'How do I mark a debt as paid?': 'Macam mana nak tanda hutang dah bayar?',
+  'What is pay later?': 'Apa tu pay later?',
+  'How do I add money to my savings?':
+      'Macam mana nak masukkan duit dalam tabung?',
+  'How do I take money out of my savings?':
+      'Macam mana nak keluarkan duit dari tabung?',
+  'How do I edit my savings goal?': 'Macam mana nak edit tabung?',
+  'How do I join a family?': 'Macam mana nak join Keluarga?',
+  'How do I leave the family?': 'Macam mana nak keluar dari Keluarga?',
+  'How do I remove a family member?': 'Macam mana nak buang ahli Keluarga?',
+  'What if I lost my phone?': 'Macam mana kalau phone hilang?',
+  'Can I import from Spendee?': 'Boleh import dari Spendee tak?',
+  'Can I export to Excel?': 'Boleh export ke Excel tak?',
+  'How do I delete everything?': 'Macam mana nak padam semua?',
+  'How does this app work?': 'Macam mana nak guna app ni?',
+  'Who are you?': 'Siapa kau?',
+  'Where are my settings?': 'Mana Tetapan?',
+  'Where can I change the language?': 'Mana nak tukar bahasa?',
+  'How do I change the theme?': 'Macam mana nak tukar tema?',
+  'Can I use dollars?': 'Boleh guna mata wang lain tak?',
+  'Can I set a PIN?': 'Boleh letak PIN tak?',
+  'Do I need to sign up?': 'Kena sign up ke?',
+  'Do you connect to my bank?': 'Boleh sambung dengan bank aku tak?',
+  'Is my data safe?': 'Data aku selamat ke?',
+  'Does it work offline?': 'Boleh guna offline tak?',
+  'Is this app free?': 'App ni free ke?',
+  'Can I scan a receipt?': 'Boleh scan resit tak?',
+  'How do I update the app?': 'Macam mana nak update app?',
+  'How do I report a bug?': 'Macam mana nak lapor masalah?',
+  'I’m not an AI chatbot. I only do budgets.':
+      'Aku bukan AI chatbot. Aku tahu pasal bajet je.',
+  'No idea, and I won’t pretend to know. Ask me about your spending.':
+      'Entah, dan aku takkan buat-buat tahu. Tanya pasal spending, boleh la.',
+  'Wrong place for that one. I count money, that’s it.':
+      'Salah tempat tanya tu. Aku kira duit je kat sini.',
+  'That’s not my job. Keeping an eye on your ringgit is.':
+      'Bukan kerja aku tu. Kerja aku jaga ringgit kau.',
+  'I’m a budget app, not a search engine. Google that one.':
+      'Aku app bajet, bukan search engine. Google je la.',
+  'I don’t know that one yet. It may be in my list of questions.':
+      'Yang tu aku tak tahu lagi. Mungkin ada dalam senarai soalan aku.',
+  'Everything you can ask is on one page, with the answers. It’s in Settings too, under “Questions and answers”.':
+      'Semua yang boleh tanya ada kat satu page, siap dengan jawapan. Ada juga kat Tetapan, “Soalan dan jawapan”.',
+  'What can I ask?': 'Boleh tanya apa?',
+  'Questions and answers': 'Soalan dan jawapan',
+  'How everything works': 'Cara semuanya berfungsi',
+  'Search the questions': 'Cari soalan',
+  'You can also ask in the chat, in your own words.':
+      'Boleh juga tanya terus dalam sembang, ikut ayat sendiri.',
+  'To type something like “Lunch 18”, pick Chat in Settings, under Appearance.':
+      'Untuk menaip macam “Nasi lemak 8”, pilih Sembang di Tetapan, bahagian Paparan.',
+  'Categories and budgets': 'Kategori dan bajet',
+  'Wallets and money in': 'Dompet dan duit masuk',
+  'Owed and pay later': 'Hutang dan pay later',
+  'Backup and moving': 'Sandaran dan pindah',
+  'The app': 'Aplikasi ini',
 };

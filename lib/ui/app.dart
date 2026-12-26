@@ -29,6 +29,7 @@ import 'motion.dart';
 import 'notice.dart';
 import 'owed.dart';
 import 'palette.dart';
+import 'questions.dart';
 import 'savings.dart';
 import 'scope.dart';
 import 'settings.dart';
@@ -423,7 +424,11 @@ class _ShellState extends State<Shell> {
     void sheet(Widget sheet) => openSheet(context, sheet);
     switch (place) {
       case Spot.history:
-        openHistory();
+        if (_tab == Tabs.home) return openHistory();
+        // It lies over the home page, so that is where it opens.
+        _number = lastTouch;
+        _go(Tabs.home);
+        setState(() => _history = true);
       case Spot.wallets:
         own(Tabs.wallets);
       case Spot.owed:
@@ -451,7 +456,15 @@ class _ShellState extends State<Shell> {
         showAround(context);
       case Spot.about:
         sheet(const AboutSheet());
+      case Spot.questions:
+        unawaited(_questions(openHistory));
     }
+  }
+
+  /// Every question with its answer, and from there on to where one leads.
+  Future<void> _questions(VoidCallback openHistory) async {
+    final to = await openQuestions(context);
+    if (to != null && mounted) _visit(to, openHistory);
   }
 
   /// The next page comes from the side its tab is on, or from [way].
@@ -643,6 +656,7 @@ class _ShellState extends State<Shell> {
                       Tabs.settings => SettingsScreen(
                         onDone: () => _go(Tabs.home),
                         onFamily: () => _space('family'),
+                        onQuestions: () => _questions(openHistory),
                       ),
                     },
             ),

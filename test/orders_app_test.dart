@@ -15,6 +15,7 @@ import 'package:budget_tracker/ui/history.dart';
 import 'package:budget_tracker/ui/home.dart';
 import 'package:budget_tracker/ui/import.dart';
 import 'package:budget_tracker/ui/owed.dart';
+import 'package:budget_tracker/ui/questions.dart';
 import 'package:budget_tracker/ui/savings.dart';
 import 'package:budget_tracker/ui/settings.dart';
 import 'package:budget_tracker/ui/wallets.dart';
@@ -233,11 +234,100 @@ void main() {
     await shot(tester, 'en-14-savings');
     await say(tester, 'why is the sky blue?');
     await shot(tester, 'en-15-unsure');
-    await tap(tester, 'What else can I ask?');
+    await say(tester, 'tell me a joke');
+    await say(tester, 'who won the match last night?');
+    await say(tester, 'What else can I ask?');
     await shot(tester, 'en-16-topics');
-    await tap(tester, 'What can my family see?');
-    expect(find.textContaining('Never your wallets'), findsOneWidget);
   });
+
+  /// For what may be further down a long page.
+  Future<void> tapFar(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      120,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .last,
+    );
+    await tap(tester, text);
+  }
+
+  testWidgets('every question on one page', (tester) async {
+    await open(tester);
+    await say(tester, 'What else can I ask?');
+    await tap(tester, 'Take me there');
+    expect(find.byType(QuestionsScreen), findsOneWidget);
+    await shot(tester, 'en-17-questions');
+    expect(find.textContaining('Just type what it was'), findsNothing);
+    await tap(tester, 'How do I edit a spend?');
+    expect(find.textContaining('Hold the message, and'), findsOneWidget);
+    await shot(tester, 'en-18-answer');
+    // One is open at a time, and a second tap closes it.
+    await tap(tester, 'How do I delete a spend?');
+    expect(find.textContaining('Hold the message, and'), findsNothing);
+    await tap(tester, 'How do I delete a spend?');
+    expect(find.text('Take me there'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'receipt');
+    await tester.pumpAndSettle();
+    expect(find.text('Can I scan a receipt?'), findsOneWidget);
+    expect(find.text('How do I edit a spend?'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'xyzzy');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nothing found'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'savings');
+    await tester.pumpAndSettle();
+    await shot(tester, 'en-19-search');
+    await tap(tester, 'How do I start saving?');
+    await tap(tester, 'Take me there');
+    expect(find.byType(QuestionsScreen), findsNothing);
+    expect(find.byType(SavingsScreen), findsOneWidget);
+  });
+
+  testWidgets('the questions are in Settings, also for Grid', (tester) async {
+    await open(tester, settings: const {'layout': 'grid'});
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    await tapFar(tester, 'Questions and answers');
+    expect(find.textContaining('pick Chat in Settings'), findsOneWidget);
+    await tap(tester, 'Where are my past spends?');
+    await tap(tester, 'Take me there');
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    // And back to Settings without one.
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pumpAndSettle();
+    await shot(tester, 'en-20-settings');
+    await tapFar(tester, 'Questions and answers');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  for (final (size, text) in [
+    (const Size(320, 480), 1.0),
+    (const Size(360, 640), 2.0),
+  ]) {
+    testWidgets('the questions fit ${size.width.round()} wide, text $text', (
+      tester,
+    ) async {
+      addTearDown(() => language = Language.en);
+      await open(
+        tester,
+        size: size,
+        text: text,
+        settings: const {'language': 'ms'},
+      );
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      await tapFar(tester, 'Soalan dan jawapan');
+      await tapFar(tester, 'Macam mana nak edit spending?');
+      expect(tester.takeException(), isNull);
+      await shot(tester, 'ms-10-questions-${size.width.round()}');
+    });
+  }
 
   testWidgets('questions in Malay', (tester) async {
     addTearDown(() => language = Language.en);
@@ -249,6 +339,13 @@ void main() {
     await say(tester, 'macam mana nak tambah kategori?');
     await shot(tester, 'ms-9-category');
     expect(find.text('Jom ke sana'), findsOneWidget);
+    await say(tester, 'kenapa langit biru?');
+    await say(tester, 'siapa menang bola semalam?');
+    await say(tester, 'boleh tanya apa lagi?');
+    await shot(tester, 'ms-11-topics');
+    await tap(tester, 'Jom ke sana');
+    await tap(tester, 'Macam mana nak edit spending?');
+    await shot(tester, 'ms-12-questions');
   });
 
   testWidgets('wallet amounts are covered later too', (tester) async {

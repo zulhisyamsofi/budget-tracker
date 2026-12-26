@@ -193,6 +193,13 @@ const _is =
     r"(?:'s|s|is|was|be|should be|should have been|should've been|should be only|"
     r'supposed to be|patut(?:nya)?|sepatutnya|sebenarnya|jadi)';
 
+/// "What else can I ask?"
+final _topics = _re(
+  r'^(?:(?:show|see|open|tunjuk|buka) (?:me )?)?(?:(?:the|all|all the|semua) )?(?:faqs?|q ?(?:&|and|n) ?a|questions?(?: and answers?)?|soalan(?: dan jawapan)?)$|'
+  r'^(?:what|which) (?:else |other |questions? |kinds? of questions? )*(?:can|could|should|do) (?:i|we|you) (?:ask|answer)\b.*$|'
+  r'^(?:where (?:is|are) (?:the |your )?(?:faqs?|questions?))$|'
+  r'^(?:(?:aku|saya|kita) )?(?:boleh|nak) tanya apa\b.*$|^apa (?:yang |lagi |lagi yang )?(?:(?:aku|saya|kita) )?boleh (?:(?:aku|saya|kita) )?(?:di)?tanya\b.*$',
+);
 final _help = _re(
   // How to change a category is a correction.
   r'^(?!.*\b(?:category|kategori)\b)(?:help(?: me)?|tolong|what (?:else )?can (?:you|i|u) (?:do|say|type|ask|write).*|'
@@ -413,6 +420,7 @@ Order? readOrder(
   final asks = _asks.hasMatch(said) || text.trim().endsWith('?');
 
   if (!money) {
+    if (_topics.hasMatch(raw)) return const Order(Do.guide);
     if (_help.hasMatch(raw)) return const Order(Do.help);
     if (readGuide(raw) case final guide?) {
       // It is asked right away where the last spend should go.
@@ -515,7 +523,9 @@ Order? readOrder(
   if (change != null) return change;
 
   return _readQuestion(said, raw, book, personal, now, asks: asks) ??
-      (!money && surelyAsks(raw) ? const Order(Do.unsure) : null);
+      (!money && (surelyAsks(raw) || justTalks(text))
+          ? Order(Do.unsure, {if (aboutApp(raw)) Say.guide: '1'})
+          : null);
 }
 
 Order? _readCategory(String said, Book book) {

@@ -771,12 +771,8 @@ extension Orders on Controller {
   /// and is not for [choose].
   List<({String label, Map<String, String> facts})> tries(Note note) {
     if (openNote?.id != note.id) return const [];
-    ({String label, Map<String, String> facts}) ask(Guide g) =>
-        (label: g.question, facts: {_run: Do.guide.name, Say.guide: g.name});
-    final more = (
-      label: tr('What else can I ask?'),
-      facts: {_run: Do.guide.name},
-    );
+    ({String label, Map<String, String> facts}) all(String label) =>
+        (label: label, facts: {_place: Spot.questions.name});
     final order = note.order;
     switch (order?.what) {
       case Do.help:
@@ -787,18 +783,19 @@ extension Orders on Controller {
             facts: {_run: Do.spent.name, Say.from: today, Say.until: today},
           ),
           (label: tr('New category'), facts: {_run: Do.newCategory.name}),
-          more,
+          all(tr('What else can I ask?')),
         ];
       case Do.unsure:
         return [
-          ask(Guide.editSpend),
-          ask(Guide.history),
-          ask(Guide.addCategory),
-          more,
+          all(
+            order![Say.guide] == null
+                ? tr('What can I ask?')
+                : tr('Take me there'),
+          ),
         ];
       case Do.guide:
         final guide = Guide.values.asNameMap()[order![Say.guide]];
-        if (guide == null) return commonGuides.map(ask).toList();
+        if (guide == null) return [all(tr('Take me there'))];
         return [
           if (guide.run case final run?)
             (
@@ -862,10 +859,14 @@ extension Orders on Controller {
     Do.earned => _earned(o),
     Do.guide => _Answer(
       Guide.values.asNameMap()[o[Say.guide]]?.answer(inFamily: family.inside) ??
-          tr('Here’s what people often ask. Tap one!'),
+          tr(
+            'Everything you can ask is on one page, with the answers. It’s in Settings too, under “Questions and answers”.',
+          ),
     ),
     Do.unsure => _Answer(
-      tr('Hmm, I don’t know that one yet. Maybe one of these helps?'),
+      o[Say.guide] == null
+          ? _blunt()
+          : tr('I don’t know that one yet. It may be in my list of questions.'),
     ),
     Do.hello => _Answer(tr('Hey! 😊 What did you spend today?')),
     Do.thanks => _Answer(tr('Anytime! 😊')),
@@ -881,6 +882,16 @@ extension Orders on Controller {
       _ => tr('You can do that in Settings. 👌'),
     }),
   };
+
+  /// The answer to a question about anything else, never the last one again.
+  String _blunt() {
+    final last = _notes
+        .where((n) => n.order?.what == Do.unsure)
+        .map((n) => offTopic.indexOf(n.reply))
+        .where((i) => i >= 0)
+        .lastOrNull;
+    return offTopic[((last ?? -1) + 1) % offTopic.length];
+  }
 
   /// Takes back the last thing that happened here: a record, or something that
   /// was asked for.

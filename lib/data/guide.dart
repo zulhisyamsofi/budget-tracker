@@ -16,6 +16,7 @@ enum Spot {
   settings,
   tour,
   about,
+  questions,
 }
 
 /// A question about the app that the chat can answer. [name] is saved.
@@ -119,7 +120,7 @@ enum Guide {
   moveCategory([
     r'category|kategori|catagory',
     '$_edit|move|moving|wrong|salah|silap|pindah\\w*|pick|choose|different|another category|pilih',
-  ], not: r'names?|nama'),
+  ], not: r'names?|nama|edit (?:semua )?kategori'),
   editCategories([_category, _edit], go: Spot.categories),
   addCategory(
     [
@@ -160,7 +161,7 @@ enum Guide {
   settle([
     r'(?:pay|pays|paid|paying|bayar) (?:\w+ )?(?:back|balik)|settle\w*|langsai\w*|repay\w*|repaid|'
         '(?:$_delete|clear|close|bayar|pay|paid) (?:\\w+ )*(?:debts?|loans?|hutang)|'
-        r'(?:debts?|loans?|hutang) (?:\w+ )*(?:paid|settled|done|cleared)',
+        r'(?:debts?|loans?|hutang) (?:\w+ )*(?:paid|settled|done|cleared|bayar|dibayar|langsai)',
   ], go: Spot.owed),
   lend(
     [
@@ -342,6 +343,8 @@ final _asks = _re(
   r'boleh(?:kah| ke| tak)?|ada|cara|'
   r'(?:telefon|phone|fon) (?:(?:aku|saya|ni) )*(?:hilang|rosak)|'
   r'(?:my )?(?:family|keluarga|partner|wife|husband|isteri|suami) (?:(?:aku|saya) )?(?:boleh|can|nampak))\b|'
+  // "App ni free ke?"
+  r'^(?:kena|perlu|app|aplikasi|data|rekod)\b.* ke$|'
   // "It picked the wrong one, how do I change it?"
   r'^.*[,;] ?(?:how (?:do|can|to)|where|can i|what do|(?:macam|mcm) ?mana|camne)\b',
 );
@@ -349,9 +352,9 @@ final _asks = _re(
 /// So clearly a question that it can't be a spend.
 final _surely = _re(
   r"^(?:how(?:'s| (?:do|does|can|to|is|are|come|will|should))|where(?:'s|s| (?:is|are|can|do|does|did))|why|"
-  r"what(?:'s|s| (?:is|are|does|do|happens|if|about|will|can))|when(?:'s| (?:do|does|is|will|did|can))|who(?:'s| (?:is|are|made|can))|"
+  r"what(?:'s|s| (?:is|are|does|do|happens|if|about|will|can))|when(?:'s| (?:do|does|is|will|did|can))|who(?:'s| \w+)|"
   r'can (?:i|we|my|they|it|this)|could i|do (?:i|you|u|we)|does|is (?:it|this|there|my|the)|are (?:you|there|my)|should i|'
-  r'(?:macam|mcm) ?mana|camne|cemana|macamana|bagaimana|(?:di|kat|dekat) ?mana|kenapa|adakah|boleh ke)\b',
+  r'(?:macam|mcm) ?mana|camne|cemana|macamana|bagaimana|(?:di|kat|dekat) ?mana|kenapa|adakah|boleh ke|siapa \w+)\b',
 );
 
 /// Said without a question word.
@@ -399,36 +402,212 @@ bool surelyAsks(String said) {
   return _surely.hasMatch(text) && text.split(' ').length > 2;
 }
 
-/// The questions to choose from under "What else can I ask?".
-const commonGuides = [
-  Guide.editSpend,
-  Guide.history,
-  Guide.addCategory,
-  Guide.savings,
-  Guide.family,
-  Guide.income,
-  Guide.backup,
-  Guide.familySees,
+/// Talk that no budget app is for, also without a question word.
+final _idle = _re(
+  r"^(?:tell me (?:a|an|about|something)|sing|write (?:me )?(?:a|an)|translate|recommend|explain|play (?:me|some|a)|"
+  r"let'?s (?:talk|chat)|cerita(?:kan)?(?: (?:aku|kat aku))? (?:lawak|jenaka|kisah|sesuatu)|buat lawak|nyanyi)\b(?=.* )",
+);
+final _wonders = _re(
+  r"^(?:what|who|whose|which|when|apa|siapa|bila)(?:'s|'re)? .* .*\?$",
+);
+
+/// Whether [text] only makes conversation, such as "Tell me a joke".
+bool justTalks(String text) =>
+    _idle.hasMatch(text.trim()) || _wonders.hasMatch(text.trim());
+
+/// Words that this app has something to do with.
+final _ours = _words(
+  '$_category|$_spend|$_savings|$_family|'
+  r'apps?|aplikasi|budgets?|bajet|wallets?|dompet|balances?|baki|bills?|bil|debts?|loans?|hutang|gaji|salary|'
+  r'settings?|tetapan|back ?ups?|sandaran|buttons?|screens?|messages?|mesej|chats?|numbers?|nombor|records?',
+);
+
+/// Whether a question that nobody can answer is still about the app.
+bool aboutApp(String said) => _ours.hasMatch(said);
+
+/// What to say to a question about anything else. They take turns.
+List<String> get offTopic => [
+  tr('I’m not an AI chatbot. I only do budgets.'),
+  tr('No idea, and I won’t pretend to know. Ask me about your spending.'),
+  tr('Wrong place for that one. I count money, that’s it.'),
+  tr('That’s not my job. Keeping an eye on your ringgit is.'),
+  tr('I’m a budget app, not a search engine. Google that one.'),
 ];
 
+/// Every question, as the page with all of them shows it.
+List<({String title, List<Guide> guides})> get guideTopics => [
+  (
+    title: tr('Spends'),
+    guides: const [
+      Guide.addSpend,
+      Guide.otherDay,
+      Guide.editSpend,
+      Guide.deleteSpend,
+      Guide.history,
+      Guide.split,
+    ],
+  ),
+  (
+    title: tr('Categories and budgets'),
+    guides: const [
+      Guide.addCategory,
+      Guide.editCategories,
+      Guide.moveCategory,
+      Guide.renameCategory,
+      Guide.removeCategory,
+      Guide.budget,
+      Guide.newMonth,
+      Guide.bigNumber,
+      Guide.bills,
+    ],
+  ),
+  (
+    title: tr('Wallets and money in'),
+    guides: const [
+      Guide.addWallet,
+      Guide.fixWallet,
+      Guide.otherWallet,
+      Guide.moveMoney,
+      Guide.walletDay,
+      Guide.hide,
+      Guide.income,
+    ],
+  ),
+  (
+    title: tr('Owed and pay later'),
+    guides: const [Guide.lend, Guide.settle, Guide.payLater],
+  ),
+  (
+    title: tr('Savings'),
+    guides: const [
+      Guide.savings,
+      Guide.fillSavings,
+      Guide.takeSavings,
+      Guide.editSavings,
+    ],
+  ),
+  (
+    title: tr('Family'),
+    guides: const [
+      Guide.family,
+      Guide.join,
+      Guide.familySees,
+      Guide.leaveFamily,
+      Guide.removeMember,
+    ],
+  ),
+  (
+    title: tr('Backup and moving'),
+    guides: const [
+      Guide.backup,
+      Guide.newPhone,
+      Guide.import,
+      Guide.export,
+      Guide.erase,
+    ],
+  ),
+  (
+    title: tr('The app'),
+    guides: const [
+      Guide.tour,
+      Guide.who,
+      Guide.settings,
+      Guide.language,
+      Guide.look,
+      Guide.currency,
+      Guide.lock,
+      Guide.account,
+      Guide.bank,
+      Guide.safe,
+      Guide.offline,
+      Guide.free,
+      Guide.photo,
+      Guide.update,
+      Guide.report,
+    ],
+  ),
+];
+
+/// The questions that fit what someone is looking for.
+Set<Guide> findGuides(String text, {bool inFamily = false}) {
+  final words = text.toLowerCase().split(
+    RegExp(r'[^\p{L}\p{N}]+', unicode: true),
+  )..removeWhere((w) => w.isEmpty);
+  final asked = readGuide(text.trim().replaceAll(RegExp(r'\?+$'), ''));
+  bool has(String text) => words.every(text.toLowerCase().contains);
+  return {
+    ?asked,
+    // The question itself says more than its answer.
+    ...Guide.values.where((g) => has(g.question)),
+    ...Guide.values.where(
+      (g) => has('${g.question} ${g.answer(inFamily: inFamily)}'),
+    ),
+  };
+}
+
 extension GuideWords on Guide {
-  /// The question, for a button.
+  /// The question, the way someone would ask it.
   String get question => switch (this) {
+    Guide.addSpend => tr('How do I add a spend?'),
+    Guide.otherDay => tr('How do I add a spend from yesterday?'),
     Guide.editSpend => tr('How do I edit a spend?'),
+    Guide.deleteSpend => tr('How do I delete a spend?'),
     Guide.history => tr('Where are my past spends?'),
+    Guide.split => tr('How do I split a bill?'),
     Guide.addCategory => tr('How do I add a category?'),
-    Guide.savings => tr('How do I start saving?'),
-    Guide.family => tr('How do I set up a family?'),
+    Guide.editCategories => tr('How do I edit my categories?'),
+    Guide.moveCategory => tr('How do I change the category of a spend?'),
+    Guide.renameCategory => tr('How do I rename a category?'),
+    Guide.removeCategory => tr('How do I delete a category?'),
+    Guide.budget => tr('How do I set a budget?'),
+    Guide.newMonth => tr('When does the budget reset?'),
+    Guide.bigNumber => tr('What is the big number?'),
+    Guide.bills => tr('Can you remind me of my bills?'),
+    Guide.addWallet => tr('How do I add a wallet?'),
+    Guide.fixWallet => tr('Why is my balance wrong?'),
+    Guide.otherWallet => tr('How do I choose which wallet I paid from?'),
+    Guide.moveMoney => tr('How do I move money between wallets?'),
+    Guide.walletDay => tr('How can I see my wallet balance on another day?'),
+    Guide.hide => tr('How do I hide my balance?'),
     Guide.income => tr('How do I add my salary?'),
-    Guide.backup => tr('How do I back up?'),
+    Guide.lend => tr('How do I record money I lent?'),
+    Guide.settle => tr('How do I mark a debt as paid?'),
+    Guide.payLater => tr('What is pay later?'),
+    Guide.savings => tr('How do I start saving?'),
+    Guide.fillSavings => tr('How do I add money to my savings?'),
+    Guide.takeSavings => tr('How do I take money out of my savings?'),
+    Guide.editSavings => tr('How do I edit my savings goal?'),
+    Guide.family => tr('How do I set up a family?'),
+    Guide.join => tr('How do I join a family?'),
     Guide.familySees => tr('What can my family see?'),
-    _ => '',
+    Guide.leaveFamily => tr('How do I leave the family?'),
+    Guide.removeMember => tr('How do I remove a family member?'),
+    Guide.backup => tr('How do I back up?'),
+    Guide.newPhone => tr('What if I lost my phone?'),
+    Guide.import => tr('Can I import from Spendee?'),
+    Guide.export => tr('Can I export to Excel?'),
+    Guide.erase => tr('How do I delete everything?'),
+    Guide.tour => tr('How does this app work?'),
+    Guide.who => tr('Who are you?'),
+    Guide.settings => tr('Where are my settings?'),
+    Guide.language => tr('Where can I change the language?'),
+    Guide.look => tr('How do I change the theme?'),
+    Guide.currency => tr('Can I use dollars?'),
+    Guide.lock => tr('Can I set a PIN?'),
+    Guide.account => tr('Do I need to sign up?'),
+    Guide.bank => tr('Do you connect to my bank?'),
+    Guide.safe => tr('Is my data safe?'),
+    Guide.offline => tr('Does it work offline?'),
+    Guide.free => tr('Is this app free?'),
+    Guide.photo => tr('Can I scan a receipt?'),
+    Guide.update => tr('How do I update the app?'),
+    Guide.report => tr('How do I report a bug?'),
   };
 
   /// [inFamily] is for someone who is in one.
   String answer({bool inFamily = false}) => switch (this) {
     Guide.erase => tr(
-      'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” here.',
+      'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” in the chat.',
     ),
     Guide.tour => tr(
       'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?',
@@ -504,7 +683,7 @@ extension GuideWords on Guide {
       'Open “All categories” above the chat and tap one to change its name or its monthly amount.',
     ),
     Guide.addCategory => tr(
-      'Just type “New category Pets” and I’ll set it up. Or tap below.',
+      'Just type “New category Pets” and I’ll set it up.',
     ),
     Guide.takeSavings => tr(
       'Type “Take 50 from Holiday”, with the name of your jar. Or open the jar in Savings and tap “Take money out”.',
@@ -555,7 +734,7 @@ extension GuideWords on Guide {
       'That’s what is left of all your budgets this month. Tap it to see your past spends.',
     ),
     Guide.bills => tr(
-      'Write a bill once, like “Netflix bill 55”. From next month I’ll show it here in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.',
+      'Write a bill once, like “Netflix bill 55”. From next month I’ll show it in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.',
     ),
     Guide.otherDay => tr(
       'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”.',
