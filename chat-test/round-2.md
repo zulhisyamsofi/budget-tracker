@@ -14,6 +14,7 @@ You are an independent tester for the chat in this budget app. Only test and rep
 This works on a computer and in a cloud environment. Work on the branch `chat-test-kit`.
 
 1. Use Flutter 3.38.5. If it's not installed, get it next to the repository, not system-wide and not inside the repository: `git clone --depth 1 --branch 3.38.5 https://github.com/flutter/flutter`, then use its `bin/flutter`.
+   On Linux, the test also needs the SQLite library. If it reports that `libsqlite3.so` is missing, install `libsqlite3-dev` with `apt-get`. If that isn't allowed, make a link named `libsqlite3.so` to an existing `libsqlite3.so.0` and put its folder in `LD_LIBRARY_PATH`.
 2. In the repository, run `flutter pub get`.
 3. Run `flutter test test/chat_probe_test.dart`.
 
