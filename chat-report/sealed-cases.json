@@ -1,0 +1,782 @@
+[
+  {
+    "id": "A105",
+    "language": "en",
+    "messages": [
+      "cara rekod hutang kawan"
+    ]
+  },
+  {
+    "id": "A126",
+    "language": "en",
+    "messages": [
+      "grab ride tadi",
+      "rm18.90 ya"
+    ]
+  },
+  {
+    "id": "C050",
+    "language": "ms",
+    "messages": [
+      "makan sup 15",
+      "bas rm4",
+      "bayar ubat 33",
+      "baki makan brp",
+      "tukar bas jadi 5",
+      "padam ubat",
+      "jumlah hari ni?"
+    ]
+  },
+  {
+    "id": "D008",
+    "language": "ms",
+    "messages": [
+      "adik belanja kawan dia 38"
+    ]
+  },
+  {
+    "id": "A040",
+    "language": "en",
+    "messages": [
+      "send a cat gif"
+    ]
+  },
+  {
+    "id": "D021",
+    "language": "en",
+    "messages": [
+      "parking lot B2 no 114"
+    ]
+  },
+  {
+    "id": "A038",
+    "language": "ms",
+    "messages": [
+      "tulis surat resign utk aku"
+    ]
+  },
+  {
+    "id": "A039",
+    "language": "en",
+    "messages": [
+      "alarm esok subuh pls"
+    ]
+  },
+  {
+    "id": "B042",
+    "language": "ms",
+    "messages": [
+      "brunch 25\npinjam dari Ina 40\nlrt 6"
+    ]
+  },
+  {
+    "id": "A131",
+    "language": "ms",
+    "messages": [
+      "my train leaves 0745"
+    ]
+  },
+  {
+    "id": "B022",
+    "language": "en",
+    "messages": [
+      "1) 15 brunch\n2) 21 pharmacy\n3) 6 train"
+    ]
+  },
+  {
+    "id": "B050",
+    "language": "en",
+    "messages": [
+      "Makan 12pm RM15\nGrab 1pm RM18"
+    ]
+  },
+  {
+    "id": "A135",
+    "language": "ms",
+    "messages": [
+      "pukul 8 kena beli susu"
+    ]
+  },
+  {
+    "id": "A086",
+    "language": "en",
+    "messages": [
+      "bank transfer rm31 ke cash"
+    ]
+  },
+  {
+    "id": "D022",
+    "language": "en",
+    "messages": [
+      "my colleague paid 29 for his own meal"
+    ]
+  },
+  {
+    "id": "A037",
+    "language": "en",
+    "messages": [
+      "is a broke pencil pointless lol"
+    ]
+  },
+  {
+    "id": "C009",
+    "language": "en",
+    "messages": [
+      "roti bakar 5",
+      "add kopi ais 4",
+      "undo yg kopi",
+      "food left brp"
+    ]
+  },
+  {
+    "id": "B017",
+    "language": "en",
+    "messages": [
+      "sarapan 9\ngaji 3100 masuk Maybank\nbil api 97",
+      "berapa bil api"
+    ]
+  },
+  {
+    "id": "D011",
+    "language": "ms",
+    "messages": [
+      "tren tiba pukul 9.15"
+    ]
+  },
+  {
+    "id": "D013",
+    "language": "ms",
+    "messages": [
+      "my room is 72 near reception"
+    ]
+  },
+  {
+    "id": "A028",
+    "language": "en",
+    "messages": [
+      "malunya overspend lagi"
+    ]
+  },
+  {
+    "id": "A031",
+    "language": "ms",
+    "messages": [
+      "can u predict arsenal score"
+    ]
+  },
+  {
+    "id": "B013",
+    "language": "ms",
+    "messages": [
+      "Things I paid for\nphone bill 70\nmeds 31\nTotal RM101",
+      "delete the meds"
+    ]
+  },
+  {
+    "id": "A055",
+    "language": "en",
+    "messages": [
+      "beli beras 32 semalam"
+    ]
+  },
+  {
+    "id": "B020",
+    "language": "en",
+    "messages": [
+      "21/12\nikan 19\nberas 27\nsabun 8"
+    ]
+  },
+  {
+    "id": "B008",
+    "language": "ms",
+    "messages": [
+      "semalam\nubat 25\ntol 8\njumlah 33",
+      "ubat tukar ke 26"
+    ]
+  },
+  {
+    "id": "C011",
+    "language": "en",
+    "messages": [
+      "tambang bas",
+      "baki bulan ini",
+      "tambang tadi 2.50",
+      "duit tinggal berapa sekarang"
+    ]
+  },
+  {
+    "id": "D028",
+    "language": "ms",
+    "messages": [
+      "one million for a smile? kidding"
+    ]
+  },
+  {
+    "id": "D016",
+    "language": "en",
+    "messages": [
+      "the menu says lunch is 16, worth it?"
+    ]
+  },
+  {
+    "id": "A010",
+    "language": "en",
+    "messages": [
+      "nite2 signing off"
+    ]
+  },
+  {
+    "id": "C028",
+    "language": "ms",
+    "messages": [
+      "cab 31",
+      "how do i see older months",
+      "delete that cab",
+      "any transport spend left"
+    ]
+  },
+  {
+    "id": "A120",
+    "language": "en",
+    "messages": [
+      "water bill 38",
+      "did i pay any bills today"
+    ]
+  },
+  {
+    "id": "C032",
+    "language": "ms",
+    "messages": [
+      "makan pagi rm6",
+      "makan tengah hari 17",
+      "makan malam 22",
+      "buang makan tengah hari je",
+      "berapa jumlah makanan"
+    ]
+  },
+  {
+    "id": "A063",
+    "language": "ms",
+    "messages": [
+      "client paid me rm420 tadi"
+    ]
+  },
+  {
+    "id": "D040",
+    "language": "en",
+    "messages": [
+      "I just paid 27 at Hello Stranger cafe"
+    ]
+  },
+  {
+    "id": "D012",
+    "language": "en",
+    "messages": [
+      "grab car no JQD 8320"
+    ]
+  },
+  {
+    "id": "A074",
+    "language": "en",
+    "messages": [
+      "loaned 41 to my brother"
+    ]
+  },
+  {
+    "id": "A102",
+    "language": "en",
+    "messages": [
+      "kat mana nak tengok resit lama"
+    ]
+  },
+  {
+    "id": "D038",
+    "language": "ms",
+    "messages": [
+      "habis 15 untuk nasi padang huhu"
+    ]
+  },
+  {
+    "id": "A134",
+    "language": "en",
+    "messages": [
+      "i'm turning 29 tomorrow"
+    ]
+  },
+  {
+    "id": "B011",
+    "language": "en",
+    "messages": [
+      "mee 6 teh 3 bas 2",
+      "batal yang terakhir"
+    ]
+  },
+  {
+    "id": "C033",
+    "language": "ms",
+    "messages": [
+      "toll 3.50",
+      "petrol tadi 38",
+      "last one salah",
+      "tukar ke 48 please"
+    ]
+  },
+  {
+    "id": "D019",
+    "language": "ms",
+    "messages": [
+      "taxi due here at 4:45"
+    ]
+  },
+  {
+    "id": "A007",
+    "language": "en",
+    "messages": [
+      "first day guna ni hi"
+    ]
+  },
+  {
+    "id": "B004",
+    "language": "ms",
+    "messages": [
+      "• taxi 21\n• cinema 19",
+      "remove taxi please"
+    ]
+  },
+  {
+    "id": "D055",
+    "language": "en",
+    "messages": [
+      "spent rm12 on a book called Undo"
+    ]
+  },
+  {
+    "id": "A080",
+    "language": "ms",
+    "messages": [
+      "borrowed cash 15 from Ray"
+    ]
+  },
+  {
+    "id": "A011",
+    "language": "ms",
+    "messages": [
+      "terbaik terima kasih weh"
+    ]
+  },
+  {
+    "id": "D050",
+    "language": "ms",
+    "messages": [
+      "eh aku dah bayar tol rm5.60 lah"
+    ]
+  },
+  {
+    "id": "A009",
+    "language": "ms",
+    "messages": [
+      "eh real person ke ni"
+    ]
+  },
+  {
+    "id": "A053",
+    "language": "ms",
+    "messages": [
+      "tealive 8.90 + lunch 16.10"
+    ]
+  },
+  {
+    "id": "B034",
+    "language": "en",
+    "messages": [
+      "coffee $6\nbus $4"
+    ]
+  },
+  {
+    "id": "A026",
+    "language": "en",
+    "messages": [
+      "kenapa app ni blur sangat"
+    ]
+  },
+  {
+    "id": "B002",
+    "language": "ms",
+    "messages": [
+      "soto 6, minyak 45, bil air 21",
+      "buang soto tu"
+    ]
+  },
+  {
+    "id": "D035",
+    "language": "ms",
+    "messages": [
+      "dah bayar 83 bil air tahu tak"
+    ]
+  },
+  {
+    "id": "D031",
+    "language": "en",
+    "messages": [
+      "guess who spent 23 on pancakes 🙋"
+    ]
+  },
+  {
+    "id": "B016",
+    "language": "ms",
+    "messages": [
+      "lunch 27\nlent Noor 75\ngas 56",
+      "how much does Noor owe"
+    ]
+  },
+  {
+    "id": "C029",
+    "language": "ms",
+    "messages": [
+      "sayur 18",
+      "ayam 24",
+      "ikan bilis 8",
+      "padam ayam",
+      "barang dapur tinggal berapa"
+    ]
+  },
+  {
+    "id": "B036",
+    "language": "ms",
+    "messages": [
+      "Monday\nparking 9\nTuesday\nnasi kukus 10"
+    ]
+  },
+  {
+    "id": "D059",
+    "language": "ms",
+    "messages": [
+      "mahalnya makan malam tadi rm84!"
+    ]
+  },
+  {
+    "id": "C012",
+    "language": "en",
+    "messages": [
+      "lunch dekat mall",
+      "show balance dulu",
+      "rm24 utk lunch tadi",
+      "make it 22 boleh"
+    ]
+  },
+  {
+    "id": "A113",
+    "language": "ms",
+    "messages": [
+      "doctor rm55",
+      "undo yg doctor tu"
+    ]
+  },
+  {
+    "id": "A088",
+    "language": "en",
+    "messages": [
+      "buat tabung basikal rm450"
+    ]
+  },
+  {
+    "id": "C042",
+    "language": "en",
+    "messages": [
+      "makan kat cafe 26",
+      "how nak switch grid",
+      "rename cafe to brunch",
+      "undo brunch tu"
+    ]
+  },
+  {
+    "id": "A084",
+    "language": "en",
+    "messages": [
+      "move rm12 Cash into Maybank"
+    ]
+  },
+  {
+    "id": "A058",
+    "language": "en",
+    "messages": [
+      "RM.90 sweets"
+    ]
+  },
+  {
+    "id": "B021",
+    "language": "en",
+    "messages": [
+      "today punya\nRM 12 petrol\nRM 8 laksa"
+    ]
+  },
+  {
+    "id": "B040",
+    "language": "ms",
+    "messages": [
+      "12 breakfast\n16 lunch\n25 dinner\ntotal 53"
+    ]
+  },
+  {
+    "id": "A125",
+    "language": "ms",
+    "messages": [
+      "bayar tol",
+      "lapan ringgit"
+    ]
+  },
+  {
+    "id": "A002",
+    "language": "ms",
+    "messages": [
+      "hai geng buku kira"
+    ]
+  },
+  {
+    "id": "A091",
+    "language": "ms",
+    "messages": [
+      "wats remaining for transport rn"
+    ]
+  },
+  {
+    "id": "D044",
+    "language": "ms",
+    "messages": [
+      "kopi mahal betul dah bayar rm17"
+    ]
+  },
+  {
+    "id": "A129",
+    "language": "en",
+    "messages": [
+      "nak transfer duit",
+      "nvm dah settle"
+    ]
+  },
+  {
+    "id": "A069",
+    "language": "en",
+    "messages": [
+      "duit part time masuk rm360"
+    ]
+  },
+  {
+    "id": "A119",
+    "language": "en",
+    "messages": [
+      "snack 6",
+      "sorry cancel snack"
+    ]
+  },
+  {
+    "id": "C049",
+    "language": "en",
+    "messages": [
+      "breakfast 12.50",
+      "cab 32",
+      "drinks 9",
+      "what did i pay for the ride",
+      "change cab to 23",
+      "remove drinks",
+      "what's left for groceries",
+      "total across everything today"
+    ]
+  },
+  {
+    "id": "A075",
+    "language": "ms",
+    "messages": [
+      "Rina pinjam 27 dari aku"
+    ]
+  },
+  {
+    "id": "B003",
+    "language": "ms",
+    "messages": [
+      "RM9 fries\nRM28 petrol\nRM12 ubat",
+      "how much spent on petrol tadi"
+    ]
+  },
+  {
+    "id": "A073",
+    "language": "en",
+    "messages": [
+      "pinjam rm33 from Iman"
+    ]
+  },
+  {
+    "id": "A043",
+    "language": "en",
+    "messages": [
+      "paid dobi rm14 tadi"
+    ]
+  },
+  {
+    "id": "C014",
+    "language": "ms",
+    "messages": [
+      "dah bayar bil air",
+      "beli ikan 13",
+      "bil air tadi 42",
+      "belanja hari ni berapa"
+    ]
+  },
+  {
+    "id": "C036",
+    "language": "ms",
+    "messages": [
+      "breakfast 9.60",
+      "lunch 15.40",
+      "hari ni total food",
+      "undo lunch tu",
+      "eh keep lunch after all"
+    ]
+  },
+  {
+    "id": "C023",
+    "language": "en",
+    "messages": [
+      "tambah kategori Arnab",
+      "bajet Arnab 90",
+      "Arnab 26",
+      "baki untuk Arnab"
+    ]
+  },
+  {
+    "id": "C026",
+    "language": "ms",
+    "messages": [
+      "buat tabung Telefon 1800",
+      "simpan 200 untuk Telefon",
+      "berapa dah simpan utk Telefon",
+      "batal simpanan tadi"
+    ]
+  },
+  {
+    "id": "A071",
+    "language": "ms",
+    "messages": [
+      "spot lent Kai 65"
+    ]
+  },
+  {
+    "id": "B027",
+    "language": "ms",
+    "messages": [
+      "office trip\nbas 17\ncoffee 8\nhotel 160\nclaim later"
+    ]
+  },
+  {
+    "id": "A136",
+    "language": "en",
+    "messages": [
+      "parcel tracking no 3371"
+    ]
+  },
+  {
+    "id": "A132",
+    "language": "en",
+    "messages": [
+      "anak masuk darjah 6"
+    ]
+  },
+  {
+    "id": "D060",
+    "language": "ms",
+    "messages": [
+      "can log tak dah bayar RM26 utk petrol"
+    ]
+  },
+  {
+    "id": "A094",
+    "language": "en",
+    "messages": [
+      "how much did i blow this week"
+    ]
+  },
+  {
+    "id": "A111",
+    "language": "en",
+    "messages": [
+      "mrt 6.70",
+      "oops decimal should be 6.07"
+    ]
+  },
+  {
+    "id": "A047",
+    "language": "ms",
+    "messages": [
+      "sayur pasar tani 16"
+    ]
+  },
+  {
+    "id": "A014",
+    "language": "en",
+    "messages": [
+      "🫶🏽"
+    ]
+  },
+  {
+    "id": "D032",
+    "language": "ms",
+    "messages": [
+      "alamak terbelanja 58 beli ubat"
+    ]
+  },
+  {
+    "id": "A061",
+    "language": "ms",
+    "messages": [
+      "just got my wages 2750"
+    ]
+  },
+  {
+    "id": "D051",
+    "language": "ms",
+    "messages": [
+      "rm65 at Mr DIY tadi dah bayar"
+    ]
+  },
+  {
+    "id": "C046",
+    "language": "ms",
+    "messages": [
+      "monthly rent 950",
+      "internet bill 120",
+      "show bills this month",
+      "delete internet bill",
+      "show bills again"
+    ]
+  },
+  {
+    "id": "A097",
+    "language": "ms",
+    "messages": [
+      "is any category running low"
+    ]
+  },
+  {
+    "id": "C030",
+    "language": "en",
+    "messages": [
+      "coffee 7 cash",
+      "parking 10 maybank",
+      "ubah coffee ke 9",
+      "parking tu tukar ke cash",
+      "total spend rm berapa"
+    ]
+  },
+  {
+    "id": "C001",
+    "language": "ms",
+    "messages": [
+      "oat latte 15",
+      "bagel 9",
+      "latte was 14 actually",
+      "total for food so far",
+      "remove bagel",
+      "and now how much"
+    ]
+  }
+]
