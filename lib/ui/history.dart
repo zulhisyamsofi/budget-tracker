@@ -33,7 +33,16 @@ const weekdays = [
 
 /// Past spends, one month at a time. A search goes through every month.
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key, required this.onBack});
+  const HistoryScreen({
+    super.key,
+    required this.onBack,
+    this.budget = '',
+    this.back = 0,
+  });
+
+  /// The category it opens with, or '' for all, and how many months back.
+  final String budget;
+  final int back;
   final VoidCallback onBack;
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -41,10 +50,10 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   final _search = TextEditingController();
-  final _pages = PageController();
+  late final _pages = PageController(initialPage: widget.back);
 
   /// How many months back from this one, and where the arrows are heading.
-  var _back = 0, _goal = 0;
+  late var _back = widget.back, _goal = widget.back;
 
   /// An arrow turns the pages now, not a finger.
   var _arrow = false;
@@ -56,7 +65,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   var _first = true;
 
   /// The category picked, or '' for all.
-  var _budget = '';
+  late var _budget = widget.budget;
 
   @override
   void initState() {
@@ -393,11 +402,22 @@ class _FilterState extends State<_Filter> with SingleTickerProviderStateMixin {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // The page may open with it.
+    if (widget.on) _show(still: true);
+  }
+
+  @override
   void didUpdateWidget(_Filter old) {
     super.didUpdateWidget(old);
     if (!widget.on || old.on) return;
     final still = isStill(context);
     if (!still) _hop.forward(from: 0);
+    _show(still: still);
+  }
+
+  void _show({required bool still}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (Scrollable.maybeOf(context) == null) return;

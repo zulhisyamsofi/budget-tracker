@@ -954,7 +954,7 @@ class _MeSheetState extends State<_MeSheet> with Typing {
       title: tr('You'),
       edits: _name.text,
       children: [
-        Field(tr('Your name'), _name),
+        Field(tr('Your name'), _name, saved: true),
         WebButton(
           tr('Save name'),
           action: _name.text.trim().isEmpty

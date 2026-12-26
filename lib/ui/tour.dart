@@ -213,6 +213,7 @@ class _PracticePage extends StatelessWidget {
                     child: HomeScreen(
                       draft: draft,
                       onHistory: () {},
+                      onCategory: (_, _, _) {},
                       onIdea: (_) {},
                     ),
                   ),

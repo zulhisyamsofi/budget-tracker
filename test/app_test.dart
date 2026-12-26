@@ -46,9 +46,12 @@ final shots = Platform.environment['SHOTS'];
 Finder reply(String budget, String money) => find.byWidgetPredicate(
   (w) =>
       w is Text &&
-      (w.data ?? '').contains(budget) &&
-      w.data!.contains('RM $money') &&
-      w.data!.length > budget.length + money.length + 8,
+      switch (w.data ?? w.textSpan!.toPlainText()) {
+        final said =>
+          said.contains(budget) &&
+              said.contains('RM $money') &&
+              said.length > budget.length + money.length + 8,
+      },
 );
 
 void main() {
@@ -215,7 +218,8 @@ void main() {
     await tap(tester, 'Undo');
     expect(reply('Groceries', '850'), findsOneWidget);
 
-    await tap(tester, reply('Groceries', '850'));
+    await tester.longPress(reply('Groceries', '850'));
+    await tester.pumpAndSettle();
     expect(find.text('Change this'), findsOneWidget);
     await tap(tester, find.byTooltip('Close'));
     data.set('language', 'ms');
@@ -790,8 +794,9 @@ void main() {
     expect(reply('Gifts', '40'), findsOneWidget);
     await shot(tester, '63-chat');
 
-    // The reply is about the spend, so its category can be changed there.
-    await tap(tester, reply('Gifts', '40'));
+    // The reply is about the spend, so holding it lets the category be changed.
+    await tester.longPress(reply('Gifts', '40'));
+    await tester.pumpAndSettle();
     expect(find.text('Change this'), findsOneWidget);
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'All categories');

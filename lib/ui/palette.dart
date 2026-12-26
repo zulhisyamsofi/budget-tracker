@@ -1,4 +1,8 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+
+import '../data/models.dart';
 
 /// The colours of one look. Every screen reads from here.
 class Palette {
@@ -219,12 +223,33 @@ const rowColours = <String, Color>{
   'health': Color(0xFF8CD9B0),
 };
 
-/// For budgets people add themselves, in turn.
+/// For budgets people add themselves, in turn. No two are the same, up to 30
+/// categories.
 const ownRowColours = [
   Color(0xFFC9B6FF),
   Color(0xFFCFE56E),
   Color(0xFF7FDFDD),
   Color(0xFFE6C3A0),
+  Color(0xFF9F9530),
+  Color(0xFFCA6BB5),
+  Color(0xFF43A4A0),
+  Color(0xFF8285EB),
+  Color(0xFFB48480),
+  Color(0xFF64BC65),
+  Color(0xFF069CE4),
+  Color(0xFFE79C27),
+  Color(0xFF8E9AC1),
+  Color(0xFF94AE88),
+  Color(0xFFDE6672),
+  Color(0xFFEA93E8),
+  Color(0xFFC8BB31),
+  Color(0xFF2EC3D5),
+  Color(0xFFF982AA),
+  Color(0xFFDA7134),
+  Color(0xFFCA9FB7),
+  Color(0xFFB591E2),
+  Color(0xFF93D771),
+  Color(0xFFC9A687),
 ];
 
 /// The colour of [id] among all the budget [ids], in the order shown.
@@ -234,5 +259,35 @@ Color rowColour(String id, Iterable<String> ids) {
       ownRowColours[own.indexOf(id).clamp(0, own.length) %
           ownRowColours.length];
 }
+
+/// [colour] as a text colour that is easy to read on [back]: the same hue, as
+/// much darker or lighter as it takes.
+Color inkOf(Color colour, Color back) {
+  final behind = back.computeLuminance();
+  double contrast(Color c) {
+    final l = c.computeLuminance();
+    return (max(l, behind) + 0.05) / (min(l, behind) + 0.05);
+  }
+
+  final hsl = HSLColor.fromColor(colour);
+  // Darker colours look dull unless they are strong. Greys stay grey.
+  var ink = hsl.saturation < 0.2
+      ? hsl
+      : hsl.withSaturation(max(hsl.saturation, 0.85));
+  final step = behind > 0.18 ? -0.01 : 0.01;
+  while (contrast(ink.toColor()) < 4.5 &&
+      ink.lightness > 0 &&
+      ink.lightness < 1) {
+    ink = ink.withLightness((ink.lightness + step).clamp(0, 1));
+  }
+  return ink.toColor();
+}
+
+/// The text colour of each category on [back], by name.
+Map<String, Color> categoryInks(List<Budget> budgets, Color back) => {
+  for (final b in budgets)
+    if (b.name.trim().isNotEmpty)
+      b.name: inkOf(rowColour(b.id, budgets.map((b) => b.id)), back),
+};
 
 const rowInk = Color(0xFF1D2030);

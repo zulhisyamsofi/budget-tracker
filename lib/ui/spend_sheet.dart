@@ -156,6 +156,7 @@ class _SpendSheetState extends State<SpendSheet> {
           _text,
           hint: tr('Lunch 18'),
           autofocus: widget.edit == null,
+          saved: widget.edit != null,
           onDone: send,
         ),
         Padding(

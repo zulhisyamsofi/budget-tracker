@@ -49,12 +49,6 @@ class _BudgetSheetState extends State<BudgetSheet> {
     // It may have just been removed, here or by someone in the family.
     final b = book.budget(widget.budget.id) ?? widget.budget;
     final month = scope.data.month;
-    final latest = book
-        .spends(month)
-        .where((e) => e.budget == b.id)
-        .toList()
-        .reversed
-        .take(5);
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     final left = book.left(b, month);
     return SheetFrame(
@@ -73,24 +67,6 @@ class _BudgetSheetState extends State<BudgetSheet> {
             Expanded(child: Total(tr('Spent'), rm(book.spent(b.id, month)))),
           ],
         ),
-        if (latest.isNotEmpty)
-          Labelled(
-            tr('This month'),
-            Column(
-              spacing: 6,
-              children: [
-                for (final e in latest)
-                  RowCard(
-                    e.label,
-                    sub: [
-                      dayName(e.day, scope.data.now),
-                      if (scope.data.shared) scope.data.family.nameOf(e.by),
-                    ].join(', '),
-                    value: amount(e.sen),
-                  ),
-              ],
-            ),
-          ),
         if (b.id == billsBudget && book.bills.isNotEmpty)
           Labelled(
             tr('Remembered bills'),
@@ -125,13 +101,14 @@ class _BudgetSheetState extends State<BudgetSheet> {
               ],
             ),
           ),
-        Field(tr('Name'), _name),
+        Field(tr('Name'), _name, saved: true),
         Field(
           tr('Each month (RM)'),
           _amount,
           hint: '0',
           money: true,
           info: WalletPlanButton(amounts: {b.id: ?sen}),
+          saved: true,
         ),
         BigButton(
           tr('Save budget'),
@@ -334,7 +311,14 @@ class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
       children: [
         Quiet(tr('How much for each, every month? You can skip any.')),
         for (final b in scope.data.book.budgets)
-          Field('${b.name} (RM)', _field(b), hint: '0', money: true),
+          Field(
+            '${b.name} (RM)',
+            _field(b),
+            hint: '0',
+            money: true,
+            // The first time there is nothing to change yet.
+            saved: scope.data.book.planned.isNotEmpty,
+          ),
         Total(
           tr('Each month'),
           rm(total),

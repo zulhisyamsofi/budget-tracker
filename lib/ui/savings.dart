@@ -448,12 +448,14 @@ class _JarSheetState extends State<JarSheet> {
           _name,
           hint: tr('Langkawi trip'),
           autofocus: edit == null,
+          saved: edit != null,
         ),
         Field(
           tr('How much do you need? (RM)'),
           _target,
           hint: '0',
           money: true,
+          saved: edit != null,
         ),
         BigButton(
           tr('Save goal'),

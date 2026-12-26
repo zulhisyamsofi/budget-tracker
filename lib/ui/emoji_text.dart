@@ -63,26 +63,61 @@ final _emoji = RegExp(r'\p{Emoji_Presentation}|\ufe0f', unicode: true);
 
 /// Text that may have emojis in it, such as a name someone wrote.
 class Words extends StatelessWidget {
-  const Words(this.text, {super.key, this.style, this.align, this.lines});
+  const Words(
+    this.text, {
+    super.key,
+    this.style,
+    this.align,
+    this.lines,
+    this.inks = const {},
+  });
   final String text;
   final TextStyle? style;
   final TextAlign? align;
 
   /// The most lines, after which it is cut off.
   final int? lines;
+
+  /// Words to write in a colour of their own.
+  final Map<String, Color> inks;
+
+  /// Where [inks] are in the text, as whole words. The longest name goes first.
+  Iterable<RegExpMatch> _named(String text) {
+    if (inks.isEmpty) return const [];
+    final names = inks.keys.toList()
+      ..sort((a, b) => b.length.compareTo(a.length));
+    return RegExp(
+      '(?<![\\p{L}\\p{N}])(?:${names.map(RegExp.escape).join('|')})(?![\\p{L}\\p{N}])',
+      unicode: true,
+    ).allMatches(text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cut = lines == null ? null : TextOverflow.ellipsis;
     final parts = <InlineSpan>[];
     final plain = StringBuffer();
+    Color? ink;
     void close() {
-      if (plain.isNotEmpty) parts.add(TextSpan(text: '$plain'));
+      if (plain.isNotEmpty) {
+        parts.add(
+          TextSpan(
+            text: '$plain',
+            style: ink == null
+                ? null
+                : TextStyle(color: ink, fontWeight: FontWeight.w800),
+          ),
+        );
+      }
       plain.clear();
     }
 
-    if (phoneEmojis && _emoji.hasMatch(text)) {
-      final size =
-          style?.fontSize ?? DefaultTextStyle.of(context).style.fontSize;
+    final size = style?.fontSize ?? DefaultTextStyle.of(context).style.fontSize;
+    void write(String text) {
+      if (!phoneEmojis || !_emoji.hasMatch(text)) {
+        plain.write(text);
+        return;
+      }
       for (final c in text.characters) {
         if (!_emoji.hasMatch(c) || !emojisArePictures && phoneHas(c)) {
           plain.write(c);
@@ -97,6 +132,18 @@ class Words extends StatelessWidget {
         );
       }
     }
+
+    var done = 0;
+    for (final m in _named(text)) {
+      write(text.substring(done, m.start));
+      close();
+      ink = inks[m[0]];
+      write(m[0]!);
+      close();
+      ink = null;
+      done = m.end;
+    }
+    write(text.substring(done));
     if (parts.isEmpty) {
       return Text(
         text,

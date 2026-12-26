@@ -576,6 +576,27 @@ extension Orders on Controller {
 
   static const _run = 'run';
 
+  /// The category and the month (yyyy-mm) that [note] answers a question
+  /// about, when there are spends to show.
+  ({String budget, String month})? categoryOf(Note note) {
+    final o = note.order;
+    if (o == null || !const {Do.left, Do.spent, Do.afford}.contains(o.what)) {
+      return null;
+    }
+    final budget = book.budget(
+      o[Say.budget] ??
+          (o[Say.unknown] == null
+              ? null
+              : parseBudget(o[Say.unknown]!, book.budgets)),
+    );
+    // "How much on grab?" is about names, not about a category.
+    if (budget == null || !note.reply.contains(budget.name)) return null;
+    final month = (o[Say.until] ?? note.day).substring(0, 7);
+    return book.spends(month).any((e) => e.budget == budget.id)
+        ? (budget: budget.id, month: month)
+        : null;
+  }
+
   void _answer(String said, Order order) {
     late _Answer answer;
     final change = _watch(() => answer = _do(order));

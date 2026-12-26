@@ -333,6 +333,7 @@ class Field extends StatelessWidget {
     this.search = false,
     this.onDone,
     this.info,
+    this.saved = false,
   });
   final String label;
   final String? hint;
@@ -351,6 +352,10 @@ class Field extends StatelessWidget {
 
   /// A button right after the label.
   final Widget? info;
+
+  /// It changes something that was saved before, so a pencil in it tells it
+  /// from the cards around it, which only show something.
+  final bool saved;
   @override
   Widget build(BuildContext context) {
     assert(
@@ -368,21 +373,36 @@ class Field extends StatelessWidget {
         : 60;
     Widget labelled(Widget field) =>
         chat || search ? field : Labelled(label, field, info: info);
+    // Next to the text and not a button: the whole field takes the tap.
+    final pencil = Icon(Icons.edit_rounded, size: 20, color: p.quiet);
     // No autofocus here: iOS shows no keyboard until the person taps.
     if (onIphoneWeb) {
+      final field = IphoneField(
+        label: label,
+        controller: controller,
+        palette: p,
+        maxLength: maxLength,
+        hint: hint,
+        money: money,
+        code: code,
+        chat: chat,
+        search: search,
+        pencil: saved,
+        onDone: onDone,
+      );
       return labelled(
-        IphoneField(
-          label: label,
-          controller: controller,
-          palette: p,
-          maxLength: maxLength,
-          hint: hint,
-          money: money,
-          code: code,
-          chat: chat,
-          search: search,
-          onDone: onDone,
-        ),
+        !saved
+            ? field
+            : Stack(
+                alignment: Alignment.centerRight,
+                children: [
+                  field,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 18),
+                    child: IgnorePointer(child: pencil),
+                  ),
+                ],
+              ),
       );
     }
     return labelled(
@@ -417,6 +437,13 @@ class Field extends StatelessWidget {
             hintStyle: style.copyWith(color: p.quiet),
             filled: true,
             fillColor: p.card,
+            suffixIcon: saved
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 12, right: 18),
+                    child: pencil,
+                  )
+                : null,
+            suffixIconConstraints: const BoxConstraints(),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 20,
               vertical: 17,
