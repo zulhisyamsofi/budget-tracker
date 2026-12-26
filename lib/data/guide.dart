@@ -504,7 +504,7 @@ extension GuideWords on Guide {
       'Open “All categories” above the chat and tap one to change its name or its monthly amount.',
     ),
     Guide.addCategory => tr(
-      'Just type “New category Pets” and I’ll set it up. Or tap below. 👌',
+      'Just type “New category Pets” and I’ll set it up. Or tap below.',
     ),
     Guide.takeSavings => tr(
       'Type “Take 50 from Holiday”, with the name of your jar. Or open the jar in Savings and tap “Take money out”.',
@@ -561,7 +561,7 @@ extension GuideWords on Guide {
       'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”. 👌',
     ),
     Guide.editSpend => tr(
-      'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history. 👌',
+      'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history.',
     ),
     Guide.deleteSpend => tr(
       'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too. 👌',

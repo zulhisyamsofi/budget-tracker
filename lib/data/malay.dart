@@ -1313,8 +1313,8 @@ const malay = <String, String>{
       'Tekan lama mesej tu dan pilih kategori lain. Atau type “Tukar nasi lemak ke hiburan”. 👌',
   'Open “All categories” above the chat and tap one to change its name or its monthly amount.':
       'Buka “Semua kategori” kat atas chat, tap satu, lepas tu boleh tukar nama atau jumlah bulanan dia.',
-  'Just type “New category Pets” and I’ll set it up. Or tap below. 👌':
-      'Type je “Tambah kategori Kucing”, nanti aku buatkan. Atau tap kat bawah ni. 👌',
+  'Just type “New category Pets” and I’ll set it up. Or tap below.':
+      'Type je “Tambah kategori Kucing”, nanti aku buatkan. Atau tap kat bawah ni.',
   'Type “Take 50 from Holiday”, with the name of your jar. Or open the jar in Savings and tap “Take money out”.':
       'Type “Ambil 50 dari Cuti”, ikut nama tabung tu. Atau buka tabung tu kat Tabung dan tap “Keluarkan duit”.',
   'Open the jar in Savings and tap “Edit goal”. You can change it or remove it there. A jar with money in it has to be emptied first.':
@@ -1351,8 +1351,8 @@ const malay = <String, String>{
       'Type bil tu sekali, macam “Bil Netflix 55”. Mulai bulan depan aku tunjuk kat chat beberapa hari awal, tap je bila dah bayar. Notification phone memang takde.',
   'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”. 👌':
       'Tambah hari, macam “Nasi lemak 8 semalam” atau “Nasi lemak 8 pada 3 Mac”. Dah send? Type “tu semalam”. 👌',
-  'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history. 👌':
-      'Tekan lama mesej tu, semua boleh tukar. Untuk yang last, type “tukar jadi 20” pun jalan. Yang lama-lama ada kat sejarah. 👌',
+  'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history.':
+      'Tekan lama mesej tu, semua boleh tukar. Untuk yang last, type “tukar jadi 20” pun jalan. Yang lama-lama ada kat sejarah.',
   'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too. 👌':
       'Type “undo” untuk yang last, atau “padam nasi lemak” untuk yang lain. Tekan lama mesej tu pun boleh. 👌',
   'Tap the big number at the top, and your spends open month by month. You can search them there too. 👀':
