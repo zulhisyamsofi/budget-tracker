@@ -1,3 +1,4 @@
+import 'everyday.dart';
 import 'dart:convert';
 
 import 'book.dart';
@@ -115,6 +116,14 @@ final _question = RegExp(
   r'show|tell|help|apa|berapa|kenapa|bila|siapa|macam|bagaimana|mana|adakah|apakah|tunjuk|boleh|tolong)\s',
   caseSensitive: false,
 );
+
+/// "Beli barang" is a spend, whatever it was.
+final _bought = RegExp(
+  r'^(?:(?:i|aku|saya|just|baru|dah|tadi)\s+)*(?:beli|bought|purchased)(?:\s+\p{L}{2,}){1,4}$',
+  caseSensitive: false,
+  unicode: true,
+);
+
 final _cancel = RegExp(
   r'^(cancel|never ?mind|forget it|skip|no|batal|batalkan|tak jadi|tak payah|tak|tidak|lupakan)[.!]*$',
   caseSensitive: false,
@@ -265,7 +274,9 @@ Message readMessage(
     wallet: wallet,
     yesterday: yesterday,
     talk:
-        sen == null && (read.budget == null || _question.hasMatch(text.trim())),
+        sen == null &&
+        (read.budget == null && !_bought.hasMatch(text.trim()) ||
+            _question.hasMatch(text.trim())),
   );
 }
 
@@ -481,11 +492,33 @@ extension Chat on Controller {
     }
   }
 
+  /// [text] with amounts in digits, and with the name of the person that "she"
+  /// is, when the last record was a loan.
+  String meant(String text) {
+    final open = waiting.lastOrNull;
+    final said = withDigits(
+      text,
+      waited: open != null && !open.fixes || waitsForMoney,
+    );
+    // A few other things may have been written down since.
+    final last = personal.entries.reversed.take(4).where(isLoan).firstOrNull;
+    if (last == null) return said;
+    final debt = personal.debts.where((d) => d.id == last.debt).firstOrNull;
+    if (debt == null || personal.owed(debt) <= 0) return said;
+    return aboutThem(
+      said,
+      person: debt.person,
+      toMe: debt.owedToMe,
+      owed: personal.owed(debt),
+    );
+  }
+
   /// Hears a message. Returns how to undo what it saved on another day, where
   /// the reply is out of sight. [onFixed] hears of a spend that it moved to
   /// another category.
   Undo? say(String text, {void Function(String id, Undo undo)? onFixed}) {
     if (hear(text)) return null;
+    text = meant(text);
     var all = waiting;
     var last = all.lastOrNull;
     final read = this.read(text);
@@ -549,6 +582,12 @@ extension Chat on Controller {
       if (_hearLate(text, read, last)) return null;
     } else if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
+      // "It was yesterday"
+      final money0 = readWaitingOwn(last);
+      if (dayOnly(text) case final day? when money0?.ask != Ask.amount) {
+        swap(Waiting(last.text, day, at: last.at, facts: last.facts));
+        return null;
+      }
       if (_completed(last, text, read) case final whole?) {
         dropWaiting(all.length - 1);
         return _sentWith(
@@ -619,6 +658,9 @@ extension Chat on Controller {
     }
 
     final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
+    final dated = withoutDay(text, now);
+    if (dated != null) text = dated.text;
+    final sent = dated?.day ?? (read.yesterday ? yesterday : today);
     text = _spelledOut(text);
     final parts = text.split(
       RegExp(
@@ -638,7 +680,7 @@ extension Chat on Controller {
         });
     final undos = [
       for (final part in several ? parts : _inARow(text) ?? [text])
-        ?_hear(part.trim(), read.yesterday ? yesterday : today),
+        ?_hear(_noJoin(part.trim()), sent),
     ];
     if (undos.isEmpty) return null;
     return () {
@@ -647,6 +689,15 @@ extension Chat on Controller {
       }
     };
   }
+
+  /// "Dengan teh ais 2" is just the tea.
+  String _noJoin(String part) => part.replaceFirst(
+    RegExp(
+      r'^(?:dengan|dgn|campur|plus|also|juga|and|dan|lepas tu|pastu|then)\s+(?=\D+\d)',
+      caseSensitive: false,
+    ),
+    '',
+  );
 
   /// Says sums in full: "Toll 1.50 + 2.30" as "Toll 1.50, Toll 2.30",
   /// "Coffee 5 twice" as two coffees, and "Roti 2 + kopi 3 = 5" without its
@@ -684,6 +735,9 @@ extension Chat on Controller {
   /// "Lunch 18 petrol 50" as two spends. Null when it is one, such as
   /// "2 coffees 15", or when it isn't sure that each part is a spend.
   List<String>? _inARow(String text) {
+    // "6 ringgit" is an amount for sure.
+    text = text.replaceAllMapped(_moneyWord, (m) => 'RM${m[1]} ').trim();
+    text = text.replaceAll(RegExp(r'\s+'), ' ');
     final parts = [
       for (final m in RegExp(
         r'(\p{L}[^\d]*?)\s+((?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?)(?=\s+\p{L}|\s*$)',
@@ -693,11 +747,16 @@ extension Chat on Controller {
         m[0]!,
     ];
     if (parts.length < 2 || parts.join(' ') != text.trim()) return null;
+    // With "RM" at each amount there is no doubt.
+    final marked = parts.every(
+      (p) => RegExp(r'\brm\s*\d', caseSensitive: false).hasMatch(p),
+    );
     return parts.every((part) {
-          final m = read(part);
+          final m = read(_noJoin(part));
           // A small number may be how many, and petrol has "RON 95".
-          return m.budget != null &&
-              ((m.sen ?? 0) >= 500 || part.contains('.')) &&
+          return (m.budget != null || marked && m.name.isNotEmpty) &&
+              ((m.sen ?? 0) >= 500 ||
+                  RegExp(r'\.|\brm', caseSensitive: false).hasMatch(part)) &&
               !RegExp(r'\bron\b', caseSensitive: false).hasMatch(part) &&
               readOwn(part) == null;
         })
@@ -723,8 +782,47 @@ extension Chat on Controller {
           ? w.text.replaceRange(old.single.start, old.single.end, m[1]!)
           : null;
     }
+    // "Add another 3" to laundry for 9 makes 12.
+    if (re(
+          '^(?:(?:and|then|plus|add|tambah|campur)\\s+)+(?:(?:another|lagi|more)\\s+)*($money)(?:\\s+(?:more|lagi))?\$',
+        ).firstMatch(said)
+        case final m?) {
+      final old = re('(?<![\\w.,])$money(?![\\w.,])').allMatches(w.text);
+      final a = old.length == 1 ? parseSen(old.single[0]!) : null;
+      final b = parseSen(m[1]!);
+      return a == null || b == null
+          ? null
+          : w.text.replaceRange(
+              old.single.start,
+              old.single.end,
+              'RM${amount(a + b)}',
+            );
+    }
     if (read.sen != null) return null;
     final asks = readWaitingOwn(w);
+    // "Move 80", then "to cash"
+    if (asks?.kind == Kind.move && asks?.ask == Ask.from) {
+      final to = re(r'^(?:to|into|ke|masuk(?: ke)?)\s+(.+)$').firstMatch(said);
+      if (to != null && namedWallet(to[1]!, wallets) != null) {
+        return '${w.text} to ${to[1]}';
+      }
+    }
+    // "Cash" while it asks something else about the money
+    if (asks != null &&
+        const {Ask.debt, Ask.person, Ask.inOrOut}.contains(asks.ask) &&
+        namedWallet(_answerOnly(said), wallets) != null) {
+      return '${w.text} from ${namedWallet(_answerOnly(said), wallets)!.name}';
+    }
+    // "Move 80", then "bank to cash"
+    if (asks?.kind == Kind.move &&
+        asks?.wallet == null &&
+        re(
+          '^(?:(?:from|dari)\\s+)?(.+?)\\s+(?:to|into|ke)\\s+(.+)\$',
+        ).hasMatch(said)) {
+      final whole =
+          '${w.text} from ${said.replaceFirst(re(r'^(?:from|dari)\s+'), '')}';
+      if (readOwn(whole)?.wallet != null) return whole;
+    }
     if (asks == null && readWaiting(w).missing == Missing.budget) {
       final wallet = namedWallet(_answerOnly(said), wallets);
       return wallet != null && parseBudget(said, book.budgets) == null
@@ -738,6 +836,29 @@ extension Chat on Controller {
       return '${w.text} $said';
     }
     return null;
+  }
+
+  /// The day in "it was yesterday", and nothing else than a day.
+  String? dayOnly(String text) {
+    final said = text
+        .trim()
+        .replaceAll(RegExp(r'[.!]+$'), '')
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:it|that|this|was|is|it's|actually|sebenarnya|from|on|for|tu|masuk|beli|bought|paid)\s+)+",
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceFirst(
+          RegExp(
+            r'(?:\s+(?:tu|ya|la|masuk|actually|sebenarnya|punya|beli))+$',
+            caseSensitive: false,
+          ),
+          '',
+        );
+    if (RegExp(r'^\W*\d+\W*$').hasMatch(said)) return null;
+    return readDay(said, now);
   }
 
   /// "Tadi guna cash ya" is just "cash".

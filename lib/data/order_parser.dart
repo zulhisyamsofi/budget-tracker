@@ -167,7 +167,7 @@ const _budget = r'(?:budget|bajet|budjet)';
 
 /// Only points at the last message, and says nothing about which one.
 const _last =
-    r"(?:that|it|this|these|those|them|the|my|last|latest|newest|recent|previous|one|ones|"
+    r"(?:that|it|this|these|those|them|the|my|last|latest|newest|recent|previous|one|ones|both|all|all of|two|dua-dua|dua2|kedua-dua(?:nya)?|semua tu|"
     r"spend|spends|spending|spendings|expense|expenses|record|entry|transaction|message|"
     r"chat|action|thing|just now|back|balik|semula|tu|itu|ni|ini|yang|tadi|terakhir|"
     r"terbaru|sebelum|belanja|perbelanjaan|rekod|mesej|please|"
@@ -224,11 +224,11 @@ final _help = _re(
 );
 final _hello = _re(
   r'^(?:hi+|hey+|hello+|helo+|hye|yo|gm|salam sejahtera|e+h+|we+h+|we+i+|bro|boss|salam|assalamualaikum|hai+|'
-  r'(?:good )?(?:morning|afternoon|evening)|selamat (?:pagi|tengah ?hari|petang))'
-  r'(?:\s+(?:there|everyone|all|semua|bro|bot|again|awak|kau|budget buddy|buddy|app|mate|boss|friend))?$',
+  r'greetings|wassalam|long time no see|(?:g(?:oo|u)?d )?(?:morni+ng+|mornin|afternoon|evening)|(?:selamat )?(?:pagi|tengah ?hari|petang)|malam)'
+  r'(?:\s+(?:there|everyone|guys|geng|korang|kawan(?:-kawan)?|sis|kak|abang|bang|dear|sayang|wbt|w\.?b\.?t|to you|all|semua|bro|bot|again|awak|kau|budget buddy|buddy|app|mate|boss|friend))?$',
 );
 final _thanks = _re(
-  r'^(?:thanks?(?: you| u)?|thx|tq+|tqvm|tqsm|ty|terima kasih|makasih|appreciate it)(?:\s+\D{1,24})?$',
+  r'^(?:thanks?(?: you| u)?|thx|tq+|tqvm|tqsm|ty|t(?:e?ri|ri)ma ?kasih|makasih|mekasih|arigato|arigatou|kamsahamnida|gomawo|xie xie|nandri|appreciate it)(?:\s+\D{1,24})?$',
 );
 final _fine = _re(
   r'^(?:ok(?:ay|ey)?|k|nice|cool|great|good|noted|got it|best(?:nya)?|wow|yay|alright|'
@@ -438,18 +438,42 @@ Order? readOrder(
   for (final text in [said, ?plain]) {
     final loose = _readLoose(text, now);
     if (loose != null &&
-        (loose[Say.over] ?? loose[Say.daily] ?? loose[Say.guide]) != null) {
+        (loose.what == Do.help ||
+            loose[Say.most] == Say.before ||
+            loose.what == Do.newJar && loose.sen == null ||
+            (loose[Say.over] ?? loose[Say.daily] ?? loose[Say.guide]) !=
+                null)) {
       return loose;
     }
   }
+  if (someoneElsePaid(said)) return _talk(Talk.treated);
+  // "Lunch 12 was not a spend"
+  if (!waits &&
+      _re(
+        r"\d.* (?:(?:is|was|its|it's|that's|tu|ni) )?(?:not|isn.?t|wasn.?t|bukan) (?:a |an )?(?:spend(?:ing)?|expense|belanja|perbelanjaan)[.!]*$",
+      ).hasMatch(said)) {
+    final sen = parseSpend(said, budgets: const []).sen;
+    final same = records.where((e) => e.kind == Kind.spend && e.sen == sen);
+    return same.isEmpty
+        ? _talk(Talk.noMoney)
+        : Order(Do.remove, {Say.items: same.first.id});
+  }
   if (wantsDaily(said)) return _talk(Talk.daily);
+  if (!waits && [said, ?plain].any(wantsHabit)) return _talk(Talk.habit);
+  if ([said, ?plain].any(asksElsewhere) &&
+      [said, ?plain].every((t) => readTalk(t) == null)) {
+    return const Order(Do.unsure);
+  }
   final first = read(text);
   if (_readRoom(said) || plain != null && _readRoom(plain)) {
     return const Order(Do.left);
   }
-  // It would get the answer to a bug report.
-  if (!waits && [said, ?plain].any((t) => readTalk(t) == Talk.maker)) {
-    return _talk(Talk.maker);
+  // These would get the answer to a question about the app or a report.
+  for (final text in [said, ?plain]) {
+    final talk = readTalk(text);
+    if (_first.contains(talk) && (!waits || text.contains(' '))) {
+      return _talk(talk!);
+    }
   }
   if (sure(first)) return first;
   // "Not food" puts a category right.
@@ -488,10 +512,32 @@ Order? readOrder(
       return _talk(talk);
     }
   }
+  if (!waits && !sure(first) && first?.what != Do.unsure) {
+    // One word about a category still starts a spend.
+    final short = said.split(' ').length < 3;
+    if (!short || parseSpend(said, budgets: book.budgets).budget == null) {
+      for (final text in [said, ?plain]) {
+        if (guessTalk(text) case final talk?) return _talk(talk);
+      }
+      if (first == null && [said, ?plain].any(chatsOff)) {
+        return const Order(Do.unsure);
+      }
+    }
+  }
   return first;
 }
 
 Order _talk(Talk talk) => Order(Do.talk, {Say.talk: talk.name});
+
+/// Small talk that looks like a request.
+const _first = {
+  Talk.maker,
+  Talk.latePay,
+  Talk.goodNews,
+  Talk.eaten,
+  Talk.regret,
+  Talk.slow,
+};
 
 /// Small talk that is no answer to any question of the chat.
 const _chats = {
@@ -506,6 +552,16 @@ const _chats = {
   Talk.night,
   Talk.maker,
   Talk.fresh,
+  Talk.wish,
+  Talk.eaten,
+  Talk.cheer,
+  Talk.goodNews,
+  Talk.pricey,
+  Talk.latePay,
+  Talk.regret,
+  Talk.slow,
+  Talk.broke,
+  Talk.sad,
 };
 final _wrong = _re(r'\b(?:wrong|not right|incorrect|not what i)\b');
 
@@ -517,6 +573,102 @@ bool _readRoom(String said) => _re(
 /// Questions and wishes in everyday words.
 Order? _readLoose(String text, DateTime now) {
   final said = text.replaceAll('?', '').trim();
+  Order guide(Guide guide) => Order(Do.guide, {Say.guide: guide.name});
+  if (!RegExp(r'\d').hasMatch(said)) {
+    if (_re(
+      r'^(?:can (?:you|we|i)|boleh(?: ke| tak)?|ada|tukar|speak|cakap|pakai|guna|in|dalam)? ?(?:cakap |speak |guna |pakai |tukar |use |in |ke )*(?:bm|bi|b\.?m|malay|melayu|bahasa(?: melayu)?|english|inggeris)(?: (?:pls|please|boleh|ke|tak|mode|version))*$',
+    ).hasMatch(said)) {
+      return guide(Guide.language);
+    }
+    if (_re(
+          r'\b(?:spendee|money ?manager|money ?lover|wallet app|(?:app|apps|aplikasi) lain|(?:other|another|old) apps?)\b',
+        ).hasMatch(said) &&
+        _re(
+          r'\b(?:import|data|records?|rekod|move|bring|transfer|pindah(?:kan)?|masuk(?:kan)?|from|dari|in|have|ada)\b',
+        ).hasMatch(said)) {
+      return guide(Guide.import);
+    }
+    if (_re(
+      r'^(?:i |aku |saya |alamak |oh )*(?:forgot|forget|lupa|terlupa|missed)\b.*\b(?:log|record|add|write|key in|enter|track|catat|rekod|masuk(?:kan)?|tulis|yesterday|semalam)\b.*$|'
+      r'^(?:how|macam mana|nak|aku nak|saya nak)\b.*\b(?:log|record|add|write|key in|enter|catat|rekod|masuk(?:kan)?)\b.*\b(?:yesterday|semalam|last week|minggu lepas|past|old)\b.*$',
+    ).hasMatch(said)) {
+      return guide(Guide.otherDay);
+    }
+    if (_re(
+      r'^(?:remind me|ingatkan (?:aku|saya))\b.*\b(?:bills?|bil|bayar|pay)\b.*$',
+    ).hasMatch(said)) {
+      return guide(Guide.bills);
+    }
+    if (_re(
+      r'^(?:break|open|pecah(?:kan)?|keluar(?:kan)?|ambil|kosongkan|empty) (?:the |my |a )?(?:duit |money (?:from|in) )?(?:my |the )?(?:jar|savings?|tabung|simpanan)$',
+    ).hasMatch(said)) {
+      return guide(Guide.takeSavings);
+    }
+  }
+  if (_re(
+    r'^(?:apa |what is |what.s |whats )?(?:the )?(?:fungsi|purpose|function|kegunaan)(?: (?:of|for))?(?: (?:this|the|app|aplikasi|ni|it|kau))*$|'
+    r'^what (?:is|are|does|do) (?:this|the|you|it)(?: (?:app|do|for))+$|^(?:app|aplikasi)(?: ni)? (?:untuk|buat|for) (?:apa|what)$|^(?:kau|awak) (?:ni )?(?:untuk|buat) apa(?: (?:tu|ni))?$',
+  ).hasMatch(said)) {
+    return const Order(Do.help);
+  }
+  if (_re(
+    r'^(?:tabung|simpanan|savings?|jars?)(?: (?:aku|saya|tu))?(?: (?:ada|tinggal|baki|dah|is|has))*(?: (?:berapa|how much))(?: (?:lagi|dah|now))*$|'
+    r'^berapa (?:dah |lagi )*(?:(?:aku|saya|kita) )?(?:dah )?(?:simpan|saved|terkumpul|dalam tabung|baki tabung|duit tabung)(?: (?:aku|saya|dah|lagi))*$|^(?:how much|total) (?:have i |i |did i )?(?:saved?|in savings)(?: so far)?$',
+  ).hasMatch(said)) {
+    return const Order(Do.saved);
+  }
+  if (_re(
+    r'^(?:i want to |nak |aku nak )?(?:save|simpan|keep) (?:the |my )*(?:rest|balance|baki|lebih(?:an)?|leftovers?|extra)(?: (?:of|dari)?.*)?$',
+  ).hasMatch(said)) {
+    return const Order(Do.newJar);
+  }
+  // "Saving for a car"
+  if (_re(
+        r'^(?:(?:i.?m|i am|i|we|aku|saya|want to|wanna|nak|tengah|start|mula|plan to|trying to|cuba) )*(?:(?:save|saving|simpan|menabung|kumpul)(?: (?:up|duit|money|wang))*(?: (?:for|untuk|towards|nak))|kumpul (?:duit|wang)) (?:(?:a|an|my|the|beli|buy|new|some|to|pergi|go) )*(\D{2,40})$',
+      ).firstMatch(said)
+      case final m?
+      when !_re(
+        r'^(?:what|apa|later|nanti|me|this|that|it|aku|saya|tu|ni)$',
+      ).hasMatch(m[1]!)) {
+    return Order(Do.newJar, {Say.name: _title(m[1]!)});
+  }
+  if (_re(
+        r'^(?:which|mana|what|(?:wallet|dompet|akaun|account|bank) mana)\b.*\b(?:most|least|biggest|highest|richest|lowest|banyak|sikit|tinggi)\b.*$|^(?:biggest|largest) (?:wallet|account)$',
+      ).hasMatch(said) &&
+      _re(r'\b(?:wallets?|dompet|accounts?|akaun|bank)\b').hasMatch(said)) {
+    return const Order(Do.wallets);
+  }
+  if (_re(
+    r'^(?:(?:what|how much) (?:did|was|have) (?:i|my) (?:just |last )+(?:spend|spent|buy|bought|add|added|record)(?: on)?|(?:what.?s |what was |what is |show )?(?:my |the )?(?:last|latest|previous|recent) (?:spend(?:ing)?|expense|record|entry|purchase|one)|'
+    r'apa (?:yang )?(?:(?:last|terakhir|baru|tadi) )*(?:aku|saya) (?:(?:last|baru|tadi|dah|just) )*(?:spend|beli|belanja|catat|rekod)(?: (?:tadi|terakhir|last))?|(?:spend|belanja|rekod) (?:terakhir|last|tadi))$',
+  ).hasMatch(said)) {
+    return const Order(Do.spent, {Say.most: Say.before});
+  }
+  if (_re(
+        r'^(.+?) (?:still |masih |ada )?(?:hutang|owes?) (?:aku|me|saya)(?: lagi)?(?: ke| tak)?$|^hutang (?:aku|saya) (?:dengan|kat|dekat|pada) (.+?)(?: (?:berapa|lagi))+$|^(?:berapa )?hutang (?:aku|saya) (?:dengan|kat|dekat|pada) (.+?)(?: lagi)?$',
+      ).firstMatch(said)
+      case final m?
+      when !_re(
+            r'^(?:who|siapa|berapa|anyone|anybody|how much|does|ada|sesiapa|did|orang)\b',
+          ).hasMatch(said) ||
+          m[2] != null ||
+          m[3] != null) {
+    if (text.contains('?') ||
+        m[1] == null ||
+        _re(r'(?: ke| tak)$').hasMatch(said)) {
+      return Order(Do.owed, {Say.person: ?readPerson(m[1] ?? m[2] ?? m[3]!)});
+    }
+  }
+  if (_re(
+    r'^(?:berapa|how many) (?:orang|people) (?:yang )?(?:hutang|owes?) (?:aku|me|saya)$',
+  ).hasMatch(said)) {
+    return const Order(Do.owed);
+  }
+  if (_re(
+    '^(?:set|make|change|tukar|ubah|letak) (?:all|semua)(?: (?:the|my|of))* (?:$_budget|budgets|categories|kategori)\\b.*\$',
+  ).hasMatch(said)) {
+    return guide(Guide.budget);
+  }
   Map<String, String> days(DateTime from) => {
     Say.from: dayKey(from),
     Say.until: dayKey(now),
@@ -638,7 +790,7 @@ Order? _read(
   if (raw.isEmpty) return null;
   if (_thanks.hasMatch(raw)) return const Order(Do.thanks);
   if (!waits) {
-    if (_hello.hasMatch(raw)) return const Order(Do.hello);
+    if (_hello.hasMatch(withoutPictures(raw))) return const Order(Do.hello);
     if (_fine.hasMatch(raw)) return const Order(Do.fine);
   }
   var said = raw;
@@ -1028,9 +1180,22 @@ Order? _readJar(String said, Book book) {
             Say.out: '1',
           });
   }
+  // "Transfer 50 into my jar"
+  if (_re(
+        '^(?:transfer|move|pindah(?:kan)?|deposit)\\s+($_money)\\s+(?:to|into|in|ke|dalam)\\s+(?:the |my )*(?:(.+?)\\s+(?:jar|goal)|jar|(?:savings? jar|tabung)(?:\\s+(.+))?)\$',
+      ).firstMatch(said)
+      case final m? when _sen(m[1]) != null) {
+    final name = m[2] ?? m[3];
+    final jar = name == null ? null : namedJar(name, jars);
+    return Order(Do.pour, {
+      Say.sen: '${_sen(m[1])}',
+      Say.jar: ?jar?.id,
+      if (jar == null && name != null) Say.unknown: _title(name),
+    });
+  }
   final m =
       _re(
-        '^(save|saved|simpan|put(?: aside)?|add|added|masuk(?:kan)?|tabung|tambah|letak)\\s+($_money)'
+        '^(save|saved|simpan|(?:put|set) aside|asingkan|ketepikan|allocate|peruntukkan|put|add|added|masuk(?:kan)?|tabung|tambah|letak)\\s+($_money)'
         '(?:\\s+(?:today|just now|hari ni|hari ini|tadi))?'
         '(?:\\s+(?:more )?(?:for|to|into|in|towards|untuk|ke|dalam|kat)\\s+(.+))?\$',
       ).firstMatch(said) ??
@@ -1045,7 +1210,9 @@ Order? _readJar(String said, Book book) {
   final jar = name == null ? null : namedJar(name, jars);
   // "Put 50 in" something else is no saving.
   if (jar == null &&
-      !_re('^(?:saved?|simpan)\$').hasMatch(m[1]!) &&
+      !_re(
+        '^(?:saved?|simpan|(?:put|set) aside|asingkan|ketepikan)\$',
+      ).hasMatch(m[1]!) &&
       !_re(r'\b(?:fund|jar|savings|tabung|simpanan)\b').hasMatch(name ?? '')) {
     return null;
   }
@@ -1080,6 +1247,38 @@ Order? _readChange(
         ? const Order(Do.amount)
         : null;
   }
+  // "The second one was 12", about what one message wrote down
+  if (_re(
+        r'^(?:the |yang |no |nombor )*(first|second|third|last|1st|2nd|3rd|pertama|kedua|ketiga|last|terakhir|akhir)(?: one| tu)?(?:\s+(?:was|is|should be|jadi|patut|sebenarnya|actually))*\s+(.+)$',
+      ).firstMatch(said)
+      case final m?) {
+    final batch = records
+        .takeWhile(
+          (e) =>
+              (records.first.at - e.at).abs() < 500 &&
+              e.day == records.first.day,
+        )
+        .toList()
+        .reversed
+        .toList();
+    final n = switch (m[1]!.toLowerCase()) {
+      'first' || '1st' || 'pertama' => 0,
+      'second' || '2nd' || 'kedua' => 1,
+      'third' || '3rd' || 'ketiga' => 2,
+      _ => batch.length - 1,
+    };
+    // "Last one yesterday" is clear for a single one too, "last friday" isn't.
+    final clear = _re(r'^(?:the |yang )*(?:last (?:one|tu)|terakhir)\b');
+    if (n < batch.length && (batch.length > 1 || clear.hasMatch(said))) {
+      final facts = {Say.items: batch[n].id};
+      if (_sen(m[2]) case final sen?) {
+        return Order(Do.amount, {...facts, Say.sen: '$sen'});
+      }
+      if (readDay(m[2]!, now) case final day?) {
+        return Order(Do.day, {...facts, Say.day: day});
+      }
+    }
+  }
   if (_re('^(.+?)\\s+(?:tu|itu)\\s+($_money)\$').firstMatch(said) case final m?
       when _sen(m[2]) != null && !_re('^$_it\$').hasMatch(m[1]!)) {
     final found = named(m[1]!).where((e) => e.day == dayKey(now)).toList();
@@ -1097,6 +1296,10 @@ Order? _readChange(
     return const Order(Do.day);
   }
   final fresh = !waits && records.first.day == dayKey(now);
+  // "Kawan bayar": then it was no spend.
+  if (fresh && records.first.kind == Kind.spend && someonePaidThat(said)) {
+    return Order(Do.remove, {Say.items: records.first.id});
+  }
 
   /// What it is about. Null when [name] is no record.
   Map<String, String>? about(String? name) {
@@ -1265,7 +1468,8 @@ Order? _readChange(
         name.split(' ').length <= 3 &&
         (m?[2] != null
             ? about(m![2])?.isNotEmpty ?? false
-            : oops && parseSpend(name, budgets: budgets).budget != null)) {
+            : (oops || _re(r'^(?:that|it) was\b').hasMatch(said)) &&
+                  parseSpend(name, budgets: budgets).budget != null)) {
       return Order(Do.rename, {Say.name: _title(name)});
     }
   }
@@ -1480,7 +1684,12 @@ Order? _readQuestion(
     final who = person?[1] ?? person?[2] ?? person?[3];
     return Order(Do.owed, {
       if (mine) Say.mine: '1',
-      if (who != null) Say.person: ?readPerson(who),
+      // Nobody knows who "she" is here.
+      if (who != null &&
+          !_re(
+            r'^(?:dia|he|she|they|him|her|them|orang)(?: (?:lagi|masih|still))*$',
+          ).hasMatch(who))
+        Say.person: ?readPerson(who),
     });
   }
 

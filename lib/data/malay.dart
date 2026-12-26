@@ -1218,6 +1218,31 @@ const malay = <String, String>{
       'Berapa harganya? Tanya sekali dengan harga, macam “Boleh beli kasut 200?”, nanti aku check.',
   'Nice! I haven’t added it yet. When the money comes in, type it like “Salary 5000”.':
       'Bestnya! Aku belum masukkan lagi. Bila duit dah masuk, taip macam “Gaji 5000”.',
+  'Thank you! Wishing you all the best too.':
+      'Terima kasih! Semoga yang baik-baik untuk kau juga.',
+  'I live on numbers, so I’m full! Hope you’ve had something nice.':
+      'Aku makan nombor je, dah kenyang! Harap kau dah makan sedap-sedap.',
+  'You’ve got this! I’m on your side.': 'Kau boleh! Aku sokong kau.',
+  'Good luck! I believe in you.': 'Semoga berjaya! Aku percaya kau boleh.',
+  'That’s wonderful news! I’m so happy for you.':
+      'Wah, berita baik! Tumpang gembira.',
+  'Congrats! You deserve it.': 'Tahniah! Memang patut pun kau dapat.',
+  'I know, everything adds up these days. We’ll keep an eye on it.':
+      'Betul, semua benda makin naik sekarang. Kita jaga sama-sama.',
+  'Waiting for your pay is never fun. I hope it comes in soon.':
+      'Memang tak best tunggu gaji. Harap cepat masuk.',
+  'We’ve all been there. One spend doesn’t undo your good work.':
+      'Semua orang pernah rasa. Satu spending tak rosakkan usaha kau.',
+  'Be gentle with yourself. Writing it down already helps.':
+      'Jangan salahkan diri sangat. Kau catat ni pun dah bagus.',
+  'Sorry for the wait! Closing the app and opening it again often helps. If it stays slow, tell us with “Report a bug” in Settings.':
+      'Sorry lambat! Cuba tutup app dan buka balik. Kalau masih lambat, bagitahu kat “Lapor masalah” dalam Tetapan.',
+  'Nothing written down yet.': 'Belum ada apa-apa yang dicatat.',
+  'The last one is {item}, {day}.': 'Yang terakhir {item}, {day}.',
+  'I can’t save by myself yet, but you can add to a jar any time. Try “Save 10 for Holiday”.':
+      'Aku belum boleh simpan sendiri, tapi kau boleh isi tabung bila-bila masa. Cuba “Simpan 10 untuk Cuti”.',
+  'It sounds like someone else paid, so I saved nothing. If you’ll pay them back, type it like “Owe Ali 15”.':
+      'Macam orang lain yang bayar, so aku tak simpan apa-apa. Kalau kau nak bayar balik, taip macam “Pinjam 15 dari Ali”.',
   'I only keep budgets for a whole month, so I changed nothing. To set one, type “Food budget 300”.':
       'Aku simpan bajet untuk sebulan je, so takde apa yang berubah. Nak set, taip “Bajet makan 300”.',
   'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':

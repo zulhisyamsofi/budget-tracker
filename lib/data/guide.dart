@@ -421,18 +421,39 @@ final _idle = _re(
 );
 
 /// Other things that a chatbot is asked for.
-final _elsewhere = _re(
+final _elsewhere = RegExp(
   r'^(?:what(?: is|.s)? (?:the )?time(?: is it)?(?: now)?|pukul berapa(?: sekarang)?|(?:how is |hows )?(?:the )?weather\b.*|cuaca\b.*|(?:hari ni )?(?:nak )?hujan(?: ke| tak)?|'
   r'(?:boleh |can you )?translate\b.*|terjemah\w*\b.*|.+ in (?:french|english|malay|chinese|mandarin|tamil|japanese|korean|arabic|spanish)|'
   r'(?:nak |bagi |give me )?(?:nombor (?:toto|ekor|4d)|toto numbers?|4d numbers?|lottery numbers?)|'
   r'(?:order|book|call|find|get|play|buy|send) .+ (?:for me|pls|please|untuk aku|untuk saya)|(?:write|do|finish|buat) (?:me )?(?:my |a |an )(?:assignment|homework|essay|poem|resume|email|song|letter)|buat(?:kan)? (?:assignment|homework|kerja rumah)\b.*|'
-  r'(?:jom|let.?s) (?:lepak|hang ?out|chill|chat|sembang|main)|knock knock joke)$',
+  r'(?:jom|let.?s) (?:lepak|hang ?out|chill|chat|sembang|main)|knock knock joke|'
+  r'(?:(?:nak |ada |bagi |cari |give me |find |any )*(?:resepi|resipi|recipes?)(?: (?:for|untuk|of))?|macam mana (?:nak )?masak|how (?:to|do i) (?:cook|bake)|(?:nak )?masak apa) ?.*|'
+  r'(?:(?:tolong |boleh |can you |please )*(?:buat(?:kan)?|tulis(?:kan)?|karang(?:kan)?|write|compose|make|draft)(?: (?:me|aku|saya|satu|a|an|sikit|some))* (?:pantun|sajak|puisi|cerita|karangan|surat|lagu|caption|poems?|poetry|stor(?:y|ies)|essay|letter|email|songs?|jokes?|rap)\b.*)|'
+  r'(?:solve|kira(?:kan)?) (?:this |my )?(?:math|maths|homework|soalan matematik)|(?:what is |what.?s |berapa )?\d+ ?[x*+/] ?\d+(?: ?=)? ?(?:berapa|equals?|\?)*|'
+  r'(?:siapa|who is|who.?s|apa itu|what is a) (?!hutang|owe|yang|berhutang|kau|awak|you|this|that|your|my|the (?:maker|owner|developer))\p{L}+(?: \p{L}+)?|'
+  r'(?:the |latest |any )?(?:news|berita)(?: (?:today|hari ni|hari ini|terkini|semasa))?|(?:play|pasang|mainkan|put on) (?:some )?(?:music|lagu|songs?|spotify|video|youtube)\b.*|'
+  r'(?:set|pasang|buat) (?:an? )?(?:alarm|timer|jam loceng)\b.*|(?:remind me|ingatkan (?:aku|saya))(?!.*\b(?:bills?|bil|bayar|pay)\b).*|(?:open|buka) (?:whatsapp|youtube|tiktok|instagram|facebook|google|shopee|lazada|camera|maps?)|'
+  r'(?:call|text|telefon|whatsapp) (?!it\b|that\b|the\b|this\b)\p{L}+|(?:send|hantar) (?:a )?(?:message|mesej|whatsapp|email)\b.*|'
+  r'(?:cari|carikan|find|book|tempah) (?:me )?(?:a |an )?(?:cheap )?(?:tiket|tickets?|flights?|hotels?|restaurants?|kedai|jobs?|kerja)\b.*|'
+  r'(?:where to|what to|where should i|what should i|nak|(?:aku |saya )?nak) (?:eat|makan|have for)(?: (?:apa|mana|kat mana|for))?(?: (?:lunch|dinner|breakfast|today|tonight|hari ni|malam ni|ni|ya|eh|now))*|(?:cadang(?:kan)?|recommend|suggest)(?: (?:me|a|some))* .+|'
+  r'(?:(?:harga|price of|gold) )(?:emas|gold|bitcoin|btc|price|minyak|petrol|saham|rumah)\b.*|(?:usd|sgd|myr|rm|eur|gbp|idr|thb) (?:to|ke) (?:usd|sgd|myr|rm|eur|gbp|idr|thb)|(?:kurs|kadar tukaran|exchange rate)\b.*|'
+  r'(?:should i |patut ke (?:aku )?|boleh ke )?(?:invest|labur|trade|beli) (?:in |dalam )?(?:crypto|bitcoin|btc|saham|stocks?|forex|emas|gold)(?: (?:ok|okay|ke|tak|bagus|now))*|(?:which|what) (?:bank|phone|car|card) (?:is|to) (?:the )?(?:best|better|good|buy)\b.*)$',
+  caseSensitive: false,
+  unicode: true,
 );
 final _wonders = _re(
   r"^(?:what|who|whose|which|when|apa|siapa|bila)(?:'s|'re)? .* .*\?$",
 );
 
 /// Whether [text] asks for something that has nothing to do with money.
+bool asksElsewhere(String text) {
+  final said = text.trim().replaceFirst(RegExp(r'[?.!\s]+$'), '');
+  // "Buy lunch 12 for me" is a spend.
+  return _elsewhere.hasMatch(said) &&
+      (!RegExp(r'\d').hasMatch(said) ||
+          RegExp(r'\d ?[x*+/] ?\d|\balarm\b|\btimer\b').hasMatch(said));
+}
+
 bool isElsewhere(String text) =>
     _elsewhere.hasMatch(text.trim().replaceFirst(RegExp(r'[?.!\s]+$'), ''));
 
