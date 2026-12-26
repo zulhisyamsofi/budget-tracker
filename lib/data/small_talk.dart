@@ -82,7 +82,13 @@ enum Talk {
   regret,
 
   /// "Why so slow"
-  slow;
+  slow,
+
+  /// "Planning to buy shoes 90"
+  plan,
+
+  /// "I'm so angry"
+  angry;
 
   /// The answers, which take turns.
   List<String> get replies => switch (this) {
@@ -225,6 +231,16 @@ enum Talk {
     Talk.slow => [
       tr(
         'Sorry for the wait! Closing the app and opening it again often helps. If it stays slow, tell us with “Report a bug” in Settings.',
+      ),
+    ],
+    Talk.plan => [
+      tr(
+        'Sounds like nothing is paid yet, so I saved nothing. Once you buy it, just type it, like “Shoes 90”.',
+      ),
+    ],
+    Talk.angry => [
+      tr(
+        'I can tell you’re upset. If it was something I got wrong, type “Undo”, and I’ll take it back.',
       ),
     ],
     Talk.noMoney => [
@@ -423,7 +439,66 @@ const _bot =
 
 RegExp _whole(String pattern) => _re('^(?:$pattern)\$');
 
+/// "Tunggu jap", also while something is asked
+bool pauses(String said) => _re(
+  r'^(?:(?:tunggu|tggu|wait|hold on)(?: (?:jap|kejap|sekejap|sat|dulu|ya|a (?:sec|moment|minute|while|bit)|first))+|give me a (?:sec(?:ond)?|moment|minute))$',
+).hasMatch(said.replaceFirst(RegExp(r'[\s.!?~]+$'), ''));
+
 final _talks = <(Talk, RegExp)>[
+  (
+    Talk.here,
+    _whole(
+      r'(?:is )?(?:any ?(?:one|body)|sesiapa|ada orang)(?: (?:is|still|there|here|awake|home|around|up|in here|kat sini|tak|ada))+',
+    ),
+  ),
+  (
+    Talk.praise,
+    _whole(
+      r'(?:pa+du+|cun|ngam|perfect|mantap|terbaik|gempak|lawa)(?: (?:pa+du+|cun|ngam|perfect|mantap|terbaik|gempak|gila|sangat|betul|la|lah|bro|boss))*',
+    ),
+  ),
+  (
+    Talk.amGood,
+    _whole(
+      r'(?:fuh+|phew|haih|ah|wah)? ?(?:lega|relieved|what a relief)(?:nya)?(?: (?:la|gila|betul|sangat|rasa))*',
+    ),
+  ),
+  (
+    Talk.goodNews,
+    _whole(
+      r'(?:yay+ |finally |akhirnya )?(?:my |the )?(?:pay ?raise|raise|promotion|increment|pay rise|new job|kenaikan gaji)(?: (?:just|finally|has|is|dah))* (?:came through|went through|approved|in|here|lulus|dapat|masuk)(?: (?:ya+y+|wo+hoo+|omg|today|la))*',
+    ),
+  ),
+  (
+    Talk.proud,
+    _whole(
+      r'(?:yay+ |finally |akhirnya |i.?m |i am |aku |saya )*(?:under|below|within|bawah|dalam) (?:my |the )?(?:budget|bajet)(?: (?:la|lah|this month|bulan ni|now|yay+))*',
+    ),
+  ),
+  (
+    Talk.broke,
+    _whole(
+      r"(?:(?:i.?m|so|feeling|i feel|aku|saya|rasa) )*(?:anxious|worried|nervous|scared|risau|takut|cuak)\b[^\d]*\b(?:bank|balance|duit|gaji|payday|money|bil|bills?|account|akaun)\b[^\d]*",
+    ),
+  ),
+  (
+    Talk.upset,
+    _whole(
+      r'(?:pls |please )?(?:stop|quit) (?:getting|making|messing|counting)\b[^\d]*\b(?:wrong|mistakes?|up|errors?)(?: (?:pls|please|la|can))*|(?:asyik|selalu) (?:kira|catat) (?:salah|silap)[^\d]*',
+    ),
+  ),
+  (
+    Talk.pricey,
+    _whole(
+      r"(?:that.?s|thats|that is|it.?s|wah|wow|omg|this is)? ?(?:way |just )?(?:too much|a lot|so much|too pricey|banyaknya|mahalnya)(?: (?:huh|eh|right|kan|sia|lah|la|for (?:a |one )?\p{L}+))+|(?:that.?s|thats) (?:way )?too much",
+    ),
+  ),
+  (
+    Talk.angry,
+    _whole(
+      '$_im$_very(?:angry|mad|furious|pissed(?: off)?|marah|geram|bengang|bengong|panas hati|naik angin)(?:nya)?(?: (?:betul|gila|sangat|la|ni|now|dengan kau|at you|with you))*',
+    ),
+  ),
   (
     Talk.wish,
     _whole(
@@ -509,7 +584,7 @@ final _talks = <(Talk, RegExp)>[
     _whole(
       '$_im$_very(?:sad|down|lonely|upset|heartbroken|depressed|depress|angry|mad|annoyed|frustrated|scared|afraid|takut|marah|geram|bengang|menangis|crying|sedih|kecewa|sunyi)(?:nya)?(?: (?:betul|gila|sangat|la))*(?: (?:aku|saya))?|:-?[(\\[]+|'
       r"(?:i |i've |aku |saya |just )*(?:got |get |kena |lost |been )+(?:fired|laid off|retrenched|buang(?: kerja)?|my job|the job)|(?:hilang|takde) kerja|"
-      '[\u{1f494}\u{1f62d}\u{1f622}\u{1f61e}\u{1f614}\u{1f97a}\u{2639}\u{fe0f}\\s]+',
+      '[\u{1f494}\u{1f62d}\u{1f622}\u{1f61e}\u{1f614}\u{1f97a}\u{1f972}\u{1f63f}\u{1f979}\u{1fae0}\u{2639}\u{fe0f}\\s]+',
     ),
   ),
   (
@@ -712,9 +787,16 @@ final _pictures = _re(
 const _noun =
     r"(?!(?:left|only|in|cash|ringgit|bucks|dollars|rm|sen|je|sahaja|lagi|dalam|kat|di|dekat|duit|tinggal|from|for|to|now|today|on|at|budget|saved|baki)\b)\p{L}{2,}";
 const _count =
-    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|(?:more )?days?|hari|weeks?|minggu|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|friends?|kawan|members?|colleagues?|guests?|kids|children|budak|adults?|dewasa|ahli|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|seaters?|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
+    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|(?:more )?days?|hari(?! (?:ni|ini|tu|itu|isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)\b)|weeks?|minggu(?! (?:ni|ini|lepas|lalu)\b)|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|friends?|kawan|members?|colleagues?|guests?|kids|children|budak|adults?|dewasa|ahli|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|seaters?|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
 final _number = _re(r'(?<![\p{L}\d.,])\d[\d,]*(?:\.\d+)?(?![\d%])');
 final _notMoney = [
+  // An age
+  _re(r'^umur\b\D*\d{1,2}$'),
+  _re(
+    r"^(?:(?:my|our|the|little|big|first|second|sulung|bongsu|kedua) )*(?:boy|girl|son|daughter|baby|kid|child|twins?|anak|adik|abang|kakak|mak|abah|ayah|mum|mom|dad|nenek|atuk|cucu|husband|wife|suami|isteri)\b\D{0,24}\b(?:is|turns?|turned|turning|baru|dah|genap|masuk|umur) \d{1,2}(?: (?:today|now|already|this year|tomorrow|soon|hari ni|esok|tahun ni|dah|bulan))?$",
+  ),
+  // A number plate
+  _re(r'\b(?:plate|plat)\b.*\b[a-z]{1,3} ?\d{1,4}(?: [a-z])?(?: tu| ni)?$'),
   // A time.
   _re(
     r'^(?!.*\b(?:paid|spent|spend|cost|price|bought|each|bayar|beli)\b).*\b(?:at|by|until|till|before|after|around) (?:1[0-2]|[1-9])(?: ?(?:am|pm|o.?clock))?$',
@@ -831,6 +913,12 @@ Talk? readNumber(String said) {
   if (_re(
     r'^\D*\d{1,3}(?:[:.]\d\d)? ?(?:am|pm|%)(?: off| discount| diskaun)?$|'
     r'^(?:gaji|salary|sewa|rent|bil|bills?|exam|meeting|payday)\b\D*\d{1,2}(?:hb|st|nd|rd|th)$|^buy \d free \d$',
+  ).hasMatch(said)) {
+    return Talk.noMoney;
+  }
+  // "Appointment at 10:30"
+  if (_re(
+    r'^\D*(?<!\d)[012]?\d:[0-5]\d(?: ?(?:am|pm|pagi|petang|malam))?$',
   ).hasMatch(said)) {
     return Talk.noMoney;
   }

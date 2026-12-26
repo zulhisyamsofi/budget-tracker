@@ -436,7 +436,7 @@ final _elsewhere = RegExp(
   r'(?:call|text|telefon|whatsapp) (?!it\b|that\b|the\b|this\b)\p{L}+|(?:send|hantar) (?:a )?(?:message|mesej|whatsapp|email)\b.*|'
   r'(?:cari|carikan|find|book|tempah) (?:me )?(?:a |an )?(?:cheap )?(?:tiket|tickets?|flights?|hotels?|restaurants?|kedai|jobs?|kerja)\b.*|'
   r'(?:where to|what to|where should i|what should i|nak|(?:aku |saya )?nak) (?:eat|makan|have for)(?: (?:apa|mana|kat mana|for))?(?: (?:lunch|dinner|breakfast|today|tonight|hari ni|malam ni|ni|ya|eh|now))*|(?:cadang(?:kan)?|recommend|suggest)(?: (?:me|a|some))* .+|'
-  r'(?:(?:harga|price of|gold) )(?:emas|gold|bitcoin|btc|price|minyak|petrol|saham|rumah)\b.*|(?:usd|sgd|myr|rm|eur|gbp|idr|thb) (?:to|ke) (?:usd|sgd|myr|rm|eur|gbp|idr|thb)|(?:kurs|kadar tukaran|exchange rate)\b.*|'
+  r'(?:(?:harga|price of|gold) )(?:emas|gold|bitcoin|btc|price|minyak|petrol|saham|rumah)\b.*|(?:usd|sgd|myr|rm|eur|gbp|idr|thb) (?:to|ke) (?:usd|sgd|myr|rm|eur|gbp|idr|thb)|(?:tolong |please )?(?:list|senarai(?:kan)?)\b.*\b(?:cafe|kafe|kedai|restoran|restaurants?|hotels?|places?|tempat)\b.*|(?:(?:lu|kau|awak|you|u|can you|boleh) )*(?:boleh )?(?:edit|crop|resize|touch up) (?:gambar|photos?|pictures?|pics?|images?|videos?)\b.*|teka(?: teki| ni| la| lah)?\b.*|(?:what.?s |what is |whats |berapa |kira )?\d+ (?:plus|minus|times|divided by|tambah|tolak|darab|bahagi|campur) \d+(?: (?:equals?|berapa|ah|eh|la|lah|ya))*|(?:kurs|kadar tukaran|exchange rate)\b.*|'
   r'(?:should i |patut ke (?:aku )?|boleh ke )?(?:invest|labur|trade|beli) (?:in |dalam )?(?:crypto|bitcoin|btc|saham|stocks?|forex|emas|gold)(?: (?:ok|okay|ke|tak|bagus|now))*|(?:which|what) (?:bank|phone|car|card) (?:is|to) (?:the )?(?:best|better|good|buy)\b.*)$',
   caseSensitive: false,
   unicode: true,
@@ -451,7 +451,9 @@ bool asksElsewhere(String text) {
   // "Buy lunch 12 for me" is a spend.
   return _elsewhere.hasMatch(said) &&
       (!RegExp(r'\d').hasMatch(said) ||
-          RegExp(r'\d ?[x*+/] ?\d|\balarm\b|\btimer\b').hasMatch(said));
+          RegExp(
+            r'\d ?[x*+/] ?\d|\d (?:plus|minus|times|divided by|tambah|tolak|darab|bahagi|campur) \d|\balarm\b|\btimer\b',
+          ).hasMatch(said));
 }
 
 bool isElsewhere(String text) =>

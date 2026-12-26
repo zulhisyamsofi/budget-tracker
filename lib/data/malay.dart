@@ -1245,6 +1245,12 @@ const malay = <String, String>{
       'Macam orang lain yang bayar, so aku tak simpan apa-apa. Kalau kau nak bayar balik, taip macam “Pinjam 15 dari Ali”.',
   'I only keep budgets for a whole month, so I changed nothing. To set one, type “Food budget 300”.':
       'Aku simpan bajet untuk sebulan je, so takde apa yang berubah. Nak set, taip “Bajet makan 300”.',
+  'Sounds like nothing is paid yet, so I saved nothing. Once you buy it, just type it, like “Shoes 90”.':
+      'Macam belum bayar lagi ni, so aku tak simpan apa-apa. Dah beli nanti, taip je, macam “Kasut 90”.',
+  'I can tell you’re upset. If it was something I got wrong, type “Undo”, and I’ll take it back.':
+      'Aku faham kau tengah marah. Kalau sebab aku tersilap, taip “Undo”, nanti aku tarik balik.',
+  'Moved! All {count} are under {day} now.':
+      'Dah pindah! Semua {count} sekarang bawah {day}.',
   'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':
       'Rasanya nombor tu bukan duit, so aku tak simpan apa-apa. Kalau memang spend, taip dengan RM, macam “Makan RM 8”.',
   'What can you do?': 'Boleh buat apa?',
@@ -1389,6 +1395,8 @@ const malay = <String, String>{
   'Still to pay, going by last month:': 'Belum bayar, ikut bulan lepas:',
   'No savings yet. Try “New goal Holiday 2000”.':
       'Belum ada tabung lagi. Cuba “Tabung baru Cuti 2000”.',
+  '{name}: {saved} of {money}, so {rest} to go.':
+      '{name}: {saved} dari {money}, lagi {rest}.',
   '{name}: {saved} of {money}.': '{name}: {saved} dari {money}.',
 
   // Questions about the app, in the chat.

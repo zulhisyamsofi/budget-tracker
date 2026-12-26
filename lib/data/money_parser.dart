@@ -109,11 +109,11 @@ const _comesIn =
     '(?:$_pay|income|pendapatan|commission|komisen|dividends?|dividen|'
     'cashback|claims?(?= (?:from|dari))|refund(?:ed)?|interest earned|(?:side|part[ -]?time) job|freelance|side income|money in|duit masuk)';
 const _eitherWay =
-    '(?:allowance|elaun|duit raya|ang ?pow|ang ?pau|pocket money|duit poket)';
+    '(?:allowance|elaun|upah|duit raya|ang ?pow|ang ?pau|pocket money|duit poket)';
 
 /// Fine beside "salary". Other words, as in "Salary maid", need a question.
 final _besidePay = _re(
-  r'\b(?:my|for|of|the|this|last|month|half|advance|masuk|in|got|untuk|bulan|'
+  r'\b(?:my|duit|wang|money|for|of|the|this|last|month|half|advance|masuk|in|got|untuk|bulan|'
   r'ini|lepas|saya|jan(?:uary|uari)?|feb(?:ruary|ruari)?|mar(?:ch)?|mac|'
   r'apr(?:il)?|may|mei|june?|jun|july?|julai|aug(?:ust)?|ogos|sept?(?:ember)?|'
   r'oct(?:ober)?|okt(?:ober)?|nov(?:ember)?|dec(?:ember)?|dis(?:ember)?)\b',
@@ -732,10 +732,19 @@ MoneyMessage? readMoney(
           !_re('^$_from\\s').hasMatch(rest),
     );
   }
+  if (found(
+        r'made (?:from |by )?(?:selling|jual) (.+)|made (?:from|by) (.+)|'
+        r'(?:hasil|untung|profit|proceeds)(?: (?:from|dari|jual|jualan|selling|of))* (.+)',
+      )
+      case final what?) {
+    return income(what);
+  }
   if (_re('\\b$_eitherWay\\b').hasMatch(name)) {
     return income(
       name,
-      unsure: got == null && !_re('\\s$_from\\s').hasMatch(name),
+      unsure:
+          got == null &&
+          !_re('\\s(?:$_from|into|masuk)(?:\\s|\$)').hasMatch(whole),
     );
   }
   if (found(r'(?:sold|jual) .+') != null) return income(name);

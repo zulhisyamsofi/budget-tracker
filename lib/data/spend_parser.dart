@@ -15,17 +15,17 @@ class ParsedSpend {
 /// Words that point at one of the usual budgets, in English and Malay.
 const _words = {
   'groceries':
-      'grocery grocer market supermarket runcit pasar pasaraya dapur milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu tempe udang sotong prawn banana pisang shampoo soap sabun toothpaste diaper pampers',
+      'grocery grocer market supermarket runcit pasar pasaraya dapur milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu tempe udang sotong prawn cili halia serai banana pisang shampoo soap sabun toothpaste diaper pampers',
   'eating':
-      'lunch dinner breakfast bfast brekkie brekfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake cheesecake cupcake shortcake pancake waffle brownie brownies cookie cookies tart tiramisu muffin pudding kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet gepuk geprek penyet goreng coke cola pepsi sprite milo nescafe bakar percik rendang gulai tomyam fried grilled roast roasted briyani biryani beriani tandoori kandar kerabu laksam lontong lemang ketupat lekor sate wantan wonton dumpling gyoza kebab shawarma teppanyaki teriyaki katsu tempura bibimbap claypot hotpot popia popiah apam pau cakoi soto pecel lalapan paprik chop curry nugget nandos texas oldtown gembus iftar sahur makanan minuman kuih bubur kari sup ais jajan',
+      'lunch dinner breakfast bfast brekkie brekfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake cheesecake cupcake shortcake pancake waffle brownie brownies cookie cookies tart tiramisu muffin pudding kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet gepuk geprek penyet goreng coke cola pepsi sprite milo nescafe bakar percik rendang gulai tomyam fried grilled roast roasted briyani biryani beriani tandoori kandar kerabu laksam lontong lemang ketupat lekor sate wantan wonton dumpling gyoza kebab shawarma teppanyaki teriyaki katsu tempura bibimbap claypot hotpot popia popiah apam pau cakoi soto pecel lalapan paprik chop curry nugget nandos texas oldtown gembus iftar sahur makanan minuman kuih bubur kari sup ais jajan bagel popcorn',
   'transport':
-      'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle pengangkutan tambang kereta motosikal bengkel',
+      'petrol toll tol parking grab bus bas train taxi teksi cab bensin lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle pengangkutan tambang kereta motosikal bengkel',
   billsBudget:
       'electricity electric elektrik tnb internet wifi broadband unifi maxis celcom digi rent sewa insurance insurans subscription astro umobile hotlink postpaid prepaid topup mortgage loan syabas sewerage telefon langganan',
   'fun':
       'movie cinema wayang game concert book buku toy gift hadiah karaoke hobby netflix spotify holiday steam playstation nintendo disney bowling badminton futsal arcade zoo gsc tgv museum hotel airbnb hiburan filem konsert permainan mainan hobi cuti percutian',
   'health':
-      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol guardian watsons dental physio vaccine vaksin supplement paracetamol kesihatan rawatan gigi pergigian',
+      'clinic klinik doctor doktor medicine ubat gym dentist pharmacy farmasi vitamin hospital panadol guardian watsons dental physio vaccine vaksin supplement paracetamol medication meds kesihatan rawatan gigi pergigian',
 };
 
 /// Words that mean something else together. Null is for asking.
@@ -71,6 +71,7 @@ const _phrases = {
   'ikan bakar': 'eating',
   'dim sum': 'eating',
   'teh ais': 'eating',
+  'air tebu': 'eating',
   'coffee beans': 'groceries',
   'coffee powder': 'groceries',
   'tea bags': 'groceries',

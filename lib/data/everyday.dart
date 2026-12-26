@@ -187,7 +187,7 @@ String aboutThem(
     'berapa (?:lagi )?$they (?:masih )?hutang(?: aku| saya)?(?: lagi)?|'
     '$they (?:still )?(?:owes?|hutang) (?:me |aku |saya )?(?:how much|berapa)(?: lagi)?|'
     'how much (?:do )?i (?:still )?owe $they(?: now)?|berapa (?:lagi )?(?:aku|saya) hutang $they(?: lagi)?|'
-    'berapa lagi(?: hutang)?|how much left to pay)\\??\$',
+    'berapa lagi(?: hutang)?|how much left to pay|how much (?:is |.?s )?(?:still )?(?:outstanding|owing|owed)(?: now)?|(?:outstanding|baki hutang) (?:berapa|how much)(?: lagi)?)\\??\$',
   ).hasMatch(said)) {
     return 'how much does $person owe';
   }
@@ -232,7 +232,7 @@ String aboutThem(
   }
   // A part of it.
   if (_re(
-        '^$they (?:has |just |dah |sudah |baru )*(?:paid|pay|gave|bayar|bagi)(?: me| aku| saya)?(?: back| balik)?(?: hutang)? ($money)(?: (?:back|balik|dulu|first))?\$',
+        '^$they (?:has |just |dah |sudah |baru )*(?:paid|pay|gave|bayar|bagi|returned|return|pulangkan)(?: me| aku| saya)?(?: back| balik)?(?: hutang)? ($money)(?: (?:back|balik|dulu|first|today|tadi|hari ni|hari ini|just now))*\$',
       ).firstMatch(said)
       case final m? when toMe) {
     return '$person paid me back ${m[1]}';
@@ -287,4 +287,12 @@ bool isTotal(String line) =>
 
 /// Whether [line] stands above a list, such as "Groceries:".
 bool isHeading(String line) =>
-    line.endsWith(':') && !RegExp(r'\d').hasMatch(line);
+    !RegExp(r'\d').hasMatch(line) &&
+    (line.endsWith(':') ||
+        _re(
+          r'^(?:(?:belanja|spend(?:ing)?s?|spent|expenses?|beli|bought|shopping|senarai|list|my|today|tadi|hari (?:ni|ini)|semalam|yesterday|i|aku|saya|dah|just|barang|dapur|for|untuk|on)(?:\s+|$))+$',
+        ).hasMatch(line));
+
+/// The day in a heading such as "Belanja semalam".
+String? headingDay(String line) =>
+    _re(r'\b(?:yesterday|semalam)\b').firstMatch(line)?[0];

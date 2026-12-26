@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'book.dart';
 import 'clean.dart';
+import 'casual.dart';
 import 'controller.dart';
 import 'correction.dart';
 import 'days.dart';
@@ -498,7 +499,7 @@ extension Chat on Controller {
   String meant(String text) {
     final open = waiting.lastOrNull;
     final said = withDigits(
-      text,
+      recast(text),
       waited: open != null && !open.fixes || waitsForMoney,
     );
     // A few other things may have been written down since.
@@ -521,6 +522,25 @@ extension Chat on Controller {
     if (_spendList(text) case final list?) return _hearList(list);
     if (hear(text)) return null;
     text = meant(text);
+    // "The 18.60 was petrol" names what was paid.
+    if (RegExp(
+          r'^(?:the |yang )?((?:rm ?)?\d[\d,.]*) (?:was|is|tu|itu)(?: for| untuk)? (\D+)$',
+          caseSensitive: false,
+        ).firstMatch(text.trim())
+        case final m?) {
+      final at = waiting.lastIndexWhere(
+        (w) =>
+            !w.fixes &&
+            readWaitingOwn(w) == null &&
+            readWaiting(w).missing == Missing.name &&
+            readWaiting(w).sen == parseSen(m[1]!),
+      );
+      if (at >= 0) {
+        final day = waiting[at].day;
+        dropWaiting(at);
+        return _hear('${m[2]} ${m[1]}', day);
+      }
+    }
     var all = waiting;
     var last = all.lastOrNull;
     final read = this.read(text);
@@ -680,12 +700,22 @@ extension Chat on Controller {
     // "My budgets" above "Food 500"
     final budgets =
         !RegExp(r'\d').hasMatch(lines.first) && _budgets.hasMatch(lines.first);
-    lines.removeWhere((l) => isTotal(l) || isHeading(l));
+    lines.removeWhere(isTotal);
+    final day = budgets || !isHeading(lines.first)
+        ? null
+        : headingDay(lines.first);
+    lines.removeWhere((l) => isHeading(l) && dayOnly(l) == null);
+    if (day != null && (lines.isEmpty || dayOnly(lines.first) == null)) {
+      lines.insert(0, day);
+    }
     if (budgets && lines.isNotEmpty) {
       lines.removeWhere((l) => !RegExp(r'\d').hasMatch(l));
       return [for (final l in lines) 'budget $l'];
     }
-    return lines.where((l) => _priced(l) || _noSpend(l)).length < 2
+    return lines
+                .where((l) => dayOnly(l) == null && (_priced(l) || _noSpend(l)))
+                .length <
+            2
         ? null
         : lines;
   }
@@ -725,8 +755,9 @@ extension Chat on Controller {
     }
     var day = today;
     final undos = <Undo>[];
-    for (final line in lines) {
-      if (_noSpend(line)) {
+    for (final typed in lines) {
+      final line = recast(typed);
+      if (dayOnly(line) == null && _noSpend(line)) {
         hear(line);
         continue;
       }
@@ -758,7 +789,7 @@ extension Chat on Controller {
   /// is one, and "fish and chips 12, petrol 50" is two again.
   List<String> _parts(String text) {
     final cuts = RegExp(
-      r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s(?:and|then|dan|lepas tu)\s',
+      r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s*\|\s*|\s(?:and|then|dan|lepas tu)\s',
       caseSensitive: false,
     ).allMatches(text);
     final parts = <String>[];
@@ -947,7 +978,7 @@ extension Chat on Controller {
         .replaceAll(RegExp(r'[.!]+$'), '')
         .replaceFirst(
           RegExp(
-            r"^(?:(?:it|that|this|was|is|it's|actually|sebenarnya|from|on|for|tu|masuk|beli|bought|paid)\s+)+",
+            r"^(?:(?:it|that|this|was|is|it's|actually|sebenarnya|from|on|for|tu|masuk|beli|bought|paid|untuk|utk)\s+)+",
             caseSensitive: false,
           ),
           '',
@@ -1187,6 +1218,22 @@ extension Chat on Controller {
   }
 
   /// Forgets a waiting message without saving it.
+  /// Moves the last message that waits to [day].
+  void moveWaiting(String day) {
+    final all = waiting;
+    final last = all.last;
+    _wait([
+      ...all.take(all.length - 1),
+      Waiting(
+        last.text,
+        day,
+        at: last.at,
+        tried: last.tried,
+        facts: last.facts,
+      ),
+    ]);
+  }
+
   Undo dropWaiting(int index) {
     final before = waiting;
     _wait([...before]..removeAt(index));

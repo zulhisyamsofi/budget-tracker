@@ -7,6 +7,7 @@ import 'chat.dart';
 import 'clean.dart';
 import 'controller.dart';
 import 'days.dart';
+import 'fixes.dart';
 import 'guide.dart';
 import 'language.dart';
 import 'models.dart';
@@ -487,9 +488,42 @@ extension Orders on Controller {
     final late = last != null && passed(last);
     final waits = last != null && !talk && !late;
     final open = openNote;
-    final asked = open != null && asksFor(open) ? open : null;
+    // Not while something newer is asked, such as which wallet it came into.
+    final asked =
+        open != null &&
+            asksFor(open) &&
+            (last == null || last.isBefore(open.day, open.at))
+        ? open
+        : null;
     // "It was yesterday" is about what waits.
     if (waits && !last.fixes && dayOnly(said) != null) return false;
+    // "Both yesterday", when one of the two still waits
+    if (waits && !last.fixes && dayOfBoth(said, now) != null) {
+      final day = dayOfBoth(said, now)!;
+      final other = _mine
+          .where((e) => e.kind == Kind.spend && e.day == today)
+          .firstOrNull;
+      moveWaiting(day);
+      if (other != null) {
+        logChange(
+          () => spend(
+            sen: other.sen,
+            name: other.label,
+            budget: other.budget!,
+            wallet: (shared ? walletSide(other)?.wallet : other.wallet) ?? '',
+            day: day,
+            edit: other,
+          ),
+        );
+      }
+      return true;
+    }
+    // "Forget the brunch"
+    if (last != null && !last.fixes && _forgets(said, last.text)) {
+      dropWaiting(waiting.length - 1);
+      _say(said, _dropped(last), null, null);
+      return true;
+    }
     final heard = meant(said);
     final order = readOrder(
       heard,
@@ -574,6 +608,15 @@ extension Orders on Controller {
     }
     _answer(said, order);
     return true;
+  }
+
+  bool _forgets(String said, String what) {
+    final m = RegExp(
+      r'^(?:forget|never ?mind|nvm|skip|lupakan|ignore|cancel|batal(?:kan)?|tak jadi)(?: about)?(?: the| my| that)? (.+?)(?: (?:tu|please|pls|la|lah|je))*$',
+      caseSensitive: false,
+    ).firstMatch(said);
+    return m != null &&
+        ' ${what.toLowerCase()} '.contains(' ${m[1]!.toLowerCase()} ');
   }
 
   /// What a few words mean after the last answer: "just food" after "how much
@@ -987,6 +1030,9 @@ extension Orders on Controller {
           );
           return {Say.name: titled(name)};
         }
+        // "Duit gaji 2980" came in.
+        final own = readOwn(said);
+        if (own?.kind == Kind.income && own?.ask != Ask.inOrOut) return null;
         final parsed = parseSpend(said);
         // "RM 10 a day" and "change to 40" are no names.
         if (RegExp(
@@ -1460,6 +1506,26 @@ extension Orders on Controller {
       return _Answer(tr('There is nothing to change yet.'));
     }
     final named = _items(o);
+    // "Both yesterday"
+    if (named.length > 1 && o.what == Do.day && o[Say.sure] != null) {
+      final day = o[Say.day]!;
+      for (final e in named) {
+        spend(
+          sen: e.sen,
+          name: e.label,
+          budget: e.budget!,
+          wallet: (shared ? walletSide(e)?.wallet : e.wallet) ?? '',
+          day: day,
+          edit: e,
+        );
+      }
+      return _Answer(
+        tr('Moved! All {count} are under {day} now.', {
+          'count': '${named.length}',
+          'day': dayName(day, now),
+        }),
+      );
+    }
     if (named.length > 1) {
       return _Answer(tr('Which one do you mean?'), want: Want.item);
     }
@@ -1468,10 +1534,16 @@ extension Orders on Controller {
     final values = {'item': '“${nameOf(e)}”'};
     final own = _isOwn(e) && e.kind != Kind.spend;
     final wallet = shared ? walletSide(e)?.wallet : e.wallet;
-    void spendAs({int? sen, String? name, String? day, String? from}) => spend(
+    void spendAs({
+      int? sen,
+      String? name,
+      String? budget,
+      String? day,
+      String? from,
+    }) => spend(
       sen: sen ?? e.sen,
       name: name ?? e.label,
-      budget: e.budget!,
+      budget: budget ?? e.budget!,
       wallet: from ?? wallet ?? '',
       day: day,
       edit: e,
@@ -1572,7 +1644,17 @@ extension Orders on Controller {
           );
         }
         if (e.kind == Kind.spend) {
-          spendAs(name: name);
+          final budget = book.budget(o[Say.budget]);
+          spendAs(name: name, budget: budget?.id);
+          if (budget != null && budget.id != e.budget) {
+            return _Answer(
+              tr('“{item}” is in {name} now.', {
+                'item': name,
+                'name': budget.name,
+              }),
+              order: order,
+            );
+          }
         } else if (e.kind == Kind.income) {
           correct(e, label: name);
         } else {
@@ -2254,6 +2336,7 @@ extension Orders on Controller {
 
   _Answer _owed(Order o) {
     final person = o[Say.person];
+    final both = o[Say.mine] == Say.sure;
     String line(Debt d) => d.owedToMe
         ? tr('{who} owes you {money}.', {
             'who': d.person,
@@ -2267,7 +2350,7 @@ extension Orders on Controller {
       for (final d in personal.openDebts)
         if (person != null
             ? d.person.toLowerCase() == person.toLowerCase()
-            : d.owedToMe == (o[Say.mine] == null))
+            : both || d.owedToMe == (o[Say.mine] == null))
           d,
     ];
     final later = [
@@ -2283,6 +2366,8 @@ extension Orders on Controller {
       return _Answer(
         person != null
             ? tr('Nothing open with {who}.', {'who': person})
+            : both
+            ? '${tr('Nobody owes you anything.')} ${tr('You don’t owe anyone.')}'
             : o[Say.mine] == null
             ? tr('Nobody owes you anything.')
             : tr('You don’t owe anyone.'),
@@ -2328,11 +2413,18 @@ extension Orders on Controller {
           ? tr('No savings yet. Try “New goal Holiday 2000”.')
           : [
               for (final j in jars.take(8))
-                tr('{name}: {saved} of {money}.', {
-                  'name': j.name,
-                  'saved': rm(book.saved(j)),
-                  'money': rm(j.target),
-                }),
+                o[Say.jar] != null && book.saved(j) < j.target
+                    ? tr('{name}: {saved} of {money}, so {rest} to go.', {
+                        'name': j.name,
+                        'saved': rm(book.saved(j)),
+                        'money': rm(j.target),
+                        'rest': rm(j.target - book.saved(j)),
+                      })
+                    : tr('{name}: {saved} of {money}.', {
+                        'name': j.name,
+                        'saved': rm(book.saved(j)),
+                        'money': rm(j.target),
+                      }),
             ].join('\n'),
     );
   }

@@ -9,6 +9,116 @@ import 'package:flutter_test/flutter_test.dart';
 /// Whole little chats, and what is in the records after them.
 /// Each line under a name: messages with | between them, then the records.
 const _chats = {
+  'putting a record right in other words': {
+    'bagel 12\nbus 3.40|correct bus fare to 2.40': [
+      'Bagel 12 eating 23',
+      'Bus 2.4 transport 23',
+    ],
+    'bread 4 eggs 9 chicken 18|eggs were actually 8': [
+      'Bread 4 groceries 23',
+      'Chicken 18 groceries 23',
+      'Eggs 8 groceries 23',
+    ],
+    'minyak 48|tol pagi 6|ubah minyak jadi 50': [
+      'Minyak 50 transport 23',
+      'Tol pagi 6 transport 23',
+    ],
+    'gas bill 64|fix gas bill to 46': ['Gas 46 bills 23'],
+    'sewa rumah 780|alah silap|sewa 800 sebenarnya': [
+      'Sewa rumah 800 bills 23',
+    ],
+    'kopi rm10|eh coffee tu rm8 je': ['Kopi 8 eating 23'],
+    'bought coffee for 16|make the coffee 13': ['Coffee 13 eating 23'],
+    'rm9 dinner|dinner tu change to 11': ['Dinner 11 eating 23'],
+    'bil elektrik 88|parking 5|yang pertama tu 98': [
+      'Elektrik 98 bills 23',
+      'Parking 5 transport 23',
+    ],
+  },
+  'which is no correction': {
+    'lunch 18|lunch 12': ['Lunch 12 eating 23', 'Lunch 18 eating 23'],
+    'petrol 40|fix tyre 50': [
+      'Fix tyre 50 transport 23',
+      'Petrol 40 transport 23',
+    ],
+    'coffee 6|coffee 10 instead of tea': [
+      'Coffee 6 eating 23',
+      'Coffee instead of tea 10 eating 23',
+    ],
+    'grab 14|grab semalam 12': ['Grab 12 transport 22', 'Grab 14 transport 23'],
+    'food 20|change food to 500': ['Food 20 eating 23'],
+  },
+  'the day and the category put right': {
+    'grab to office 13|grab tu yesterday': ['Grab to office 13 transport 22'],
+    'RM6 pau, rm8 train|train semalam actually': [
+      'Pau 6 eating 23',
+      'Train 8 transport 22',
+    ],
+    'cinema 21|popcorn 10|both yesterday please': [
+      'Cinema 21 fun 22',
+      'Popcorn 10 eating 22',
+    ],
+    'pasta 33|pasta tu bukan hari ni|semalam lah': ['Pasta 33 eating 22'],
+    'groceries 71|sorry that was fuel': ['Fuel 71 transport 23'],
+    'paid 18.60|the 18.60 was petrol': ['Petrol 18.6 transport 23'],
+    'had brunch|forget the brunch|12': [],
+  },
+  'days in a list': {
+    '22 Dec 2026\ncab 14\nramen 31': [
+      'Cab 14 transport 22',
+      'Ramen 31 eating 22',
+    ],
+    'makan 21 semalam\nmakan 15 hari ni': [
+      'Makan 15 eating 23',
+      'Makan 21 eating 22',
+    ],
+    'yday rm4 toll\nhari ni rm5 toll': [
+      'Toll 4 transport 22',
+      'Toll 5 transport 23',
+    ],
+    'belanja semalam\nkopi 3\nroti 4': ['Kopi 3 eating 22', 'Roti 4 eating 22'],
+    'tadi beli\nbawang 4\ncili 6': [
+      'Bawang 4 groceries 23',
+      'Cili 6 groceries 23',
+    ],
+    'breakfast 14 | parking 3 | dinner 38': [
+      'Breakfast 14 eating 23',
+      'Dinner 38 eating 23',
+      'Parking 3 transport 23',
+    ],
+    'tol 7 hari ini': ['Tol 7 transport 23'],
+  },
+  'plans and wishes are not spent': {
+    'planning nak isi petrol rm80 esok': [],
+    'kopi rm999 in my dreams': [],
+    'teringin makan bufet 150 sorang': [],
+    'could spend 90 on lunch next week': [],
+    'kalau ada rm700 nak makan sushi': [],
+    'i wish i could afford that 330 dinner': [],
+    'survey harga tayar rm230': [],
+    'pizza rm59 masih dalam cart': [],
+    'saw a book for 30 but left it there': [],
+    'what is 2 plus 2|food': [],
+    // These were.
+    'saw movie 18': ['Saw movie 18 fun 23'],
+    'plan b burger 12': ['Plan b burger 12 eating 23'],
+    'hotel next week 300': ['Hotel next week 300 fun 23'],
+    'wish list book 30': ['Wish list book 30 fun 23'],
+  },
+  'money that came in, and loans': {
+    'I made 77 selling cakes|cash': ['Cakes 77 - 23'],
+    'hasil jualan kuih 188|cash': ['Kuih 188 - 23'],
+    'new category|salary 3000|cash': ['Salary 3000 - 23'],
+    'aku berhutang dgn Zana 24': ['Borrowed from Zana 24 - 23'],
+    'can you log that Leong owes me 92': ['Lent Leong 92 - 23'],
+    'advance dekat Amir rm160 dia bayar nanti': ['Lent Amir 160 - 23'],
+    'lent Ken 90|train 7.50|he returned 30 today': [
+      'Ken paid me back 30 - 23',
+      'Lent Ken 90 - 23',
+      'Train 7.5 transport 23',
+    ],
+    'cash withdrawal 40': ['Took out cash 40 - 23'],
+  },
   'amounts in words': {
     'lunch ten ringgit': ['Lunch 10 eating 23'],
     'lunch 6 ringgit': ['Lunch 6 eating 23'],
@@ -189,6 +299,28 @@ void main() {
         expect(records(), [...expected]..sort(), reason: texts);
       }
     });
+  });
+
+  test('questions that end with the question', () {
+    chat('lunch 12|tol 7 semalam|internet bill 30|borrowed 15 from Mo');
+    final before = records();
+    for (final MapEntry(key: text, value: answer) in const {
+      'dah habis berapa utk makan': 'RM 12 spent on Eating out',
+      'semalam habis berapa': 'RM 7 spent',
+      'today punya total?': 'RM 42 spent',
+      "what's the day's total": 'RM 42 spent',
+      'sum of my bills': 'RM 30 spent on Bills',
+      'bil berapa semua': 'RM 30 spent on Bills',
+      'how much can i still spend on eating out': 'left',
+      'kalau beli kasut 200 boleh ke': 'Which category',
+      'who do i need to repay': 'You owe Mo RM 15',
+      'any outstanding loans?': 'You owe Mo RM 15',
+      'baki hutang Mo': 'You owe Mo RM 15',
+    }.entries) {
+      chat(text);
+      expect(records(), before, reason: text);
+      expect(c.notes.last.reply, contains(answer), reason: text);
+    }
   });
 
   test('a budget that is asked for step by step is no spend', () {

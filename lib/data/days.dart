@@ -99,10 +99,18 @@ int? monthNumber(String word) {
 /// Reads a day that was, such as "yesterday", "2 days ago", "last friday",
 /// "23 dec" or "23/12". Null when [text] is anything else, or still to come.
 String? readDay(String text, DateTime now) {
-  final said = text.toLowerCase().trim().replaceFirst(
-    RegExp(r'^(?:on|the|pada|hb)\s+(?:the\s+)?'),
-    '',
-  );
+  final said = text
+      .toLowerCase()
+      .trim()
+      .replaceFirst(RegExp(r'^(?:on|the|pada|hb)\s+(?:the\s+)?'), '')
+      // "22 Dec 2026", when that is the last one there was
+      .replaceFirst(
+        RegExp(
+          '(?<=^\\d{1,2}(?:st|nd|rd|th|hb)? [a-z]+),? '
+          '(?:${now.year}|${now.year % 100})\$',
+        ),
+        '',
+      );
   String back(int days) =>
       dayKey(DateTime(now.year, now.month, now.day - days));
   if (RegExp(r'^(?:today|hari (?:ini|ni))$').hasMatch(said)) return back(0);
