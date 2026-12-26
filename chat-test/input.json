@@ -1,4 +1,4 @@
 [
   {"id": "example-1", "language": "en", "messages": ["Lunch 18", "undo", "wat can u do"]},
-  {"id": "example-2", "language": "ms", "messages": ["Makan 12", "baki berapa?"]}
+  {"id": "example-2", "language": "ms", "messages": ["Makan 12\nBunga 20\nTol 5", "baki berapa?"]}
 ]

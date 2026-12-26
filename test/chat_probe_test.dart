@@ -35,7 +35,13 @@ void main() {
         String show(Entry e) =>
             '${e.kind.name}: ${c.nameOf(e)} RM ${e.sen / 100} '
             '[${c.book.budget(e.budget)?.name ?? '-'}] ${e.day}';
-        List<String> all() => [for (final e in c.book.entries) show(e)];
+        List<String> all() => [
+          for (final e in c.book.entries) show(e),
+          for (final b in c.book.budgets)
+            'budget: ${b.name} RM ${b.monthly / 100} a month',
+          for (final w in c.wallets) 'wallet: ${w.name}',
+          for (final j in c.personal.jars) 'savings jar: ${j.name}',
+        ];
         final before = all();
         final notes = {for (final n in c.notes) n.id};
         c.say(text as String);
@@ -74,7 +80,8 @@ void main() {
               : '(no reply)',
           if (saved.isNotEmpty) 'saved_or_changed': saved,
           if (gone.isNotEmpty) 'removed_or_changed_from': gone,
-          if (waiting != null) 'still_waiting_on': waiting.text,
+          if (c.waiting.isNotEmpty)
+            'still_waiting_on': [for (final w in c.waiting) w.text],
         });
       }
       out.add({'id': talk['id'], 'turns': turns});
