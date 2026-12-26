@@ -17,7 +17,7 @@ budgets answer.
 ## What it does
 
 - **Budgets** for each month, with what is left and a reminder when one runs low.
-  Add your own categories. The six used most stay in front.
+  Add your own categories and pick their colours. The six used most stay in front.
 - **A recap** when each month ends, with what you spent and which budgets you kept.
 - **History** of every month, with a search.
 - **Bill reminders** for the bills you pay each month, recorded with one tap.
