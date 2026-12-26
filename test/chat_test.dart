@@ -195,9 +195,13 @@ void main() {
     c.say('put it under fun');
     expect(c.book.entries.last.label, 'Rug');
     c.say('food');
-    expect(c.book.entries.last.label, 'Flowers');
-    expect(c.book.entries.last.budget, 'eating');
-    expect(c.asked, containsAll(c.book.entries.skip(1).map((e) => e.id)));
+    // It keeps the place it was sent in.
+    expect(c.book.entries.map((e) => e.label), ['Flowers', 'Lunch', 'Rug']);
+    expect(c.book.entries.first.budget, 'eating');
+    expect(
+      c.asked,
+      containsAll([c.book.entries.first.id, c.book.entries.last.id]),
+    );
   });
 
   test('a question survives closing the app, and a backup', () {

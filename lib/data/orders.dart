@@ -425,7 +425,8 @@ extension Orders on Controller {
   bool asksFor(Note note) =>
       note.want != null &&
       openNote?.id == note.id &&
-      (waiting.isEmpty || note.order?.what == Do.newCategory);
+      (note.order?.what == Do.newCategory ||
+          waiting.every((w) => w.isBefore(note.day, note.at)));
 
   /// Whether what [note] did can be taken back with a tap.
   bool canTakeBack(Note note) =>
@@ -449,7 +450,9 @@ extension Orders on Controller {
     final said = text.trim();
     final last = waiting.lastOrNull;
     final talk = last != null && !last.fixes && _isTalk(last);
-    final waits = last != null && !talk;
+    // What is further up is not what "undo" or "hello" is about.
+    final late = last != null && passed(last);
+    final waits = last != null && !talk && !late;
     final open = openNote;
     final asked = open != null && asksFor(open) ? open : null;
     final order = readOrder(
@@ -485,7 +488,12 @@ extension Orders on Controller {
         }
       }
     }
-    if (order == null) return false;
+    if (order == null) {
+      if (!late || last.fixes || !_cancel.hasMatch(said)) return false;
+      dropWaiting(waiting.length - 1);
+      _say(said, _dropped(last), null, null);
+      return true;
+    }
     // "Cancel" is the short way out of a question.
     if (waits && _cancel.hasMatch(said)) return false;
     // What came before was no spend, so it is not what this is about.
@@ -496,11 +504,7 @@ extension Orders on Controller {
       _say(
         said,
         _Answer(
-          fixes
-              ? tr('Okay, I’ll leave it as it was. 👍')
-              : tr('Okay, I dropped “{text}”. Nothing was saved. 👍', {
-                  'text': last.text,
-                }),
+          fixes ? tr('Okay, I’ll leave it as it was. 👍') : _dropped(last).text,
         ),
         null,
         null,
@@ -508,6 +512,49 @@ extension Orders on Controller {
       return true;
     }
     _answer(said, order);
+    return true;
+  }
+
+  _Answer _dropped(Waiting w) => _Answer(
+    tr('Okay, I dropped “{text}”. Nothing was saved. 👍', {'text': w.text}),
+  );
+
+  /// Does [act] for an answer to a question further up, and replies to it.
+  /// False when nothing was saved, because there is more to ask.
+  bool answerLate(String said, void Function() act) {
+    final before = _notes.lastOrNull?.id;
+    act();
+    final all = _notes;
+    final done = all.lastOrNull;
+    if (done == null || done.id == before) return false;
+    // The reply takes the place of the silent note, see [logChange].
+    set(
+      _key,
+      jsonEncode([for (final n in all.take(all.length - 1)) n.toJson()]),
+    );
+    final ids = {
+      for (final key in done.change!.parts.keys)
+        if (key.split(' ') case [_, 'entry', final id]) id,
+    };
+    final entry = _mine.where((e) => ids.contains(e.id)).firstOrNull;
+    final budget = entry?.kind == Kind.spend
+        ? book.budget(entry!.budget)
+        : null;
+    _say(
+      said,
+      _Answer(
+        entry == null
+            ? '👌'
+            : budget == null
+            ? tr('Got it, {item} is added. 👌', {'item': _called(entry)})
+            : tr('Got it, {item} went into {name}. 👌', {
+                'item': _called(entry),
+                'name': budget.name,
+              }),
+      ),
+      null,
+      done.change,
+    );
     return true;
   }
 
@@ -562,7 +609,8 @@ extension Orders on Controller {
     if (fixing(last) case final entry?) {
       recategorise(entry, budget);
     } else if (readWaitingOwn(last) == null &&
-        readWaiting(last).missing == Missing.budget) {
+        readWaiting(last).missing == Missing.budget &&
+        fills(last)) {
       answer(waiting.length - 1, budget);
     }
   }

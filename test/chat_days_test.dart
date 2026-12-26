@@ -191,13 +191,17 @@ void main() {
     now = DateTime(2026, 12, 23, 17);
     await tap(tester, 'Fun');
     expect(find.text('2:07 PM'), findsOneWidget);
-    // Not when something newer came in between, or it would jump up.
+    // Also when something newer came in between: it stays where it was.
     await say(tester, 'Sofa 900');
     await say(tester, 'Lunch 18');
     now = DateTime(2026, 12, 23, 18);
     await tap(tester, 'Health');
-    expect(data.book.entries.last.label, 'Sofa');
-    expect(find.text('6:00 PM'), findsOneWidget);
+    expect(
+      [for (final e in data.book.entries) e.label],
+      ['Flowers', 'Sofa', 'Lunch'],
+    );
+    expect(find.text('6:00 PM'), findsNothing);
+    expect(find.text('5:07 PM'), findsOneWidget);
     expect(data.sentAt, isNull);
   });
 
