@@ -377,7 +377,7 @@ class Field extends StatelessWidget {
         : code
         ? 1000
         : chat
-        ? 100
+        ? 500
         : 60;
     Widget labelled(Widget field) =>
         chat || search ? field : Labelled(label, field, info: info);
@@ -425,6 +425,9 @@ class Field extends StatelessWidget {
               ? 6
               : code
               ? 3
+              // A pasted list keeps its lines, and Enter still sends.
+              : chat
+              ? 4
               : 1,
           minLines: long ? 3 : 1,
           autocorrect: !code,

@@ -258,3 +258,33 @@ bool isLoan(Entry e) => const {
   Kind.paidBack,
   Kind.payBack,
 }.contains(e.kind);
+
+/// The lines of a pasted list, without its bullets and numbers. Some fields
+/// drop the line breaks, which leaves "Nasi 20Teh 5". Null when it is no list.
+List<String>? listLines(String text) {
+  var said = text.trim();
+  if (!said.contains('\n')) {
+    said = said.replaceAllMapped(
+      RegExp(
+        r'((?:^|\s)(?:[rR][mM]\s?)?\d[\d,]*(?:\.\d{1,2})?)(?=\p{Lu}\p{Ll})(?!Eleven)',
+        unicode: true,
+      ),
+      (m) => '${m[1]}\n',
+    );
+  }
+  final lines = [
+    for (final line in said.split(RegExp(r'[\r\n]+')))
+      line
+          .replaceFirst(RegExp(r'^\s*(?:[-–—•*·▪]+|\d{1,2}[.)])\s+'), '')
+          .trim(),
+  ]..removeWhere((l) => l.isEmpty);
+  return lines.length < 2 ? null : lines;
+}
+
+/// Whether [line] is the sum of a list, such as "Total 38".
+bool isTotal(String line) =>
+    _re(r'^(?:grand |sub ?)?(?:total|jumlah|sum)\b').hasMatch(line);
+
+/// Whether [line] stands above a list, such as "Groceries:".
+bool isHeading(String line) =>
+    line.endsWith(':') && !RegExp(r'\d').hasMatch(line);

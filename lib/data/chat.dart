@@ -1,4 +1,3 @@
-import 'everyday.dart';
 import 'dart:convert';
 
 import 'book.dart';
@@ -6,10 +5,12 @@ import 'clean.dart';
 import 'controller.dart';
 import 'correction.dart';
 import 'days.dart';
+import 'everyday.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
 import 'orders.dart';
+import 'small_talk.dart' show readNumber;
 import 'spend_parser.dart';
 
 /// What a message leaves out. The chat asks for these in this order.
@@ -517,6 +518,7 @@ extension Chat on Controller {
   /// the reply is out of sight. [onFixed] hears of a spend that it moved to
   /// another category.
   Undo? say(String text, {void Function(String id, Undo undo)? onFixed}) {
+    if (_spendList(text) case final list?) return _hearList(list);
     if (hear(text)) return null;
     text = meant(text);
     var all = waiting;
@@ -662,32 +664,121 @@ extension Chat on Controller {
     if (dated != null) text = dated.text;
     final sent = dated?.day ?? (read.yesterday ? yesterday : today);
     text = _spelledOut(text);
-    final parts = text.split(
-      RegExp(
-        r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s(?:and|then|dan|lepas tu)\s',
-        caseSensitive: false,
-      ),
-    );
-    // "Lunch 18, petrol 50" is two spends. "Fish and chips 12" is one.
-    final several =
-        parts.length > 1 &&
-        parts.every((part) {
-          if (readOwn(part.trim()) case final own?) {
-            return own.sen != null || own.ask == Ask.own;
-          }
-          final m = this.read(part);
-          return m.sen != null && m.name.isNotEmpty;
-        });
-    final undos = [
-      for (final part in several ? parts : _inARow(text) ?? [text])
-        ?_hear(_noJoin(part.trim()), sent),
-    ];
+    final undos = [for (final part in _parts(text)) ?_hear(part, sent)];
     if (undos.isEmpty) return null;
     return () {
       for (final undo in undos.reversed) {
         undo();
       }
     };
+  }
+
+  /// The spends in a list, a line each. Null when [text] is anything else.
+  List<String>? _spendList(String text) {
+    final lines = listLines(text);
+    if (lines == null) return null;
+    // "My budgets" above "Food 500"
+    final budgets =
+        !RegExp(r'\d').hasMatch(lines.first) && _budgets.hasMatch(lines.first);
+    lines.removeWhere((l) => isTotal(l) || isHeading(l));
+    if (budgets && lines.isNotEmpty) {
+      lines.removeWhere((l) => !RegExp(r'\d').hasMatch(l));
+      return [for (final l in lines) 'budget $l'];
+    }
+    return lines.where((l) => _priced(l) || _noSpend(l)).length < 2
+        ? null
+        : lines;
+  }
+
+  static final _budgets = RegExp(
+    r'\b(?:budgets?|bajet|limits?)\b',
+    caseSensitive: false,
+  );
+  static final _asks = RegExp(
+    r'^(?:save|simpan|new|set|undo|delete|padam|buang)\b',
+    caseSensitive: false,
+  );
+
+  /// A line of a list that is a request, or whose number is no money.
+  bool _noSpend(String line) =>
+      _budgets.hasMatch(line) ||
+      _asks.hasMatch(line) ||
+      readNumber(line) != null;
+
+  /// Has a name and an amount.
+  bool _priced(String part) {
+    if (readOwn(part.trim()) case final own?) {
+      return own.sen != null || own.ask == Ask.own;
+    }
+    final m = read(part);
+    return m.sen != null && m.name.isNotEmpty;
+  }
+
+  Undo? _hearList(List<String> lines) {
+    final last = waiting.lastOrNull;
+    // What came before was no spend.
+    if (last != null &&
+        !last.fixes &&
+        readWaitingOwn(last) == null &&
+        readWaiting(last).missing == Missing.amount) {
+      dropWaiting(waiting.length - 1);
+    }
+    var day = today;
+    final undos = <Undo>[];
+    for (final line in lines) {
+      if (_noSpend(line)) {
+        hear(line);
+        continue;
+      }
+      // "Yesterday" above the others is about all of them.
+      if (dayOnly(line) case final all?) {
+        day = all;
+        continue;
+      }
+      final dated = withoutDay(line, now);
+      final sent =
+          dated?.day ??
+          (read(line).yesterday
+              ? dayKey(DateTime(now.year, now.month, now.day - 1))
+              : day);
+      final text = _spelledOut(withDigits(dated?.text ?? line));
+      for (final part in _parts(text)) {
+        if (_hear(part, sent) case final undo?) undos.add(undo);
+      }
+    }
+    if (undos.isEmpty) return null;
+    return () {
+      for (final undo in undos.reversed) {
+        undo();
+      }
+    };
+  }
+
+  /// The spends in one line. "Lunch 18, petrol 50" is two, "fish and chips 12"
+  /// is one, and "fish and chips 12, petrol 50" is two again.
+  List<String> _parts(String text) {
+    final cuts = RegExp(
+      r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s(?:and|then|dan|lepas tu)\s',
+      caseSensitive: false,
+    ).allMatches(text);
+    final parts = <String>[];
+    var from = 0, open = 0;
+    for (final (start, end) in [
+      for (final c in cuts) (c.start, c.end),
+      (text.length, text.length),
+    ]) {
+      // Without an amount it belongs to the next one.
+      if (_priced(text.substring(open, start))) {
+        parts.add(text.substring(from, start));
+        from = end;
+      }
+      open = end;
+    }
+    if (parts.length > 2) parts.removeWhere((p) => isTotal(p.trim()));
+    final all = parts.length > 1 && from >= text.length
+        ? parts
+        : _inARow(text) ?? [text];
+    return [for (final part in all) _noJoin(part.trim())];
   }
 
   /// "Dengan teh ais 2" is just the tea.
@@ -732,6 +823,8 @@ extension Chat on Controller {
     return said;
   }
 
+  static final _ron = RegExp(r'\bron\b', caseSensitive: false);
+
   /// "Lunch 18 petrol 50" as two spends. Null when it is one, such as
   /// "2 coffees 15", or when it isn't sure that each part is a spend.
   List<String>? _inARow(String text) {
@@ -751,13 +844,22 @@ extension Chat on Controller {
     final marked = parts.every(
       (p) => RegExp(r'\brm\s*\d', caseSensitive: false).hasMatch(p),
     );
+    // Three or more are a list, also with small amounts and a name it doesn't
+    // know.
+    final known = parts.where((p) => read(_noJoin(p)).budget != null).length;
+    if (parts.length > 2 &&
+        known * 3 >= parts.length * 2 &&
+        parts.every((p) => readOwn(p) == null && !_ron.hasMatch(p))) {
+      return parts;
+    }
     return parts.every((part) {
           final m = read(_noJoin(part));
           // A small number may be how many, and petrol has "RON 95".
           return (m.budget != null || marked && m.name.isNotEmpty) &&
               ((m.sen ?? 0) >= 500 ||
+                  part == parts.last ||
                   RegExp(r'\.|\brm', caseSensitive: false).hasMatch(part)) &&
-              !RegExp(r'\bron\b', caseSensitive: false).hasMatch(part) &&
+              !_ron.hasMatch(part) &&
               readOwn(part) == null;
         })
         ? parts

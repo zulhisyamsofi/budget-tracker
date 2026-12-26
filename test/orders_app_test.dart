@@ -147,6 +147,24 @@ void main() {
     expect(find.text('Undo'), findsNothing);
   });
 
+  testWidgets('a pasted list keeps its lines, and each is a spend', (
+    tester,
+  ) async {
+    await open(tester);
+    final field = find.byType(TextField);
+    final low = tester.getSize(field).height;
+    const list = 'Nasi Ayam 20\nTeh o ais 5\nBurnt Cheesecake 13';
+    await tester.enterText(field, list);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, list);
+    expect(tester.getSize(field).height, greaterThan(low));
+    await shot(tester, 'en-list-bar');
+    await say(tester, list);
+    expect([for (final e in data.book.entries) e.sen], [2000, 500, 1300]);
+    expect(tester.getSize(field).height, low);
+    await shot(tester, 'en-list');
+  });
+
   testWidgets('a new category, step by step', (tester) async {
     await open(tester);
     await say(tester, 'Lunch 18');

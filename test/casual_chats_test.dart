@@ -37,6 +37,53 @@ const _chats = {
       'Teh ais 2.5 eating 23',
     ],
   },
+  'a list, also when a field dropped its line breaks': {
+    'Nasi Ayam 20\nTeh o ais 5\nBurnt Cheesecake 13': [
+      'Burnt Cheesecake 13 eating 23',
+      'Nasi Ayam 20 eating 23',
+      'Teh o ais 5 eating 23',
+    ],
+    'Nasi Ayam 20, Teh o ais 5, Burnt Cheesecake 13': [
+      'Burnt Cheesecake 13 eating 23',
+      'Nasi Ayam 20 eating 23',
+      'Teh o ais 5 eating 23',
+    ],
+    'Nasi Ayam 20 Teh o ais 5 Burnt Cheesecake 13': [
+      'Burnt Cheesecake 13 eating 23',
+      'Nasi Ayam 20 eating 23',
+      'Teh o ais 5 eating 23',
+    ],
+    'Nasi Ayam 20Teh o ais 5Burnt Cheesecake 13': [
+      'Burnt Cheesecake 13 eating 23',
+      'Nasi Ayam 20 eating 23',
+      'Teh o ais 5 eating 23',
+    ],
+    '1. Nasi Ayam RM20\r\n2. Teh o ais RM5\r\n3. Burnt Cheesecake RM13\r\nTotal 38':
+        [
+          'Burnt Cheesecake 13 eating 23',
+          'Nasi Ayam 20 eating 23',
+          'Teh o ais 5 eating 23',
+        ],
+    'Yesterday\nNasi 20\nPetrol 50': [
+      'Nasi 20 eating 22',
+      'Petrol 50 transport 22',
+    ],
+    'Nasi 20\nTeh o ais\nPetrol 50': [
+      'Nasi 20 eating 23',
+      'Petrol 50 transport 23',
+    ],
+    'fish and chips 12, petrol 50': [
+      'Fish and chips 12 eating 23',
+      'Petrol 50 transport 23',
+    ],
+    'Dinner at 8\nLunch 12': ['Lunch 12 eating 23'],
+    'My budgets:\nFood 500\nFun 100': <String>[],
+    'Nasi 20\nTeh 5|undo': <String>[],
+    // These are one.
+    'lunch 7Eleven 12': ['Lunch 7Eleven 12 eating 23'],
+    'makan 3 orang 45': ['Makan 3 orang 45 eating 23'],
+    'susu, roti, telur 24': ['Susu roti telur 24 eating 23'],
+  },
   'a correction of one of them': {
     'lunch 12, kopi 3|second one was 4': [
       'Kopi 4 eating 23',
