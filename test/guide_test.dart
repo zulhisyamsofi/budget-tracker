@@ -518,7 +518,7 @@ void main() {
     say('Salary 5000 Maybank');
     ask(
       'how much did I earn this month?',
-      'RM 5,000 came in. 🎉\nSalary 5,000',
+      'RM 5,000 came in.\nSalary 5,000',
     );
     // Still a spend.
     say('Total petrol 50');

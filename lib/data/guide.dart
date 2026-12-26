@@ -431,13 +431,13 @@ extension GuideWords on Guide {
       'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” here.',
     ),
     Guide.tour => tr(
-      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first? 😊',
+      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?',
     ),
     Guide.who => tr(
-      'I’m your budget buddy! 😎 No AI and nobody typing back here. I work right on your phone, so I only know about your budget.',
+      'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.',
     ),
     Guide.photo => tr(
-      'Not yet, I can only read what you type. “Lunch 18” is pretty quick though! 😅',
+      'Not yet, I can only read what you type. “Lunch 18” is pretty quick though!',
     ),
     Guide.export => tr(
       'There’s no Excel or CSV export yet. You can save all your records as a backup file though, in Automatic backup.',
@@ -449,26 +449,26 @@ extension GuideWords on Guide {
       'Got your backup code or a backup file? On the new phone, go to Settings and tap “Restore a backup”. Without one of those, I can’t bring your own records back.',
     ),
     Guide.backup => tr(
-      'Turn on Automatic backup in Settings. It keeps a locked copy online, and gives you a code to bring everything back. Keep that code safe! 👌',
+      'Turn on Automatic backup in Settings. It keeps a locked copy online, and gives you a code to bring everything back. Keep that code safe!',
     ),
     Guide.bank => tr(
-      'I’m not connected to any bank, so I only know what you tell me. Just type it, like “Lunch 18”. 😊',
+      'I’m not connected to any bank, so I only know what you tell me. Just type it, like “Lunch 18”.',
     ),
     Guide.account => tr(
-      'No account, email or password needed. Just start typing! 👍',
+      'No account, email or password needed. Just start typing!',
     ),
     Guide.lock => tr(
       'I don’t have a lock of my own yet, so use the lock on your phone. To cover your wallet amounts, tap the eye in Wallets.',
     ),
     Guide.language => tr(
-      'I speak English and Malay. You can switch in Settings, under Language. 😊',
+      'I speak English and Malay. You can switch in Settings, under Language.',
     ),
-    Guide.currency => tr('Only ringgit for now. 😊'),
+    Guide.currency => tr('Only ringgit for now.'),
     Guide.look => tr(
-      'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance. 😎',
+      'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance.',
     ),
     Guide.hide => tr(
-      'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them. 👀',
+      'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.',
     ),
     Guide.leaveFamily => tr(
       'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.',
@@ -477,28 +477,28 @@ extension GuideWords on Guide {
       'Only an owner can do that. On the Family side, open People, tap their name, then “Remove from the family”. What they added stays.',
     ),
     Guide.familySees => tr(
-      'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side. 👌',
+      'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side.',
     ),
     Guide.join => tr(
       'Copy the whole invite message you were sent. Then open the Family side, tap “I have an invite” and paste it.',
     ),
     Guide.split => tr(
-      'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”. 👌',
+      'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”.',
     ),
     Guide.family =>
       inFamily
           ? tr(
-              'You’re already in one! 🎉 To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.',
+              'You’re already in one! To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.',
             )
           : tr(
-              'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private. 😊',
+              'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private.',
             ),
     Guide.removeCategory => tr(
       'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.',
     ),
-    Guide.renameCategory => tr('Type “Rename Pets to Cats”. Done! 👌'),
+    Guide.renameCategory => tr('Type “Rename Pets to Cats”. Done!'),
     Guide.moveCategory => tr(
-      'Hold the message and pick another category. Or type “Change lunch to Fun”. 👌',
+      'Hold the message and pick another category. Or type “Change lunch to Fun”.',
     ),
     Guide.editCategories => tr(
       'Open “All categories” above the chat and tap one to change its name or its monthly amount.',
@@ -513,22 +513,22 @@ extension GuideWords on Guide {
       'Open the jar in Savings and tap “Edit goal”. You can change it or remove it there. A jar with money in it has to be emptied first.',
     ),
     Guide.fillSavings => tr(
-      'Type “Save 50 for Holiday”, with the name of your jar. Or open the jar in Savings and tap “Pour money in”. 💪',
+      'Type “Save 50 for Holiday”, with the name of your jar. Or open the jar in Savings and tap “Pour money in”.',
     ),
     Guide.savings => tr(
-      'Type “New goal Holiday 2000” for a new jar, then “Save 50 for Holiday” to fill it. All your jars are in Savings, at the top. 💪',
+      'Type “New goal Holiday 2000” for a new jar, then “Save 50 for Holiday” to fill it. All your jars are in Savings, at the top.',
     ),
     Guide.payLater => tr(
       'Add it as a wallet, like “New wallet Shopee PayLater”. What you spend from it shows under Owed, and that’s where you tap “Pay bill” too.',
     ),
     Guide.settle => tr(
-      'Type “Ali paid me back 50” or “Paid back Mei 30”. Or tap “Debt paid” in Owed. 👌',
+      'Type “Ali paid me back 50” or “Paid back Mei 30”. Or tap “Debt paid” in Owed.',
     ),
     Guide.lend => tr(
       'Type “Lent Ali 50” or “Borrowed 30 from Mei”, and I’ll remember it. Everything still open is in Owed, at the top.',
     ),
     Guide.walletDay => tr(
-      'Open Wallets and tap “See another day”, then pick a date. 👀',
+      'Open Wallets and tap “See another day”, then pick a date.',
     ),
     Guide.otherWallet => tr(
       'Add its name, like “Lunch 18 cash”. Already sent it? Hold the message and pick another wallet.',
@@ -543,48 +543,48 @@ extension GuideWords on Guide {
       'Type “New wallet TNG” and I’ll ask what is in it. All your wallets are in Wallets, at the top.',
     ),
     Guide.income => tr(
-      'Type “Salary 5000” and it goes into your wallet. Add the wallet’s name to choose which one. “Bonus 300” and “Refund 50” work too. 🎉',
+      'Type “Salary 5000” and it goes into your wallet. Add the wallet’s name to choose which one. “Bonus 300” and “Refund 50” work too.',
     ),
     Guide.newMonth => tr(
       'Budgets start fresh on the 1st of each month, and what was left doesn’t carry over. Your wallets, savings and past spends stay as they are.',
     ),
     Guide.budget => tr(
-      'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”. 👌',
+      'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”.',
     ),
     Guide.bigNumber => tr(
-      'That’s what is left of all your budgets this month. Tap it to see your past spends. 😊',
+      'That’s what is left of all your budgets this month. Tap it to see your past spends.',
     ),
     Guide.bills => tr(
       'Write a bill once, like “Netflix bill 55”. From next month I’ll show it here in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.',
     ),
     Guide.otherDay => tr(
-      'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”. 👌',
+      'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”.',
     ),
     Guide.editSpend => tr(
       'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history.',
     ),
     Guide.deleteSpend => tr(
-      'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too. 👌',
+      'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too.',
     ),
     Guide.history => tr(
-      'Tap the big number at the top, and your spends open month by month. You can search them there too. 👀',
+      'Tap the big number at the top, and your spends open month by month. You can search them there too.',
     ),
     Guide.addSpend => tr(
-      'Just type what it was and how much, like “Lunch 18”. More at once works too: “Lunch 18, petrol 50”. 😊',
+      'Just type what it was and how much, like “Lunch 18”. More at once works too: “Lunch 18, petrol 50”.',
     ),
     Guide.update => tr(
-      'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself. 👌',
+      'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself.',
     ),
     Guide.report => tr(
       'Sorry about that if something broke! You can write to the developer on GitHub. The address is under “About this app”, at the end of Privacy.',
     ),
     Guide.safe => tr(
-      'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings. 👌',
+      'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings.',
     ),
     Guide.offline => tr(
-      'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again. 👍',
+      'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again.',
     ),
-    Guide.free => tr('It’s free, with no ads. 🎉'),
-    Guide.settings => tr('Tap the icon at the top right. 😊'),
+    Guide.free => tr('It’s free, with no ads.'),
+    Guide.settings => tr('Tap the icon at the top right.'),
   };
 }

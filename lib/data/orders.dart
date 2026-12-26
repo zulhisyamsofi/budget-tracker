@@ -814,10 +814,10 @@ extension Orders on Controller {
     Do.earned => _earned(o),
     Do.guide => _Answer(
       Guide.values.asNameMap()[o[Say.guide]]?.answer(inFamily: family.inside) ??
-          tr('Here’s what people often ask. Tap one! 😊'),
+          tr('Here’s what people often ask. Tap one!'),
     ),
     Do.unsure => _Answer(
-      tr('Hmm, I don’t know that one yet. 🤔 Maybe one of these helps?'),
+      tr('Hmm, I don’t know that one yet. Maybe one of these helps?'),
     ),
     Do.hello => _Answer(tr('Hey! 😊 What did you spend today?')),
     Do.thanks => _Answer(tr('Anytime! 😊')),
@@ -1592,7 +1592,7 @@ extension Orders on Controller {
     final when = _when(from, until);
     if (came.isEmpty) {
       return _Answer(
-        tr('{when}: no money in yet. Got some? Type “Salary 5000”. 😊', {
+        tr('{when}: no money in yet. Got some? Type “Salary 5000”.', {
           'when': when,
         }),
       );
@@ -1600,7 +1600,7 @@ extension Orders on Controller {
     final more = came.length - 4;
     return _Answer(
       [
-        tr('{when}: {money} came in. 🎉', {
+        tr('{when}: {money} came in.', {
           'when': when,
           'money': rm(came.fold(0, (sum, e) => sum + e.sen)),
         }),
@@ -1657,7 +1657,7 @@ extension Orders on Controller {
       }
       final top = sums.entries.reduce((a, b) => b.value > a.value ? b : a);
       return _Answer(
-        tr('{when}: most went to {name}, {money}. 👀', {
+        tr('{when}: most went to {name}, {money}.', {
           'when': when,
           'name': book.budget(top.key)?.name ?? '',
           'money': rm(top.value),
@@ -1673,8 +1673,8 @@ extension Orders on Controller {
       };
       return _Answer(
         from == until
-            ? tr('{when}: the biggest one is {item}. 👀', values)
-            : tr('{when}: the biggest one is {item}, {day}. 👀', values),
+            ? tr('{when}: the biggest one is {item}.', values)
+            : tr('{when}: the biggest one is {item}, {day}.', values),
       );
     }
     final values = {

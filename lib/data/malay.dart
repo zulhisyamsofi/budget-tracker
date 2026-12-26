@@ -1264,53 +1264,53 @@ const malay = <String, String>{
   'Take me there': 'Jom ke sana',
   'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” here.':
       'Yang tu paling bawah kat Tetapan: “Padam semua”. Kalau nak buang satu je, type “Padam nasi lemak” kat sini.',
-  'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first? 😊':
-      'Type je apa yang spend, macam “Nasi lemak 8”, nanti aku kira. Nak cuba dengan duit olok-olok dulu? 😊',
-  'I’m your budget buddy! 😎 No AI and nobody typing back here. I work right on your phone, so I only know about your budget.':
-      'Aku budget buddy kau! 😎 Takde AI, takde orang menaip pun. Semua jalan dalam phone ni, so aku tahu pasal bajet je.',
-  'Not yet, I can only read what you type. “Lunch 18” is pretty quick though! 😅':
-      'Belum boleh lagi, aku baca apa yang ditype je. Tapi “Nasi lemak 8” pun dah laju kan! 😅',
+  'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?':
+      'Type je apa yang spend, macam “Nasi lemak 8”, nanti aku kira. Nak cuba dengan duit olok-olok dulu?',
+  'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.':
+      'Aku budget buddy kau! Takde AI, takde orang menaip pun. Semua jalan dalam phone ni, so aku tahu pasal bajet je.',
+  'Not yet, I can only read what you type. “Lunch 18” is pretty quick though!':
+      'Belum boleh lagi, aku baca apa yang ditype je. Tapi “Nasi lemak 8” pun dah laju kan!',
   'There’s no Excel or CSV export yet. You can save all your records as a backup file though, in Automatic backup.':
       'Export Excel atau CSV takde lagi. Tapi semua rekod boleh simpan sebagai fail backup, kat Sandaran automatik.',
   'Yes! I can bring your records over from Spendee or Money Manager. It’s in Settings, under “Import from another app”.':
       'Boleh! Rekod dari Spendee atau Money Manager boleh dibawa masuk. Ada kat Tetapan, “Import dari aplikasi lain”.',
   'Got your backup code or a backup file? On the new phone, go to Settings and tap “Restore a backup”. Without one of those, I can’t bring your own records back.':
       'Ada kod sandaran atau fail backup tak? Kat phone baru, pergi Tetapan dan tap “Pulihkan sandaran”. Kalau takde dua-dua, rekod sendiri memang tak dapat balik.',
-  'Turn on Automatic backup in Settings. It keeps a locked copy online, and gives you a code to bring everything back. Keep that code safe! 👌':
-      'On kan Sandaran automatik kat Tetapan. Ada copy berkunci online, dan dapat kod untuk bawa balik semua. Simpan kod tu elok-elok! 👌',
-  'I’m not connected to any bank, so I only know what you tell me. Just type it, like “Lunch 18”. 😊':
-      'Aku tak connect dengan mana-mana bank, so tahu apa yang diberitahu je. Type je, macam “Nasi lemak 8”. 😊',
-  'No account, email or password needed. Just start typing! 👍':
-      'Tak payah akaun, email atau password. Terus type je! 👍',
+  'Turn on Automatic backup in Settings. It keeps a locked copy online, and gives you a code to bring everything back. Keep that code safe!':
+      'On kan Sandaran automatik kat Tetapan. Ada copy berkunci online, dan dapat kod untuk bawa balik semua. Simpan kod tu elok-elok!',
+  'I’m not connected to any bank, so I only know what you tell me. Just type it, like “Lunch 18”.':
+      'Aku tak connect dengan mana-mana bank, so tahu apa yang diberitahu je. Type je, macam “Nasi lemak 8”.',
+  'No account, email or password needed. Just start typing!':
+      'Tak payah akaun, email atau password. Terus type je!',
   'I don’t have a lock of my own yet, so use the lock on your phone. To cover your wallet amounts, tap the eye in Wallets.':
       'Takde lock sendiri lagi, so guna lock phone dulu. Nak sorok jumlah dompet, tap ikon mata kat Dompet.',
-  'I speak English and Malay. You can switch in Settings, under Language. 😊':
-      'Boleh Melayu, boleh English. Tukar kat Tetapan, bahagian Bahasa. 😊',
-  'Only ringgit for now. 😊': 'Ringgit je buat masa ni. 😊',
-  'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance. 😎':
-      'Boleh pilih warna, cerah atau gelap, dan Sembang atau Grid. Semua kat Tetapan, bahagian Paparan. 😎',
-  'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them. 👀':
-      'Tap ikon mata kat Dompet, terus jumlah dompet kena sorok kat semua tempat. Tap lagi sekali kalau nak tunjuk. 👀',
+  'I speak English and Malay. You can switch in Settings, under Language.':
+      'Boleh Melayu, boleh English. Tukar kat Tetapan, bahagian Bahasa.',
+  'Only ringgit for now.': 'Ringgit je buat masa ni.',
+  'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance.':
+      'Boleh pilih warna, cerah atau gelap, dan Sembang atau Grid. Semua kat Tetapan, bahagian Paparan.',
+  'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.':
+      'Tap ikon mata kat Dompet, terus jumlah dompet kena sorok kat semua tempat. Tap lagi sekali kalau nak tunjuk.',
   'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.':
       'Kat bahagian Keluarga, buka Ahli, tap nama sendiri, lepas tu “Keluar dari keluarga”. Rekod dan dompet sendiri tetap ada.',
   'Only an owner can do that. On the Family side, open People, tap their name, then “Remove from the family”. What they added stays.':
       'Pemilik je boleh. Kat bahagian Keluarga, buka Ahli, tap nama dia, lepas tu “Keluarkan dari keluarga”. Apa yang dia dah tambah tetap ada.',
-  'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side. 👌':
-      'Diorang nampak apa yang ada kat bahagian Keluarga je: spending, bajet, bil dan tabung, dengan nama kau. Dompet dan bahagian Peribadi memang tak nampak langsung. 👌',
+  'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side.':
+      'Diorang nampak apa yang ada kat bahagian Keluarga je: spending, bajet, bil dan tabung, dengan nama kau. Dompet dan bahagian Peribadi memang tak nampak langsung.',
   'Copy the whole invite message you were sent. Then open the Family side, tap “I have an invite” and paste it.':
       'Copy semua mesej jemputan yang dapat tu. Lepas tu buka bahagian Keluarga, tap “Saya ada jemputan” dan paste.',
-  'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”. 👌':
-      'Type bahagian sendiri sebagai spending, yang lebih tu sebagai hutang. Bayar 90, Ali hutang 40? Type “Dinner 50”, lepas tu “Pinjamkan Ali 40”. 👌',
-  'You’re already in one! 🎉 To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.':
-      'Dah ada family pun! 🎉 Nak tambah orang, buka Ahli kat bahagian Keluarga dan tap “Jemput seseorang”. Boleh sampai enam orang.',
-  'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private. 😊':
-      'Buka bahagian Keluarga dan tap “Mulakan keluarga”. Lepas tu hantar jemputan kat partner atau sesiapa, sampai enam orang. Dompet sendiri tetap private. 😊',
+  'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”.':
+      'Type bahagian sendiri sebagai spending, yang lebih tu sebagai hutang. Bayar 90, Ali hutang 40? Type “Dinner 50”, lepas tu “Pinjamkan Ali 40”.',
+  'You’re already in one! To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.':
+      'Dah ada family pun! Nak tambah orang, buka Ahli kat bahagian Keluarga dan tap “Jemput seseorang”. Boleh sampai enam orang.',
+  'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private.':
+      'Buka bahagian Keluarga dan tap “Mulakan keluarga”. Lepas tu hantar jemputan kat partner atau sesiapa, sampai enam orang. Dompet sendiri tetap private.',
   'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.':
       'Type “Padam kategori Kucing”. Kena kosong dulu, dan enam kategori biasa tu memang kekal.',
-  'Type “Rename Pets to Cats”. Done! 👌':
-      'Type “Tukar nama Kucing ke Haiwan”. Settle! 👌',
-  'Hold the message and pick another category. Or type “Change lunch to Fun”. 👌':
-      'Tekan lama mesej tu dan pilih kategori lain. Atau type “Tukar nasi lemak ke hiburan”. 👌',
+  'Type “Rename Pets to Cats”. Done!':
+      'Type “Tukar nama Kucing ke Haiwan”. Settle!',
+  'Hold the message and pick another category. Or type “Change lunch to Fun”.':
+      'Tekan lama mesej tu dan pilih kategori lain. Atau type “Tukar nasi lemak ke hiburan”.',
   'Open “All categories” above the chat and tap one to change its name or its monthly amount.':
       'Buka “Semua kategori” kat atas chat, tap satu, lepas tu boleh tukar nama atau jumlah bulanan dia.',
   'Just type “New category Pets” and I’ll set it up. Or tap below.':
@@ -1319,18 +1319,18 @@ const malay = <String, String>{
       'Type “Ambil 50 dari Cuti”, ikut nama tabung tu. Atau buka tabung tu kat Tabung dan tap “Keluarkan duit”.',
   'Open the jar in Savings and tap “Edit goal”. You can change it or remove it there. A jar with money in it has to be emptied first.':
       'Buka tabung tu kat Tabung dan tap “Ubah sasaran”. Boleh tukar atau buang kat situ. Kalau ada duit lagi, kosongkan dulu.',
-  'Type “Save 50 for Holiday”, with the name of your jar. Or open the jar in Savings and tap “Pour money in”. 💪':
-      'Type “Simpan 50 untuk Cuti”, ikut nama tabung tu. Atau buka tabung tu kat Tabung dan tap “Tuang duit”. 💪',
-  'Type “New goal Holiday 2000” for a new jar, then “Save 50 for Holiday” to fill it. All your jars are in Savings, at the top. 💪':
-      'Type “Tabung baru Cuti 2000” untuk tabung baru, lepas tu “Simpan 50 untuk Cuti” untuk isi. Semua ada kat Tabung, kat atas. 💪',
+  'Type “Save 50 for Holiday”, with the name of your jar. Or open the jar in Savings and tap “Pour money in”.':
+      'Type “Simpan 50 untuk Cuti”, ikut nama tabung tu. Atau buka tabung tu kat Tabung dan tap “Tuang duit”.',
+  'Type “New goal Holiday 2000” for a new jar, then “Save 50 for Holiday” to fill it. All your jars are in Savings, at the top.':
+      'Type “Tabung baru Cuti 2000” untuk tabung baru, lepas tu “Simpan 50 untuk Cuti” untuk isi. Semua ada kat Tabung, kat atas.',
   'Add it as a wallet, like “New wallet Shopee PayLater”. What you spend from it shows under Owed, and that’s where you tap “Pay bill” too.':
       'Tambah sebagai dompet, macam “Dompet baru Shopee PayLater”. Apa yang spend guna tu masuk kat Hutang, dan kat situ juga tap “Bayar bil”.',
-  'Type “Ali paid me back 50” or “Paid back Mei 30”. Or tap “Debt paid” in Owed. 👌':
-      'Type “Ali bayar balik 50” atau “Bayar balik Mei 30”. Atau tap “Hutang dah dibayar” kat Hutang. 👌',
+  'Type “Ali paid me back 50” or “Paid back Mei 30”. Or tap “Debt paid” in Owed.':
+      'Type “Ali bayar balik 50” atau “Bayar balik Mei 30”. Atau tap “Hutang dah dibayar” kat Hutang.',
   'Type “Lent Ali 50” or “Borrowed 30 from Mei”, and I’ll remember it. Everything still open is in Owed, at the top.':
       'Type “Pinjamkan Ali 50” atau “Pinjam 30 dari Mei”, nanti aku ingatkan. Yang belum settle semua ada kat Hutang, kat atas.',
-  'Open Wallets and tap “See another day”, then pick a date. 👀':
-      'Buka Dompet dan tap “Tengok hari lain”, lepas tu pilih tarikh. 👀',
+  'Open Wallets and tap “See another day”, then pick a date.':
+      'Buka Dompet dan tap “Tengok hari lain”, lepas tu pilih tarikh.',
   'Add its name, like “Lunch 18 cash”. Already sent it? Hold the message and pick another wallet.':
       'Tambah nama dompet tu, macam “Nasi lemak 8 tunai”. Dah send? Tekan lama mesej tu dan pilih dompet lain.',
   'Open Wallets and tap the wallet. You can change its name, or type what is in it right now. That doesn’t count as spending.':
@@ -1339,46 +1339,46 @@ const malay = <String, String>{
       'Type “Keluarkan duit 200 dari Maybank” atau “Maybank ke TNG 50”. Tak kira sebagai spending. “Pindahkan duit” kat Dompet pun boleh.',
   'Type “New wallet TNG” and I’ll ask what is in it. All your wallets are in Wallets, at the top.':
       'Type “Dompet baru TNG”, nanti aku tanya ada berapa dalam tu. Semua dompet ada kat Dompet, kat atas.',
-  'Type “Salary 5000” and it goes into your wallet. Add the wallet’s name to choose which one. “Bonus 300” and “Refund 50” work too. 🎉':
-      'Type “Gaji 5000” dan terus masuk dompet. Tambah nama dompet kalau nak pilih yang mana. “Bonus 300” dan “Refund 50” pun boleh. 🎉',
+  'Type “Salary 5000” and it goes into your wallet. Add the wallet’s name to choose which one. “Bonus 300” and “Refund 50” work too.':
+      'Type “Gaji 5000” dan terus masuk dompet. Tambah nama dompet kalau nak pilih yang mana. “Bonus 300” dan “Refund 50” pun boleh.',
   'Budgets start fresh on the 1st of each month, and what was left doesn’t carry over. Your wallets, savings and past spends stay as they are.':
       'Bajet mula balik setiap 1 hari bulan, dan yang lebih tak dibawa ke bulan depan. Dompet, tabung dan spending lama semua kekal.',
-  'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”. 👌':
-      'Type “Bajet makan 600”, terus settle. Nak tengok semua sekali, buka “Semua kategori” kat atas chat dan tap “Ubah semua bajet”. 👌',
-  'That’s what is left of all your budgets this month. Tap it to see your past spends. 😊':
-      'Tu baki semua bajet bulan ni. Tap je kalau nak tengok spending lama. 😊',
+  'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”.':
+      'Type “Bajet makan 600”, terus settle. Nak tengok semua sekali, buka “Semua kategori” kat atas chat dan tap “Ubah semua bajet”.',
+  'That’s what is left of all your budgets this month. Tap it to see your past spends.':
+      'Tu baki semua bajet bulan ni. Tap je kalau nak tengok spending lama.',
   'Write a bill once, like “Netflix bill 55”. From next month I’ll show it here in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.':
       'Type bil tu sekali, macam “Bil Netflix 55”. Mulai bulan depan aku tunjuk kat chat beberapa hari awal, tap je bila dah bayar. Notification phone memang takde.',
-  'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”. 👌':
-      'Tambah hari, macam “Nasi lemak 8 semalam” atau “Nasi lemak 8 pada 3 Mac”. Dah send? Type “tu semalam”. 👌',
+  'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”.':
+      'Tambah hari, macam “Nasi lemak 8 semalam” atau “Nasi lemak 8 pada 3 Mac”. Dah send? Type “tu semalam”.',
   'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history.':
       'Tekan lama mesej tu, semua boleh tukar. Untuk yang last, type “tukar jadi 20” pun jalan. Yang lama-lama ada kat sejarah.',
-  'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too. 👌':
-      'Type “undo” untuk yang last, atau “padam nasi lemak” untuk yang lain. Tekan lama mesej tu pun boleh. 👌',
-  'Tap the big number at the top, and your spends open month by month. You can search them there too. 👀':
-      'Tap nombor besar kat atas, terus keluar spending ikut bulan. Boleh search kat situ juga. 👀',
-  'Just type what it was and how much, like “Lunch 18”. More at once works too: “Lunch 18, petrol 50”. 😊':
-      'Type je beli apa dan berapa, macam “Nasi lemak 8”. Banyak sekali gus pun boleh: “Nasi lemak 8, petrol 50”. 😊',
-  'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself. 👌':
-      'Kat Android, ada nota kat atas bila keluar version baru. Kat web, dia update sendiri. 👌',
+  'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too.':
+      'Type “undo” untuk yang last, atau “padam nasi lemak” untuk yang lain. Tekan lama mesej tu pun boleh.',
+  'Tap the big number at the top, and your spends open month by month. You can search them there too.':
+      'Tap nombor besar kat atas, terus keluar spending ikut bulan. Boleh search kat situ juga.',
+  'Just type what it was and how much, like “Lunch 18”. More at once works too: “Lunch 18, petrol 50”.':
+      'Type je beli apa dan berapa, macam “Nasi lemak 8”. Banyak sekali gus pun boleh: “Nasi lemak 8, petrol 50”.',
+  'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself.':
+      'Kat Android, ada nota kat atas bila keluar version baru. Kat web, dia update sendiri.',
   'Sorry about that if something broke! You can write to the developer on GitHub. The address is under “About this app”, at the end of Privacy.':
       'Sorry kalau ada yang rosak! Boleh tulis kat developer di GitHub. Alamat dia ada kat “Tentang aplikasi ini”, hujung bahagian Privasi.',
-  'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings. 👌':
-      'Rekod duduk dalam phone ni je. Naik online kalau on backup atau Keluarga, dan tu pun dikunci dulu. Ada juga analitik tanpa nama, boleh off kat Tetapan. 👌',
-  'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again. 👍':
-      'Boleh, takde internet pun jalan. Cuma Keluarga dan Sandaran automatik tunggu sampai online balik. 👍',
-  'It’s free, with no ads. 🎉': 'Free, takde ads. 🎉',
-  'Tap the icon at the top right. 😊': 'Tap ikon kat atas sebelah kanan. 😊',
-  'Here’s what people often ask. Tap one! 😊':
-      'Ni yang orang selalu tanya. Tap satu! 😊',
-  'Hmm, I don’t know that one yet. 🤔 Maybe one of these helps?':
-      'Hmm, yang tu tak tahu lagi. 🤔 Mungkin salah satu ni membantu?',
-  '{when}: no money in yet. Got some? Type “Salary 5000”. 😊':
-      '{when}: takde duit masuk lagi. Dah dapat? Type “Gaji 5000”. 😊',
-  '{when}: {money} came in. 🎉': '{when}: {money} masuk. 🎉',
-  '{when}: most went to {name}, {money}. 👀':
-      '{when}: paling banyak pergi kat {name}, {money}. 👀',
-  '{when}: the biggest one is {item}. 👀': '{when}: paling besar {item}. 👀',
-  '{when}: the biggest one is {item}, {day}. 👀':
-      '{when}: paling besar {item}, {day}. 👀',
+  'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings.':
+      'Rekod duduk dalam phone ni je. Naik online kalau on backup atau Keluarga, dan tu pun dikunci dulu. Ada juga analitik tanpa nama, boleh off kat Tetapan.',
+  'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again.':
+      'Boleh, takde internet pun jalan. Cuma Keluarga dan Sandaran automatik tunggu sampai online balik.',
+  'It’s free, with no ads.': 'Free, takde ads.',
+  'Tap the icon at the top right.': 'Tap ikon kat atas sebelah kanan.',
+  'Here’s what people often ask. Tap one!':
+      'Ni yang orang selalu tanya. Tap satu!',
+  'Hmm, I don’t know that one yet. Maybe one of these helps?':
+      'Hmm, yang tu tak tahu lagi. Mungkin salah satu ni membantu?',
+  '{when}: no money in yet. Got some? Type “Salary 5000”.':
+      '{when}: takde duit masuk lagi. Dah dapat? Type “Gaji 5000”.',
+  '{when}: {money} came in.': '{when}: {money} masuk.',
+  '{when}: most went to {name}, {money}.':
+      '{when}: paling banyak pergi kat {name}, {money}.',
+  '{when}: the biggest one is {item}.': '{when}: paling besar {item}.',
+  '{when}: the biggest one is {item}, {day}.':
+      '{when}: paling besar {item}, {day}.',
 };
