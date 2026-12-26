@@ -319,11 +319,7 @@ const questions = {
     'mana tetapan',
   ],
   Guide.update: ['how do I update the app?', 'is there a new version'],
-  Guide.report: [
-    'how do I report a bug?',
-    'who made this app',
-    'how do I contact support',
-  ],
+  Guide.report: ['how do I report a bug?', 'how do I contact support'],
 };
 
 void main() {

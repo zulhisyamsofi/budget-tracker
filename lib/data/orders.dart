@@ -14,6 +14,7 @@ import 'money.dart';
 import 'money_parser.dart';
 import 'money_replies.dart';
 import 'order_parser.dart';
+import 'small_talk.dart';
 import 'spend_parser.dart';
 
 /// What the chat still needs to know before it can do an [Order].
@@ -198,6 +199,14 @@ class _Answer {
   final bool wallets;
 }
 
+/// "For" in "for food 600"
+final _forWhat = RegExp(r'^(?:for|untuk)\s+', caseSensitive: false);
+
+/// "Not a spend", while a question about one is open.
+final _noSpend = RegExp(
+  r"^(?:(?:it.?s|that.?s|its|this is|tu|ni|itu|eh|no|actually)[,\s]+)*(?:not (?:a )?(?:spend(?:ing)?|expense)|bukan (?:belanja|spend(?:ing)?|perbelanjaan)|not spending|don.?t (?:save|record|add) (?:it|this|that)|jangan (?:simpan|rekod|catat)(?: (?:tu|ni))?)(?: (?:la|lah|ya|je|tau))*[.!]*$",
+  caseSensitive: false,
+);
 final _cancel = RegExp(
   r'^(?:cancel|never ?mind|nvm|forget it|no|nope|nah|not now|later|skip|keep it|leave it|batal|batalkan|'
   r'tak jadi|tak payah|tak|x|tidak|takpe|nanti|nanti la|lupakan|biar je)[.!]*$',
@@ -479,8 +488,11 @@ extension Orders on Controller {
     final waits = last != null && !talk && !late;
     final open = openNote;
     final asked = open != null && asksFor(open) ? open : null;
+    // "It was yesterday" is about what waits.
+    if (waits && !last.fixes && dayOnly(said) != null) return false;
+    final heard = meant(said);
     final order = readOrder(
-      said,
+      heard,
       book,
       personal,
       records: _mine,
@@ -495,13 +507,22 @@ extension Orders on Controller {
       return true;
     }
     if (asked != null) {
+      // "Target 5000" is how much, when that was asked.
+      final amount =
+          (asked.want == Want.sen || asked.want == Want.monthly) &&
+          const {Do.newJar, Do.setBudget}.contains(order?.what) &&
+          order![Say.name] == null &&
+          order[Say.budget] == null &&
+          order[Say.unknown] == null;
       final direct =
+          !amount &&
           order != null &&
-          !_loose.contains(order.what) &&
+          (!_loose.contains(order.what) || order[Say.talk] == Talk.hurt.name) &&
           !(asked.want == Want.name &&
+              order[Say.talk] != Talk.hurt.name &&
               !const {Do.undo, Do.guide, Do.unsure}.contains(order.what));
       if (!direct || _cancel.hasMatch(said)) {
-        final facts = _factsIn(said, asked);
+        final facts = _factsIn(heard, asked);
         if (facts != null) {
           _answer(said, asked.order!.plus(facts));
           return true;
@@ -512,6 +533,17 @@ extension Orders on Controller {
         }
       }
     }
+    if (_followUp(said, order, waits: waits) case final more?) {
+      if (talk) dropWaiting(waiting.length - 1);
+      _answer(said, more);
+      return true;
+    }
+    if (waits && !last.fixes && order == null && _noSpend.hasMatch(said) ||
+        waits && !last.fixes && _cancel.hasMatch(said)) {
+      dropWaiting(waiting.length - 1);
+      _say(said, _dropped(last), null, null);
+      return true;
+    }
     if (order == null) {
       if (!late || last.fixes || !_cancel.hasMatch(said)) return false;
       dropWaiting(waiting.length - 1);
@@ -519,7 +551,12 @@ extension Orders on Controller {
       return true;
     }
     // "Cancel" is the short way out of a question.
-    if (waits && _cancel.hasMatch(said)) return false;
+    if (waits && _cancel.hasMatch(said)) {
+      if (last.fixes) return false;
+      dropWaiting(waiting.length - 1);
+      _say(said, _dropped(last), null, null);
+      return true;
+    }
     // What came before was no spend, so it is not what this is about.
     if (talk) dropWaiting(waiting.length - 1);
     if (waits && order.what == Do.undo) {
@@ -537,6 +574,198 @@ extension Orders on Controller {
     }
     _answer(said, order);
     return true;
+  }
+
+  /// What a few words mean after the last answer: "just food" after "how much
+  /// is left?", or "this week only" after "what did I spend?". [read] is what
+  /// they mean on their own. Null when they are nothing of the kind.
+  Order? _followUp(String said, Order? read, {required bool waits}) {
+    final last = openNote?.order;
+    if (last == null || waits || said.split(RegExp(r'\s+')).length > 5) {
+      return null;
+    }
+    RegExp re(String p) => RegExp(p, caseSensitive: false);
+    final clear =
+        read != null && read.what != Do.unsure && read[Say.unknown] == null;
+    final plain = said
+        .replaceAll(RegExp(r'[?.!,]+(?=\s|$)'), '')
+        .replaceFirst(
+          re(
+            r'^(?:(?:and|just|only|what about|how about|for|untuk|yang|kalau|macam mana dengan|the|in|on)\s+)+',
+          ),
+          '',
+        )
+        .replaceFirst(
+          re(
+            r'(?:\s+(?:only|je|jer|sahaja|saja|pulak|pula|lak|tu|pls|please|ya))+$',
+          ),
+          '',
+        );
+    // A whole question starts anew.
+    final whole =
+        clear &&
+        re(
+          r'\b(?:how|what|berapa|spend|spent|spending|belanja|total|left|baki)\b',
+        ).hasMatch(plain);
+    switch (last.what) {
+      // "In cash", after what is left or what is in the wallets
+      case Do.left || Do.wallets
+          when namedWallet(
+                plain.replaceFirst(re(r'^(?:dalam|kat|di|dekat|dan)\s+'), ''),
+                personal.wallets,
+              ) !=
+              null:
+        return Order(Do.wallets, {
+          Say.wallet: namedWallet(
+            plain.replaceFirst(re(r'^(?:dalam|kat|di|dekat|dan)\s+'), ''),
+            personal.wallets,
+          )!.id,
+        });
+      // "Per day?" and "biggest?"
+      case Do.left
+          when re(
+            r'^(?:(?:a|per|each|every) day|daily|sehari|setiap hari|one day)$',
+          ).hasMatch(plain):
+        return const Order(Do.left, {Say.daily: '1'});
+      case Do.spent
+          when last[Say.from] != null &&
+              re(
+                r'^(?:(?:the|which|what|yang|mana)\s+)*(?:biggest|most|highest|top|most expensive|paling (?:banyak|besar|mahal))(?: one| category| kategori)?$',
+              ).hasMatch(plain):
+        return last.plus({
+          Say.most: re(r'category|kategori').hasMatch(plain) ? Say.budget : '1',
+        });
+      // "On grab"
+      case Do.spent
+          when last[Say.from] != null &&
+              re(
+                r'^(?:and |how about |what about )?(?:on|at|for|kat|untuk)\s',
+              ).hasMatch(said) &&
+              !RegExp(r'\d').hasMatch(said) &&
+              dayOnly(said) == null &&
+              !re(
+                r'\b(?:week|month|year|minggu|bulan|tahun)\b',
+              ).hasMatch(plain) &&
+              namedBudget(plain, book.budgets) == null:
+        return Order(Do.spent, {
+          Say.from: last[Say.from]!,
+          Say.until: last[Say.until]!,
+          Say.unknown: plain,
+        });
+      // "This month", after what is left
+      case Do.left
+          when re(r'^(?:this month|bulan (?:ni|ini))$').hasMatch(plain):
+        return last;
+      case Do.left || Do.spent when whole:
+        return null;
+      case Do.left || Do.spent
+          when !clear ||
+              read.what == Do.spent ||
+              // "Last month?" asks. "It was yesterday" moves the last spend.
+              read.what == Do.day &&
+                  !re(
+                    r'\b(?:it|that|was|actually|sebenarnya|change|tukar|move)\b',
+                  ).hasMatch(said):
+        if (this.read(said).sen != null) return null;
+        if (re(
+          r'^which(?: one| category)?$|^(?:yang )?mana(?: satu)?$',
+        ).hasMatch(plain)) {
+          return last.what == Do.left
+              ? const Order(Do.left, {Say.over: '1'})
+              : last.plus({Say.most: Say.budget});
+        }
+        if (namedBudget(plain, book.budgets) case final budget?) {
+          return Order(last.what, {
+            for (final MapEntry(:key, :value) in last.facts.entries)
+              if (key == Say.from || key == Say.until) key: value,
+            Say.budget: budget.id,
+          });
+        }
+        // The time, for the same category as before.
+        final time = readOrder(
+          'how much did i spend $plain',
+          book,
+          personal,
+          records: _mine,
+          nameOf: nameOf,
+          now: now,
+        );
+        if (time?.what != Do.spent ||
+            time![Say.unknown] != null ||
+            time[Say.budget] != null ||
+            !re(
+              r'\b(?:today|yesterday|week|month|year|semalam|hari|minggu|bulan|tahun|monday|tuesday|wednesday|thursday|friday|saturday|sunday|isnin|selasa|rabu|khamis|jumaat|sabtu|ahad)\b',
+            ).hasMatch(plain)) {
+          return null;
+        }
+        return time.plus({Say.budget: ?last[Say.budget]});
+      case Do.newJar || Do.pour || Do.saved
+          when re(r'\b(?:berapa|how much|total)\b').hasMatch(plain) &&
+              re(
+                r'\b(?:ada|now|there|inside|dalam|so far|saved|terkumpul)\b',
+              ).hasMatch(plain):
+        return const Order(Do.saved);
+      case Do.newJar || Do.pour:
+        final sen = re(
+          r'^(?:add|put|save|tambah|masuk(?:kan)?|simpan)\s+(\S+(?:\s+ringgit)?)(?:\s+(?:in|into|to|dalam|ke)(?: it| that| tu)?)?$',
+        ).firstMatch(plain)?[1];
+        final jar =
+            book.openJars.where((j) => j.id == last[Say.jar]).firstOrNull ??
+            book.openJars
+                .where(
+                  (j) => j.name.toLowerCase() == last[Say.name]?.toLowerCase(),
+                )
+                .firstOrNull;
+        return jar == null || sen == null || readAmount(sen) == null
+            ? null
+            : Order(Do.pour, {Say.jar: jar.id, Say.sen: '${readAmount(sen)}'});
+      // "Make it 450"
+      case Do.setBudget
+          when last[Say.budget] != null &&
+              re(
+                r'^(?:(?:no|actually|sorry|eh|make (?:it|that)|change (?:it |that )?to|change (?:it|that)|set (?:it )?(?:to )?|tukar(?: jadi| ke)?|jadi(?:kan)?|ubah(?: jadi| ke)?|sebenarnya|silap)\s+)+(\S+(?:\s+ringgit)?)$',
+              ).hasMatch(plain):
+        final sen = readAmount(
+          plain.replaceFirst(
+            re(
+              r'^(?:(?:no|actually|sorry|eh|make|it|that|change|to|set|tukar|jadi(?:kan)?|ke|ubah|sebenarnya|silap)\s+)+',
+            ),
+            '',
+          ),
+        );
+        return sen == null
+            ? null
+            : Order(Do.setBudget, {
+                Say.budget: last[Say.budget]!,
+                Say.sen: '$sen',
+              });
+      case Do.setBudget || Do.newCategory
+          when re(
+            r'^(?:monthly|every month|each month|a month|sebulan|setiap bulan|bulanan)$',
+          ).hasMatch(plain):
+        return const Order(Do.fine);
+      case Do.guide:
+        if (last[Say.guide] == Guide.deleteSpend.name &&
+            re(r'^(?:all|everything|semua)\b').hasMatch(plain)) {
+          return const Order(Do.wipe);
+        }
+        return re(
+              r"^(?:where(?:'s|’s|s| is)? (?:that|it)|(?:kat |di )?mana(?: tu)?|show me|take me there)$",
+            ).hasMatch(plain)
+            ? last
+            : null;
+      // More about something that nobody here knows.
+      case Do.unsure when last[Say.guide] == null:
+        return !clear && !RegExp(r'\d').hasMatch(said) ||
+                read?.what == Do.again ||
+                re(
+                  r'^(?:pls|please|sure ah|really|betul ke|tolong la)$',
+                ).hasMatch(plain)
+            ? const Order(Do.unsure)
+            : null;
+      case _:
+        return null;
+    }
   }
 
   _Answer _dropped(Waiting w) => _Answer(
@@ -582,7 +811,14 @@ extension Orders on Controller {
     return true;
   }
 
-  static const _loose = {Do.hello, Do.thanks, Do.fine, Do.again, Do.amount};
+  static const _loose = {
+    Do.hello,
+    Do.talk,
+    Do.thanks,
+    Do.fine,
+    Do.again,
+    Do.amount,
+  };
 
   bool _isTalk(Waiting w) =>
       readWaitingOwn(w) == null &&
@@ -608,6 +844,7 @@ extension Orders on Controller {
             Do.help,
             Do.guide,
             Do.unsure,
+            Do.talk,
           }.contains(note.order?.what),
         )
       : _answer(label, note.order!.plus(facts), tapped: true);
@@ -681,6 +918,10 @@ extension Orders on Controller {
 
   /// What [said] answers to the question of [note]. Null when it is something
   /// else.
+  /// Whether the last answer asked how much.
+  bool get waitsForMoney =>
+      openNote?.want == Want.sen || openNote?.want == Want.monthly;
+
   Map<String, String>? _factsIn(String said, Note note) {
     final order = note.order!;
     final sen = readAmount(said);
@@ -694,6 +935,32 @@ extension Orders on Controller {
         return null;
       case Want.sen || Want.monthly:
         if (sen != null) return {Say.sen: '$sen'};
+        if (order.what == Do.newWallet &&
+            RegExp(
+              r'^(?:rm ?)?0+(?:\.0+)?$|^(?:zero|empty|none|nothing|nil|kosong|takde|tak ada|xde|sifar)(?: (?:yet|lagi|je|now))?$',
+              caseSensitive: false,
+            ).hasMatch(said)) {
+          return const {Say.sen: '0'};
+        }
+        // "Set budget 150", "target 5000", "put 100 in it"
+        final bare = said
+            .replaceFirst(
+              RegExp(
+                r"^(?:(?:set|put|make|letak|add|the|a|its|it's|it is|it|is|to|at|monthly|budget|bajet|limit|target|goal|baki|awal|balance|opening|amount|jumlah|ada|about|around|dalam|sekarang|now)\s+)+",
+                caseSensitive: false,
+              ),
+              '',
+            )
+            .replaceFirst(
+              RegExp(
+                r'(?:\s+(?:in it|inside|in there|for it|je|ya|la|only|now|please|pls))+$',
+                caseSensitive: false,
+              ),
+              '',
+            );
+        if (bare != said && readAmount(bare) != null) {
+          return {Say.sen: '${readAmount(bare)}'};
+        }
         // "100 a month"
         if (RegExp(
               r'^(\S+(?:\s+(?:ringgit|rm))?)\s+(?:a month|per month|monthly|sebulan)$',
@@ -710,11 +977,42 @@ extension Orders on Controller {
       case Want.name:
         // "Lunch 18" is not what the new one is called.
         if (said.split(' ').length > 5) return null;
-        if (!money) return {Say.name: titled(said)};
+        if (!money) {
+          final name = said.replaceFirst(
+            RegExp(
+              r"^(?:(?:it.?s|its|for|untuk|called|nama(?:nya)?|a|my|the)\s+)+(?=\S)",
+              caseSensitive: false,
+            ),
+            '',
+          );
+          return {Say.name: titled(name)};
+        }
         final parsed = parseSpend(said);
+        // "RM 10 a day" and "change to 40" are no names.
+        if (RegExp(
+          r'^(?:(?:a|per|every|each|setiap) \w+|sehari|sebulan|seminggu|daily|monthly|weekly|(?:no|actually|sorry|change|make|set|add|put|target|tukar)\b.*)$',
+          caseSensitive: false,
+        ).hasMatch(parsed.name)) {
+          return null;
+        }
         return read(said).budget != null || parsed.name.isEmpty
             ? null
             : {Say.name: titled(parsed.name), Say.sen: '${parsed.sen}'};
+      // "Makan 600", when it asked which budget
+      case Want.budget
+          when money &&
+              order.what == Do.setBudget &&
+              order.sen == null &&
+              namedBudget(
+                    parseSpend(said.replaceFirst(_forWhat, '')).name,
+                    book.budgets,
+                  ) !=
+                  null:
+        final parsed = parseSpend(said.replaceFirst(_forWhat, ''));
+        return {
+          Say.budget: namedBudget(parsed.name, book.budgets)!.id,
+          Say.sen: '${parsed.sen}',
+        };
       case _ when money:
         return null;
       case Want.day:
@@ -724,8 +1022,17 @@ extension Orders on Controller {
         final wallet = namedWallet(said, personal.wallets);
         return wallet == null ? null : {Say.wallet: wallet.id};
       case Want.budget:
-        final budget = parseBudget(said, book.budgets);
-        return budget == null ? null : {Say.budget: budget};
+        final name = said.replaceFirst(
+          RegExp(r'^(?:for|untuk)\s+', caseSensitive: false),
+          '',
+        );
+        final budget = parseBudget(name, book.budgets);
+        // "For pets" can become a category of its own.
+        return budget != null
+            ? {Say.budget: budget}
+            : order.what == Do.setBudget && name != said
+            ? {Say.unknown: titled(name)}
+            : null;
       case Want.jar:
         final jar = namedJar(said, book.openJars);
         return jar == null ? null : {Say.jar: jar.id};
@@ -849,6 +1156,23 @@ extension Orders on Controller {
           (label: tr('New category'), facts: {_run: Do.newCategory.name}),
           all(tr('What else can I ask?')),
         ];
+      case Do.talk:
+        return switch (Talk.values.asNameMap()[order![Say.talk]]) {
+          Talk.lost => [
+            (label: tr('What can you do?'), facts: {_run: Do.help.name}),
+          ],
+          Talk.ask => [all(tr('What can I ask?'))],
+          Talk.broke || Talk.overspent || Talk.bored => [
+            (label: tr('How much is left?'), facts: {_run: Do.left.name}),
+          ],
+          Talk.maker => [
+            (label: tr('Take me there'), facts: {_place: Spot.about.name}),
+          ],
+          Talk.upset => [
+            (label: tr('Report a bug'), facts: {_place: Spot.bug.name}),
+          ],
+          _ => const [],
+        };
       case Do.unsure:
         return [
           all(
@@ -933,6 +1257,7 @@ extension Orders on Controller {
           : tr('I don’t know that one yet. It may be in my list of questions.'),
     ),
     Do.hello => _Answer(tr('Hey! What did you spend today?')),
+    Do.talk => _Answer(_chat(o)),
     Do.thanks => _Answer(tr('Anytime!')),
     Do.fine => const _Answer('👌'),
     Do.wipe => _Answer(
@@ -946,6 +1271,13 @@ extension Orders on Controller {
       _ => tr('You can do that in Settings.'),
     }),
   };
+
+  /// The answer to small talk, another one each time.
+  String _chat(Order o) {
+    final talk = Talk.values.asNameMap()[o[Say.talk]] ?? Talk.here;
+    final said = _notes.where((n) => n.order?[Say.talk] == talk.name).length;
+    return talk.replies[said % talk.replies.length];
+  }
 
   /// The answer to a question about anything else, never the last one again.
   String _politeNo() {
@@ -1054,7 +1386,7 @@ extension Orders on Controller {
       return _Answer(
         name == null
             ? tr('Which one do you mean?')
-            : tr('I can’t find “{text}” Is it one of these?', {'text': name}),
+            : tr('I can’t find “{text}”. Is it one of these?', {'text': name}),
         want: Want.item,
       );
     }
@@ -1370,6 +1702,9 @@ extension Orders on Controller {
   _Answer _renameCategory(Order o) {
     final budget = book.budget(o[Say.budget]);
     final name = o[Say.name];
+    if (budget == null && o[Say.unknown] != null) {
+      return _unknown(o[Say.unknown]!);
+    }
     if (budget == null || name == null || name.isEmpty) {
       return _Answer(tr('You can do that in Settings.'));
     }
@@ -1536,6 +1871,11 @@ extension Orders on Controller {
         (open.length == 1 && o[Say.unknown] == null ? open.single : null);
     if (jar == null) {
       final name = o[Say.unknown];
+      if (o[Say.out] != null) {
+        return open.isEmpty
+            ? _Answer(tr('No savings yet. Try “New goal Holiday 2000”.'))
+            : _Answer(tr('Which jar is it for?'), want: Want.jar);
+      }
       if (o[Say.sure] != null || open.isEmpty && name == null) {
         return _newJar(
           Order(Do.newJar, {Say.name: ?name}),
@@ -1600,7 +1940,44 @@ extension Orders on Controller {
     final n => tr('with {count} days to go', {'count': n}),
   };
 
+  /// "Am I over budget?"
+  _Answer _over() {
+    final over = [
+      for (final b in book.planned)
+        if (book.left(b, month) < 0) b,
+    ]..sort((a, b) => book.left(a, month).compareTo(book.left(b, month)));
+    final left = book.leftTotal(month);
+    return _Answer(
+      over.isNotEmpty
+          ? over.take(4).map(_standing).join('\n')
+          : left < 0
+          ? tr('You’re {money} over your budgets this month.', {
+              'money': rm(-left),
+            })
+          : tr('No, nothing is over. You have {money} left, {days}.', {
+              'money': rm(left),
+              'days': _toGo,
+            }),
+    );
+  }
+
+  /// "How much can I spend a day?"
+  _Answer _daily() {
+    final left = book.leftTotal(month);
+    final days = daysLeft(now) + 1;
+    return _Answer(
+      tr(
+        'That’s about {money} a day until the month ends. You have {left} left in all.',
+        {'money': rm(left ~/ days ~/ 100 * 100), 'left': rm(left)},
+      ),
+    );
+  }
+
   _Answer _left(Order o) {
+    if (book.planned.isNotEmpty) {
+      if (o[Say.over] != null) return _over();
+      if (o[Say.daily] != null && book.leftTotal(month) > 0) return _daily();
+    }
     final budget =
         book.budget(o[Say.budget]) ??
         (o[Say.unknown] == null
@@ -1724,6 +2101,17 @@ extension Orders on Controller {
   }
 
   _Answer _spent(Order o) {
+    if (o[Say.most] == Say.before) {
+      final last = _mine.where((e) => e.kind == Kind.spend).firstOrNull;
+      return _Answer(
+        last == null
+            ? tr('Nothing written down yet.')
+            : tr('The last one is {item}, {day}.', {
+                'item': _called(last),
+                'day': dayName(last.day, now).toLowerCase(),
+              }),
+      );
+    }
     final from = o[Say.from]!, until = o[Say.until]!;
     var budget = book.budget(o[Say.budget]);
     final when = _when(from, until);
@@ -1754,6 +2142,10 @@ extension Orders on Controller {
       spends = spends.where((e) => e.budget == budget!.id).toList();
     }
     if (spends.isEmpty) {
+      // Grab is only one of the things in Transport.
+      if (o[Say.unknown] case final word? when o[Say.budget] == null) {
+        about = '“$word”';
+      }
       return _Answer(
         about == null
             ? tr('{when}: nothing spent.', {'when': when})
@@ -1823,6 +2215,14 @@ extension Orders on Controller {
   }
 
   _Answer _wallets(Order o) {
+    if (o[Say.unknown] case final name?) {
+      return _Answer(
+        tr(
+          'You don’t have a wallet for “{text}” yet. Type “New wallet {text}” to add it.',
+          {'text': name.length < 5 ? name.toUpperCase() : titled(name)},
+        ),
+      );
+    }
     final one = personal.wallet(o[Say.wallet]);
     if (hidden) {
       return _Answer(

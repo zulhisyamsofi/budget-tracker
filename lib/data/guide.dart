@@ -93,7 +93,7 @@ enum Guide {
     '$_delete|kick(?: out)?|keluarkan',
   ], go: Spot.family),
   familySees([
-    '$_family|they|dia',
+    '$_family|they|dia|she|he',
     r'see|sees|know|knows|private|privacy|visible|look at|nampak|tengok|tahu|peribadi',
   ]),
   join(
@@ -218,7 +218,7 @@ enum Guide {
   ], go: Spot.budgets),
   bigNumber([
     r'(?:big |top |large )number|number (?:at|on) (?:the )?top|number (?:mean|above)|nombor (?:besar|kat atas)|'
-        r'left for',
+        r'left for$|left for.* mean',
   ]),
   bills([
     r'recurring|subscriptions?|repeat\w*|remind\w*|notif\w*|due|ingatkan|peringatan|every month|monthly|setiap bulan|'
@@ -261,7 +261,7 @@ enum Guide {
   ], go: Spot.about),
   report([
     r'bugs?|problems?|report\w*|feedback|contact|support|not working|doesn.?t work|crash\w*|developer|suggest\w*|'
-        r'(?:made|make|built|created|develops?) (?:this|the|it|you)|masalah|lapor\w*|cadangan|siapa buat',
+        r'masalah|lapor\w*|cadangan',
   ], go: Spot.bug),
   safe([
     r'safe|secure|private|privacy|stored?|stores|saved online|server|cloud|hack\w*|who can see|see my|'
@@ -272,7 +272,7 @@ enum Guide {
   ]),
   free([
     r'free|percuma|ads?|iklan|premium|subscribe|'
-        r'(?:app|this|it) cost|(?:pay|bayar) (?:for |to use |untuk )?(?:this|the|it|app|guna)',
+        r'(?:app|this|it) cost|(?:pay|bayar) (?:for |to use |untuk |ke )?(?:this|the|it|app|guna)',
   ]),
   settings([r'settings?|tetapan|setup'], go: Spot.settings);
 
@@ -345,7 +345,9 @@ final _asks = _re(
   r'(?:telefon|phone|fon) (?:(?:aku|saya|ni) )*(?:hilang|rosak)|'
   r'(?:my )?(?:family|keluarga|partner|wife|husband|isteri|suami) (?:(?:aku|saya) )?(?:boleh|can|nampak))\b|'
   // "App ni free ke?"
-  r'^(?:kena|perlu|app|aplikasi|data|rekod)\b.* ke$|'
+  r'^(?:kena|perlu|app|aplikasi|data|rekod)\b.* ke(?: (?:app |aplikasi )?(?:ni|guna))?$|'
+  // "Credit card boleh?", "dark mode where"
+  r'^(?:[\w-]+ ){1,3}(?:boleh(?: ke| tak)?|where|kat mana|di mana|mana|how)$|'
   // "It picked the wrong one, how do I change it?"
   r'^.*[,;] ?(?:how (?:do|can|to)|where|can i|what do|(?:macam|mcm) ?mana|camne)\b',
 );
@@ -372,6 +374,7 @@ final _bare = {
     r'(?:past|old|older|previous) (?:spend\w*|expenses?|records?|transactions?|months?)|(?:belanja|rekod) (?:lama|lepas))(?: (?:screen|page))?$',
   ),
   Guide.language: _re(
+    r'^(?:in |dalam )?(?:english|malay|melayu|bahasa melayu|bahasa inggeris|inggeris|bm|bi)$|'
     r'^(?:change|switch|set|use|tukar|ubah|pakai|guna)\b.*\b(?:language|bahasa|malay|melayu|english|inggeris)$',
   ),
   Guide.look: _re(
@@ -382,7 +385,15 @@ final _bare = {
   ),
   Guide.export: _re(r'^export(?: my (?:data|records|spendings?))?$'),
   Guide.backup: _re(r'^(?:back ?up|sandaran)(?: my (?:data|records))?$'),
-  Guide.newPhone: _re(r'^restore(?: my (?:data|records))?$'),
+  Guide.editCategories: _re(
+    r'^(?:(?:show|see|view|list|tunjuk|tengok|senarai) )(?:me )?(?:all )?(?:my |the )?(?:categories|kategori)(?: (?:aku|saya))?$',
+  ),
+  Guide.split: _re(
+    r'^split (?:(?:it|this|that|the bill|bill|lunch|dinner|equally|evenly|half) ?)+(?:(?:with|dengan) .+)?$|^bahagi dua(?: dengan .+)?$',
+  ),
+  Guide.newPhone: _re(
+    r'^(?:i )?(?:lost|forgot|lupa|hilang) (?:my |the )?(?:backup )?(?:code|kod)$|^restore(?: my (?:data|records))?$',
+  ),
   Guide.tour: _re(r'^(?:tutorial|guide|show me around|walkthrough)$'),
 };
 
@@ -406,15 +417,51 @@ bool surelyAsks(String said) {
 /// Talk that no budget app is for, also without a question word.
 final _idle = _re(
   r"^(?:tell me (?:a|an|about|something)|sing|write (?:me )?(?:a|an)|translate|recommend|explain|play (?:me|some|a)|"
-  r"let'?s (?:talk|chat)|cerita(?:kan)?(?: (?:aku|kat aku))? (?:lawak|jenaka|kisah|sesuatu)|buat lawak|nyanyi)\b(?=.* )",
+  r"let'?s (?:talk|chat)|call me|wake me|order (?:me|some|a)|book (?:me|a)|cerita(?:kan)?(?: (?:aku|kat aku))? (?:lawak|jenaka|kisah|sesuatu)|buat lawak|nyanyi)\b(?=.* )",
+);
+
+/// Other things that a chatbot is asked for.
+final _elsewhere = RegExp(
+  r'^(?:what(?: is|.s)? (?:the )?time(?: is it)?(?: now)?|pukul berapa(?: sekarang)?|(?:how is |hows )?(?:the )?weather\b.*|cuaca\b.*|(?:hari ni )?(?:nak )?hujan(?: ke| tak)?|'
+  r'(?:boleh |can you )?translate\b.*|terjemah\w*\b.*|.+ in (?:french|english|malay|chinese|mandarin|tamil|japanese|korean|arabic|spanish)|'
+  r'(?:nak |bagi |give me )?(?:nombor (?:toto|ekor|4d)|toto numbers?|4d numbers?|lottery numbers?)|'
+  r'(?:order|book|call|find|get|play|buy|send) .+ (?:for me|pls|please|untuk aku|untuk saya)|(?:write|do|finish|buat) (?:me )?(?:my |a |an )(?:assignment|homework|essay|poem|resume|email|song|letter)|buat(?:kan)? (?:assignment|homework|kerja rumah)\b.*|'
+  r'(?:jom|let.?s) (?:lepak|hang ?out|chill|chat|sembang|main)|knock knock joke|'
+  r'(?:(?:nak |ada |bagi |cari |give me |find |any )*(?:resepi|resipi|recipes?)(?: (?:for|untuk|of))?|macam mana (?:nak )?masak|how (?:to|do i) (?:cook|bake)|(?:nak )?masak apa) ?.*|'
+  r'(?:(?:tolong |boleh |can you |please )*(?:buat(?:kan)?|tulis(?:kan)?|karang(?:kan)?|write|compose|make|draft)(?: (?:me|aku|saya|satu|a|an|sikit|some))* (?:pantun|sajak|puisi|cerita|karangan|surat|lagu|caption|poems?|poetry|stor(?:y|ies)|essay|letter|email|songs?|jokes?|rap)\b.*)|'
+  r'(?:solve|kira(?:kan)?) (?:this |my )?(?:math|maths|homework|soalan matematik)|(?:what is |what.?s |berapa )?\d+ ?[x*+/] ?\d+(?: ?=)? ?(?:berapa|equals?|\?)*|'
+  r'(?:siapa|who is|who.?s|apa itu|what is a) (?!hutang|owe|yang|berhutang|kau|awak|you|this|that|your|my|the (?:maker|owner|developer))\p{L}+(?: \p{L}+)?|'
+  r'(?:the |latest |any )?(?:news|berita)(?: (?:today|hari ni|hari ini|terkini|semasa))?|(?:play|pasang|mainkan|put on) (?:some )?(?:music|lagu|songs?|spotify|video|youtube)\b.*|'
+  r'(?:set|pasang|buat) (?:an? )?(?:alarm|timer|jam loceng)\b.*|(?:remind me|ingatkan (?:aku|saya))(?!.*\b(?:bills?|bil|bayar|pay)\b).*|(?:open|buka) (?:whatsapp|youtube|tiktok|instagram|facebook|google|shopee|lazada|camera|maps?)|'
+  r'(?:call|text|telefon|whatsapp) (?!it\b|that\b|the\b|this\b)\p{L}+|(?:send|hantar) (?:a )?(?:message|mesej|whatsapp|email)\b.*|'
+  r'(?:cari|carikan|find|book|tempah) (?:me )?(?:a |an )?(?:cheap )?(?:tiket|tickets?|flights?|hotels?|restaurants?|kedai|jobs?|kerja)\b.*|'
+  r'(?:where to|what to|where should i|what should i|nak|(?:aku |saya )?nak) (?:eat|makan|have for)(?: (?:apa|mana|kat mana|for))?(?: (?:lunch|dinner|breakfast|today|tonight|hari ni|malam ni|ni|ya|eh|now))*|(?:cadang(?:kan)?|recommend|suggest)(?: (?:me|a|some))* .+|'
+  r'(?:(?:harga|price of|gold) )(?:emas|gold|bitcoin|btc|price|minyak|petrol|saham|rumah)\b.*|(?:usd|sgd|myr|rm|eur|gbp|idr|thb) (?:to|ke) (?:usd|sgd|myr|rm|eur|gbp|idr|thb)|(?:kurs|kadar tukaran|exchange rate)\b.*|'
+  r'(?:should i |patut ke (?:aku )?|boleh ke )?(?:invest|labur|trade|beli) (?:in |dalam )?(?:crypto|bitcoin|btc|saham|stocks?|forex|emas|gold)(?: (?:ok|okay|ke|tak|bagus|now))*|(?:which|what) (?:bank|phone|car|card) (?:is|to) (?:the )?(?:best|better|good|buy)\b.*)$',
+  caseSensitive: false,
+  unicode: true,
 );
 final _wonders = _re(
   r"^(?:what|who|whose|which|when|apa|siapa|bila)(?:'s|'re)? .* .*\?$",
 );
 
+/// Whether [text] asks for something that has nothing to do with money.
+bool asksElsewhere(String text) {
+  final said = text.trim().replaceFirst(RegExp(r'[?.!\s]+$'), '');
+  // "Buy lunch 12 for me" is a spend.
+  return _elsewhere.hasMatch(said) &&
+      (!RegExp(r'\d').hasMatch(said) ||
+          RegExp(r'\d ?[x*+/] ?\d|\balarm\b|\btimer\b').hasMatch(said));
+}
+
+bool isElsewhere(String text) =>
+    _elsewhere.hasMatch(text.trim().replaceFirst(RegExp(r'[?.!\s]+$'), ''));
+
 /// Whether [text] only makes conversation, such as "Tell me a joke".
 bool justTalks(String text) =>
-    _idle.hasMatch(text.trim()) || _wonders.hasMatch(text.trim());
+    _idle.hasMatch(text.trim()) ||
+    isElsewhere(text) ||
+    _wonders.hasMatch(text.trim());
 
 /// Words that this app has something to do with.
 final _ours = _words(

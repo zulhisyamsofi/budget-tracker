@@ -1146,8 +1146,8 @@ const malay = <String, String>{
   'The wallet': 'Dompet',
   'Done, it’s gone again.': 'Done, dah buang semula.',
   'Okay, I put that change back in.': 'Okay, dah tukar balik.',
-  'Hmm, I didn’t get that Try “Lunch 18” or “Undo”, or ask “What can you do?”':
-      'Eh, tak faham la Cuba macam “Nasi lemak 8” atau “Undo”, atau tanya “Boleh buat apa?”',
+  'Hmm, I didn’t get that. Try “Lunch 18” or “Undo”, or ask “What can you do?”':
+      'Eh, tak faham la. Cuba macam “Nasi lemak 8” atau “Undo”, atau tanya “Boleh buat apa?”',
   'Bring it back': 'Bawa balik',
   'Okay, never mind then.': 'Okay, takpe.',
   'Okay, I’ll leave it as it was.': 'Okay, kita biar je macam tu.',
@@ -1163,6 +1163,111 @@ const malay = <String, String>{
   'What did I spend today?': 'Hari ni spend apa?',
   'I can do quite a bit! Try these:\n“Undo” or “Delete lunch”\n“Change it to 20”\n“New category Pets”\n“Food budget 600”\n“How much is left for food?”':
       'Macam-macam boleh! Cuba ni:\n“Undo” atau “Padam nasi lemak”\n“Tukar jadi 20”\n“Tambah kategori Kucing”\n“Bajet makan 600”\n“Berapa baki makan?”',
+  'I’m really sorry you’re going through this. I’m only a budget app, but you don’t have to carry it alone. Please talk to someone you trust, or call Befrienders at 03-7627 2929, any time, day or night. If you’re in danger now, call 999.':
+      'Aku betul-betul simpati dengan apa yang kau lalui. Aku app bajet je, tapi kau tak perlu tanggung sorang-sorang. Tolong cakap dengan orang yang kau percaya, atau call Befrienders di 03-7627 2929, bila-bila masa, siang atau malam. Kalau kau dalam bahaya sekarang, call 999.',
+  'I’m good, thanks for asking! Hope your day is going well too.':
+      'Aku okay je, thanks sebab tanya! Harap hari kau pun okay.',
+  'Doing great, thank you! Hope you are too.':
+      'Baik je, terima kasih! Harap kau pun sama.',
+  'All good here, and ready when you are. Thanks for asking!':
+      'Semua okay kat sini, ready bila-bila je. Thanks tanya!',
+  'Glad to hear it! I’m here whenever you spend something.':
+      'Baguslah macam tu! Nanti ada spend apa-apa, bagitahu je.',
+  'Happy to hear that! Have a good one.':
+      'Seronok dengar! Semoga hari kau best.',
+  'Sounds like a long day. Take it easy, your budget can wait.':
+      'Penat betul hari ni ya. Rehat dulu, bajet boleh tunggu.',
+  'Hope you get some rest soon. I’ll be here later too.':
+      'Harap kau dapat rehat nanti. Aku ada je kat sini.',
+  'That’s a hard spot to be in. One small step at a time, okay?':
+      'Memang tak senang bila macam tu. Slow-slow okay, sikit-sikit.',
+  'It happens to a lot of us. Let’s take it one day at a time.':
+      'Ramai je yang kena macam ni. Kita ambil satu hari satu masa.',
+  'It happens! Noticing it is already a good step.':
+      'Biasalah tu! Dah sedar pun kira satu langkah yang bagus.',
+  'Don’t be too hard on yourself. The next few days still count.':
+      'Jangan marah diri sendiri sangat. Hari-hari lepas ni masih boleh jimat.',
+  'Go get something nice! Tell me what it costs after.':
+      'Pergilah makan sedap-sedap! Nanti bagitahu berapa.',
+  'Time to eat, then! I’ll keep count for you.':
+      'Jom makan! Bab kira tu serah kat aku.',
+  'I’m not much of an entertainer, sorry. We could look at your spends, though.':
+      'Sorry, aku tak pandai bab hiburan. Tapi kita boleh tengok spending kau.',
+  'Aw, thank you! That’s nice to hear.': 'Alaa, terima kasih! Seronok dengar.',
+  'Thank you! You’re doing the hard part, though.':
+      'Terima kasih! Tapi yang susah tu kau yang buat.',
+  'Aw, that’s sweet! I’m always here for you and your budget.':
+      'Alaa, sweetnya! Aku sentiasa ada untuk kau dan bajet kau.',
+  'Sorry about that. If something went wrong, you can type “Undo”, or tell us with “Report a bug” in Settings.':
+      'Sorry pasal tu. Kalau ada yang tak kena, taip “Undo”, atau bagitahu kat “Lapor masalah” dalam Tetapan.',
+  'I’m sorry I let you down. Tell us what happened with “Report a bug” in Settings, so it can be fixed.':
+      'Sorry sebab buat kau kecewa. Cerita apa jadi kat “Lapor masalah” dalam Tetapan, supaya boleh dibaiki.',
+  'Bye! Talk to you soon.': 'Bye! Nanti kita sembang lagi.',
+  'See you! Take care.': 'Jumpa lagi! Jaga diri.',
+  'Good night! Rest well.': 'Selamat malam! Rehat cukup-cukup.',
+  'Yes, I’m here! What do you need?': 'Ya, aku ada! Nak apa?',
+  'No worries, it’s simple! Type what you bought and the price, like “Lunch 18”. I’ll do the counting.':
+      'Takpe, senang je! Taip apa yang kau beli dengan harga, macam “Nasi lemak 8”. Aku yang kira.',
+  'Sure, ask away! Money questions are what I’m best at.':
+      'Boleh, tanya je! Soalan pasal duit memang aku paling pandai.',
+  'I was made by zulhisyamsofi. You can read more about me in Settings.':
+      'Aku dibuat oleh zulhisyamsofi. Boleh baca lagi pasal aku kat Tetapan.',
+  'No rush, take your time.': 'Takde hal, ambil masa kau.',
+  'That’s okay. I’m here when you know.': 'Takpe. Dah tahu nanti, bagitahu je.',
+  'How much is it? Ask me with the price, like “Can I afford shoes 200?”, and I’ll check.':
+      'Berapa harganya? Tanya sekali dengan harga, macam “Boleh beli kasut 200?”, nanti aku check.',
+  'Nice! I haven’t added it yet. When the money comes in, type it like “Salary 5000”.':
+      'Bestnya! Aku belum masukkan lagi. Bila duit dah masuk, taip macam “Gaji 5000”.',
+  'Thank you! Wishing you all the best too.':
+      'Terima kasih! Semoga yang baik-baik untuk kau juga.',
+  'I live on numbers, so I’m full! Hope you’ve had something nice.':
+      'Aku makan nombor je, dah kenyang! Harap kau dah makan sedap-sedap.',
+  'You’ve got this! I’m on your side.': 'Kau boleh! Aku sokong kau.',
+  'Good luck! I believe in you.': 'Semoga berjaya! Aku percaya kau boleh.',
+  'That’s wonderful news! I’m so happy for you.':
+      'Wah, berita baik! Tumpang gembira.',
+  'Congrats! You deserve it.': 'Tahniah! Memang patut pun kau dapat.',
+  'I know, everything adds up these days. We’ll keep an eye on it.':
+      'Betul, semua benda makin naik sekarang. Kita jaga sama-sama.',
+  'Waiting for your pay is never fun. I hope it comes in soon.':
+      'Memang tak best tunggu gaji. Harap cepat masuk.',
+  'We’ve all been there. One spend doesn’t undo your good work.':
+      'Semua orang pernah rasa. Satu spending tak rosakkan usaha kau.',
+  'Be gentle with yourself. Writing it down already helps.':
+      'Jangan salahkan diri sangat. Kau catat ni pun dah bagus.',
+  'Sorry for the wait! Closing the app and opening it again often helps. If it stays slow, tell us with “Report a bug” in Settings.':
+      'Sorry lambat! Cuba tutup app dan buka balik. Kalau masih lambat, bagitahu kat “Lapor masalah” dalam Tetapan.',
+  'Nothing written down yet.': 'Belum ada apa-apa yang dicatat.',
+  'The last one is {item}, {day}.': 'Yang terakhir {item}, {day}.',
+  'I can’t save by myself yet, but you can add to a jar any time. Try “Save 10 for Holiday”.':
+      'Aku belum boleh simpan sendiri, tapi kau boleh isi tabung bila-bila masa. Cuba “Simpan 10 untuk Cuti”.',
+  'It sounds like someone else paid, so I saved nothing. If you’ll pay them back, type it like “Owe Ali 15”.':
+      'Macam orang lain yang bayar, so aku tak simpan apa-apa. Kalau kau nak bayar balik, taip macam “Pinjam 15 dari Ali”.',
+  'I only keep budgets for a whole month, so I changed nothing. To set one, type “Food budget 300”.':
+      'Aku simpan bajet untuk sebulan je, so takde apa yang berubah. Nak set, taip “Bajet makan 300”.',
+  'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':
+      'Rasanya nombor tu bukan duit, so aku tak simpan apa-apa. Kalau memang spend, taip dengan RM, macam “Makan RM 8”.',
+  'What can you do?': 'Boleh buat apa?',
+  'One that works for many people: put a little aside on payday, before you spend anything. Start small, like “New goal Holiday 500”.':
+      'Cara yang ramai orang buat: simpan sikit bila gaji masuk, sebelum mula spend. Start kecil dulu, macam “Tabung baru Cuti 500”.',
+  'Try a small limit for the category you use most, like “Food budget 600”. I’ll tell you when it runs low.':
+      'Cuba letak had untuk kategori yang kau selalu guna, macam “Bajet makan 600”. Bila dah nak habis, aku bagitahu.',
+  'That’s something to be proud of! Keep it up.':
+      'Memang patut bangga! Teruskan.',
+  'Well done! Small steps like that add up.':
+      'Syabas! Sikit-sikit, lama-lama jadi bukit.',
+  'I’m sorry it’s a rough one. Be kind to yourself today.':
+      'Simpati dengan kau. Jaga diri baik-baik hari ni ya.',
+  'Sorry to hear that. I hope it gets lighter soon.':
+      'Sedih dengar. Harap semuanya makin okay nanti.',
+  'Welcome! Just type what you buy and the price, like “Lunch 18”, and I’ll keep count.':
+      'Selamat datang! Taip je apa yang kau beli dengan harga, macam “Nasi lemak 8”, nanti aku kira.',
+  'No, nothing is over. You have {money} left, {days}.':
+      'Takde yang terlebih. Ada lagi {money}, {days}.',
+  'That’s about {money} a day until the month ends. You have {left} left in all.':
+      'Lebih kurang {money} sehari sampai hujung bulan. Semua sekali ada lagi {left}.',
+  'You don’t have a wallet for “{text}” yet. Type “New wallet {text}” to add it.':
+      'Dompet “{text}” takde lagi. Type “Dompet baru {text}” untuk tambah.',
   'Hey! What did you spend today?': 'Hey! Hari ni spend apa?',
   'Anytime!': 'No hal!',
   'I only remove one thing at a time here, to be safe. To erase everything, go to Settings.':
@@ -1181,8 +1286,8 @@ const malay = <String, String>{
   'Done, that’s back the way it was.': 'Done, dah jadi macam asal.',
   'There is nothing to bring back.': 'Takde apa nak bawa balik.',
   'Which one do you mean?': 'Yang mana satu?',
-  'I can’t find “{text}” Is it one of these?':
-      'Tak jumpa “{text}” Salah satu yang ni ke?',
+  'I can’t find “{text}”. Is it one of these?':
+      'Tak jumpa “{text}”. Salah satu yang ni ke?',
   'Done, I removed {item}.': 'Done, dah buang {item}.',
   '{name} is {money} over this month.': '{name} dah over {money} bulan ni.',
   '{name} has {money} left this month.': '{name} ada lagi {money} bulan ni.',

@@ -107,7 +107,7 @@ final _paying = _re(r'^(?:paid|pay|paying|bayar|bagi|kasi|beri|gave|give)\b');
 const _pay = r'(?:salary|gaji|pay ?check|payday|payroll|wages?|bonus)';
 const _comesIn =
     '(?:$_pay|income|pendapatan|commission|komisen|dividends?|dividen|'
-    'cashback|refund(?:ed)?|freelance|side income|money in|duit masuk)';
+    'cashback|claims?(?= (?:from|dari))|refund(?:ed)?|interest earned|(?:side|part[ -]?time) job|freelance|side income|money in|duit masuk)';
 const _eitherWay =
     '(?:allowance|elaun|duit raya|ang ?pow|ang ?pau|pocket money|duit poket)';
 
@@ -211,23 +211,62 @@ String? readPerson(String text) {
       : name;
 }
 
-typedef _Move = ({Wallet? from, Wallet? to, bool cashOut});
+/// [lost] is for a place that is no wallet here, such as "cimb", so nothing is
+/// guessed.
+typedef _Move = ({Wallet? from, Wallet? to, bool cashOut, bool lost});
+
+/// Banks, e-wallets and other places where people keep money.
+final _place = _re(
+  r'^(?:my )?(?:maybank2?u?|mae|cimb|rhb|bsn|ambank|public bank|hong leong|hlb|bank islam|bank rakyat|affin|alliance(?: bank)?|'
+  r'uob|ocbc|hsbc|gx ?bank|aeon bank|boost(?: bank)?|bigpay|big pay|tng|touch ?.?n ?go|grab ?pay|shopee ?pay|e-?wallet|bank|asb|tabung haji|'
+  r'(?:savings?|current|bank|akaun)(?: account| acc| simpanan| semasa| bank)?|(?:other|another|different|second|2nd) (?:wallet|account|acc|bank)|(?:wallet|dompet|akaun|bank) (?:lain|satu lagi))$',
+);
+
+/// Whether [name] is a bank or an e-wallet, also when it is no wallet here.
+bool isPlace(String name) => name != 'bank' && _place.hasMatch(name);
 
 /// Reads "withdrew from maybank" and the like. Null when it is something else.
 _Move? _readMove(String text, List<Wallet> wallets) {
   final cash = cashWallet(wallets);
+  final atm = _re(r'\batm\b').hasMatch(text);
   // "At the ATM" says nothing more.
   final said = _tidy(
-    text.replaceAll(
-      _re(r'(?<=\s)(?:from|at|kat|di|dekat|dari)\s+(?:the\s+)?atm\b.*$'),
-      '',
-    ),
+    text
+        .replaceAll(RegExp('\\s*(?:->|=>|→|\u{27a1}\u{fe0f}?)\\s*'), ' to ')
+        .replaceAll(
+          _re(
+            r'(?<=\s)(?:(?:from|at|kat|di|dekat|dari)\s+(?:the\s+)?atm\b.*|atm)$',
+          ),
+          '',
+        ),
   );
   if (_re('^(.+?)\\s+$_to\\s+(.+)\$').firstMatch(said) case final m?) {
     final a = namedWallet(m[1]!, wallets), b = namedWallet(m[2]!, wallets);
     if (a != null && b != null && a != b) {
-      return (from: a, to: b, cashOut: false);
+      return (from: a, to: b, cashOut: false, lost: false);
     }
+    // "Cash to tng", without a wallet for TNG.
+    if ((a != null || _place.hasMatch(m[1]!)) &&
+        (b != null || _place.hasMatch(m[2]!)) &&
+        (a == null || b == null)) {
+      return (from: a, to: b, cashOut: false, lost: true);
+    }
+  }
+
+  // "Move bank to cash", "transfer between wallets"
+  if (_re(
+        '^(?:transfer(?:red)?|moved?|shift|pindah(?:kan)?|alih(?:kan)?|tukar(?:kan)?)\\s+(?:from\\s+|dari\\s+)?(.+?)\\s+$_to\\s+(.+)\$',
+      ).firstMatch(said)
+      case final m?) {
+    final a = namedWallet(m[1]!, wallets), b = namedWallet(m[2]!, wallets);
+    if (a != null && b != null && a != b) {
+      return (from: a, to: b, cashOut: false, lost: false);
+    }
+  }
+  if (_re(
+    r'^(?:transfer|move|pindah(?:kan)?|alih(?:kan)?) (?:between|antara) (?:my )?(?:wallets?|accounts?|dompet|akaun)$',
+  ).hasMatch(said)) {
+    return (from: null, to: null, cashOut: false, lost: true);
   }
 
   /// Takes the wallets out of the words after the verb.
@@ -257,10 +296,11 @@ _Move? _readMove(String text, List<Wallet> wallets) {
 
   if (_re(
         r'^(?:withdr(?:e|a)wn?|withdrawal|cash(?:ed)? ?out|atm|cucuk|keluarkan|'
-        r'(?:keluar|ambil|took out|take out)(?= (?:duit|cash|tunai|money|wang)\b))'
+        r'(?:keluar|ambil|took out|take out)(?= (?:duit|cash|tunai|money|wang|dari bank|from (?:the )?bank)\b)|keluar(?=\s*$))'
         r'\b(.*)$',
       ).firstMatch(said)
       case final m?) {
+    if (_re(r'^keluar\s*$').hasMatch(said) && !atm) return null;
     final part = split(m[1]!);
     final bare = isCash(part.rest) || part.rest.isEmpty
         ? null
@@ -273,7 +313,12 @@ _Move? _readMove(String text, List<Wallet> wallets) {
       return null;
     }
     final from = find(part.from) ?? bare;
-    return (from: from == cash ? null : from, to: cash, cashOut: true);
+    return (
+      from: from == cash ? null : from,
+      to: cash,
+      cashOut: true,
+      lost: false,
+    );
   }
 
   if (_re(
@@ -291,16 +336,28 @@ _Move? _readMove(String text, List<Wallet> wallets) {
       from: find(part.from) ?? cash,
       to: to ?? (others.length == 1 ? others.single : null),
       cashOut: false,
+      lost: false,
     );
   }
 
   if (_re(
-        r'^(?:transfer(?:red)?|moved?|shift(?:ed)?|pindah(?:kan)?)\b(.*)$',
+        r'^(?:transfer(?:red)?|moved?|shift(?:ed)?|pindah(?:kan)?|alih(?:kan)?|(?:tukar(?:kan)?|send|sent|hantar)(?=\b.*\b(?:to|ke|into)\b))\b(.*)$',
       ).firstMatch(said)
       case final m?) {
     final part = split(m[1]!);
     if (part.rest.isNotEmpty && !isCash(part.rest)) return null;
     final from = find(part.from), to = find(part.to);
+    bool place(String? name) => name == null || _place.hasMatch(name);
+    if ((part.from != null && from == null || part.to != null && to == null) &&
+        (from != null || place(part.from)) &&
+        (to != null || place(part.to))) {
+      return (
+        from: from ?? (isCash(part.rest) && to != cash ? cash : null),
+        to: to,
+        cashOut: false,
+        lost: true,
+      );
+    }
     // Someone else's name, so it is no move between wallets.
     if (part.from != null && from == null) return null;
     if (part.to != null && to == null) return null;
@@ -308,6 +365,7 @@ _Move? _readMove(String text, List<Wallet> wallets) {
       from: from ?? (isCash(part.rest) && to != cash ? cash : null),
       to: to,
       cashOut: false,
+      lost: false,
     );
   }
 
@@ -330,7 +388,7 @@ _Move? _readMove(String text, List<Wallet> wallets) {
     );
     final to = part.rest.isEmpty ? find(part.to) : find(part.rest);
     if (to != null && to.later) {
-      return (from: find(part.from), to: to, cashOut: false);
+      return (from: find(part.from), to: to, cashOut: false, lost: false);
     }
   }
 
@@ -341,8 +399,14 @@ _Move? _readMove(String text, List<Wallet> wallets) {
       case final tail?) {
     final part = split(tail);
     final to = find(part.to ?? part.rest);
+    // "Top up Boost from Maybank", without a wallet for Boost
+    if (to == null &&
+        find(part.from) != null &&
+        _place.hasMatch(part.to ?? part.rest)) {
+      return (from: find(part.from), to: null, cashOut: false, lost: true);
+    }
     if (to == null || to == cash) return null;
-    return (from: find(part.from), to: to, cashOut: false);
+    return (from: find(part.from), to: to, cashOut: false, lost: false);
   }
   return null;
 }
@@ -400,7 +464,9 @@ MoneyMessage? readMoney(
     // Money that is still owed is never the one to guess.
     Iterable<Wallet> but(String? id) =>
         book.ownWallets.where((w) => w.id != id);
-    if (from == null && to != null) {
+    if (move.lost) {
+      // It is asked.
+    } else if (from == null && to != null) {
       from = but(to).length == 1
           ? but(to).single.id
           // The same way as the last time.
@@ -412,7 +478,11 @@ MoneyMessage? readMoney(
       from = wallets.single.id;
     }
     // With no wallet for cash, any other one would be a guess.
-    if (to == null && from != null && !move.cashOut && but(from).length == 1) {
+    if (!move.lost &&
+        to == null &&
+        from != null &&
+        !move.cashOut &&
+        but(from).length == 1) {
       to = but(from).single.id;
     }
     final into = book.wallet(to);
@@ -539,7 +609,7 @@ MoneyMessage? readMoney(
   // Paying back, before "hutang" and "borrowed" are read as a new loan.
   if (found(
         r'(?:paid|pay|paying) (.+?) back|bayar (.+?) balik|'
-        r'(?:paid back|pay back|payback|repaid|repay|bayar balik|bayar hutang)'
+        r'(?:paid back|pay back|payback|repaid|repay|bayar balik|bayar hutang|settle hutang|langsaikan hutang|clear hutang)'
         r'(?: (?:to|kepada|kat))? (.+)',
       )
       case final who?) {
@@ -573,7 +643,7 @@ MoneyMessage? readMoney(
 
   // Loans.
   const lend =
-      '(?:lent|lend|loaned|pinjamkan|(?:bagi|kasi|beri) pinjam(?: (?:kat|kepada|'
+      '(?:lent|lend|loaned|fronted(?: for)?|pinjamkan|(?:bagi|kasi|beri) pinjam(?: (?:kat|kepada|'
       'dekat))?)';
   if (found('$lend(?: (.+))?|(?:bagi|kasi|beri) (.+?) pinjam')
       case final who?) {
@@ -594,6 +664,17 @@ MoneyMessage? readMoney(
       case final who?) {
     return loan(Kind.borrow, who);
   }
+  // "Aku hutang Mei 40"
+  if (_re(
+    r'^\s*(?:aku|saya|i) (?:dah |ada |just )*(?:hutang|berhutang|pinjam)\b',
+  ).hasMatch(text)) {
+    if (found(
+          '(?:pinjam|hutang|berhutang)(?: (?:dengan|kat|dekat|duit))*(?: (.+))?',
+        )
+        case final who?) {
+      return loan(Kind.borrow, who);
+    }
+  }
   if (found('(?:pinjam|hutang)(?: (.+))?') case final who?) {
     return loan(Kind.lend, who, unsure: true);
   }
@@ -612,6 +693,13 @@ MoneyMessage? readMoney(
   }
   if (found('got paid|dapat gaji|gaji masuk') != null) {
     return income(_re('gaji').hasMatch(said) ? 'Gaji' : 'Salary');
+  }
+  // "Mak bagi 100"
+  if (found(
+        r'((?:mak|mama|mum|mom|ibu|abah|ayah|papa|dad|father|mother|nenek|atuk|tok|abang|kakak|kak|adik|suami|isteri|husband|wife|hubby|boss?|majikan)(?: (?:aku|saya))?) (?:bagi|kasi|beri|gave|hulur)(?: (?:duit|money|cash|me|aku|saya))*',
+      )
+      case final who?) {
+    return income(tr('From {from}', {'from': readPerson(who) ?? who}));
   }
   if (found(r'(.+?) (?:paid|gave) (?:me|us)') case final who?) {
     return income(tr('From {from}', {'from': readPerson(who) ?? who}));
@@ -651,5 +739,10 @@ MoneyMessage? readMoney(
     );
   }
   if (found(r'(?:sold|jual) .+') != null) return income(name);
+  if (found(r'(.+) (?:earned|dapat|received)|(?:earned|earn)(?: from)? (.+)')
+      case final what?) {
+    return income(what);
+  }
+  if (found('masuk duit|earned') != null) return income('');
   return null;
 }

@@ -48,6 +48,16 @@
         }
       }, true);
     }
+    // These fields have one line, and a pasted list would lose its line breaks: "Nasi 20Teh 5".
+    window.addEventListener('paste', (event) => {
+      if (event.target.tagName !== 'INPUT') return;
+      const text = event.clipboardData?.getData('text/plain') ?? '';
+      const lines = text.split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean);
+      if (lines.length < 2) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      document.execCommand('insertText', false, lines.join(', '));
+    }, true);
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

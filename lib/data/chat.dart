@@ -5,10 +5,12 @@ import 'clean.dart';
 import 'controller.dart';
 import 'correction.dart';
 import 'days.dart';
+import 'everyday.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
 import 'orders.dart';
+import 'small_talk.dart' show readNumber;
 import 'spend_parser.dart';
 
 /// What a message leaves out. The chat asks for these in this order.
@@ -107,7 +109,7 @@ final _sameDay = RegExp(
   caseSensitive: false,
 );
 final _moneyWord = RegExp(
-  r'(?<![\w.,])(\d[\d,.]*)\s*(?:ringgit|rm|myr)\b(?!\s*\d)',
+  r'(?<![\w.,])(\d[\d,.]*)\s*(?:ringgit|rm|myr|bucks|hengg?[ei]t)\b(?!\s*\d)',
   caseSensitive: false,
 );
 final _question = RegExp(
@@ -115,6 +117,14 @@ final _question = RegExp(
   r'show|tell|help|apa|berapa|kenapa|bila|siapa|macam|bagaimana|mana|adakah|apakah|tunjuk|boleh|tolong)\s',
   caseSensitive: false,
 );
+
+/// "Beli barang" is a spend, whatever it was.
+final _bought = RegExp(
+  r'^(?:(?:i|aku|saya|just|baru|dah|tadi)\s+)*(?:beli|bought|purchased)(?:\s+\p{L}{2,}){1,4}$',
+  caseSensitive: false,
+  unicode: true,
+);
+
 final _cancel = RegExp(
   r'^(cancel|never ?mind|forget it|skip|no|batal|batalkan|tak jadi|tak payah|tak|tidak|lupakan)[.!]*$',
   caseSensitive: false,
@@ -212,7 +222,8 @@ Message readMessage(
 }) {
   var rest = text
       .replaceAllMapped(_moneyWord, (m) => 'RM${m[1]}')
-      .replaceAll(RegExp(r'[.!?,;]+(?=\s|$)'), '');
+      .replaceAll(RegExp(r'[.!?,;:]+(?=\s|$)'), '')
+      .replaceAll(RegExp(r'\s[-–—=]+(?=\s|$)'), '');
   final yesterday = _otherDay.hasMatch(rest);
   rest = rest.replaceAll(_otherDay, ' ').replaceAll(_sameDay, ' ').trim();
 
@@ -264,7 +275,9 @@ Message readMessage(
     wallet: wallet,
     yesterday: yesterday,
     talk:
-        sen == null && (read.budget == null || _question.hasMatch(text.trim())),
+        sen == null &&
+        (read.budget == null && !_bought.hasMatch(text.trim()) ||
+            _question.hasMatch(text.trim())),
   );
 }
 
@@ -473,24 +486,41 @@ extension Chat on Controller {
       case Ask.person || Ask.debt:
         return null;
       case Ask.from || Ask.to || Ask.into:
-        final name = said.replaceFirst(
-          RegExp(
-            r'^(?:from|to|into|in|dari|ke|dalam)\s+',
-            caseSensitive: false,
-          ),
-          '',
-        );
+        final name = _answerOnly(said);
         final wallet = namedWallet(name, wallets);
         if (wallet == null) return null;
         return {money.ask == Ask.to ? Fact.to : Fact.wallet: wallet.id};
     }
   }
 
+  /// [text] with amounts in digits, and with the name of the person that "she"
+  /// is, when the last record was a loan.
+  String meant(String text) {
+    final open = waiting.lastOrNull;
+    final said = withDigits(
+      text,
+      waited: open != null && !open.fixes || waitsForMoney,
+    );
+    // A few other things may have been written down since.
+    final last = personal.entries.reversed.take(4).where(isLoan).firstOrNull;
+    if (last == null) return said;
+    final debt = personal.debts.where((d) => d.id == last.debt).firstOrNull;
+    if (debt == null || personal.owed(debt) <= 0) return said;
+    return aboutThem(
+      said,
+      person: debt.person,
+      toMe: debt.owedToMe,
+      owed: personal.owed(debt),
+    );
+  }
+
   /// Hears a message. Returns how to undo what it saved on another day, where
   /// the reply is out of sight. [onFixed] hears of a spend that it moved to
   /// another category.
   Undo? say(String text, {void Function(String id, Undo undo)? onFixed}) {
+    if (_spendList(text) case final list?) return _hearList(list);
     if (hear(text)) return null;
+    text = meant(text);
     var all = waiting;
     var last = all.lastOrNull;
     final read = this.read(text);
@@ -554,6 +584,19 @@ extension Chat on Controller {
       if (_hearLate(text, read, last)) return null;
     } else if (last != null) {
       void swap(Waiting to) => _wait([...all.take(all.length - 1), to]);
+      // "It was yesterday"
+      final money0 = readWaitingOwn(last);
+      if (dayOnly(text) case final day? when money0?.ask != Ask.amount) {
+        swap(Waiting(last.text, day, at: last.at, facts: last.facts));
+        return null;
+      }
+      if (_completed(last, text, read) case final whole?) {
+        dropWaiting(all.length - 1);
+        return _sentWith(
+          last,
+          () => _hear(whole, last!.day, facts: last.facts),
+        );
+      }
       if (_cancel.hasMatch(text.trim())) {
         dropWaiting(all.length - 1);
         return null;
@@ -617,26 +660,11 @@ extension Chat on Controller {
     }
 
     final yesterday = dayKey(DateTime(now.year, now.month, now.day - 1));
-    final parts = text.split(
-      RegExp(
-        r',\s+|;|&|\+|\s(?:and|then|dan|lepas tu)\s',
-        caseSensitive: false,
-      ),
-    );
-    // "Lunch 18, petrol 50" is two spends. "Fish and chips 12" is one.
-    final several =
-        parts.length > 1 &&
-        parts.every((part) {
-          if (readOwn(part.trim()) case final own?) {
-            return own.sen != null || own.ask == Ask.own;
-          }
-          final m = this.read(part);
-          return m.sen != null && m.name.isNotEmpty;
-        });
-    final undos = [
-      for (final part in several ? parts : [text])
-        ?_hear(part.trim(), read.yesterday ? yesterday : today),
-    ];
+    final dated = withoutDay(text, now);
+    if (dated != null) text = dated.text;
+    final sent = dated?.day ?? (read.yesterday ? yesterday : today);
+    text = _spelledOut(text);
+    final undos = [for (final part in _parts(text)) ?_hear(part, sent)];
     if (undos.isEmpty) return null;
     return () {
       for (final undo in undos.reversed) {
@@ -644,6 +672,313 @@ extension Chat on Controller {
       }
     };
   }
+
+  /// The spends in a list, a line each. Null when [text] is anything else.
+  List<String>? _spendList(String text) {
+    final lines = listLines(text);
+    if (lines == null) return null;
+    // "My budgets" above "Food 500"
+    final budgets =
+        !RegExp(r'\d').hasMatch(lines.first) && _budgets.hasMatch(lines.first);
+    lines.removeWhere((l) => isTotal(l) || isHeading(l));
+    if (budgets && lines.isNotEmpty) {
+      lines.removeWhere((l) => !RegExp(r'\d').hasMatch(l));
+      return [for (final l in lines) 'budget $l'];
+    }
+    return lines.where((l) => _priced(l) || _noSpend(l)).length < 2
+        ? null
+        : lines;
+  }
+
+  static final _budgets = RegExp(
+    r'\b(?:budgets?|bajet|limits?)\b',
+    caseSensitive: false,
+  );
+  static final _asks = RegExp(
+    r'^(?:save|simpan|new|set|undo|delete|padam|buang)\b',
+    caseSensitive: false,
+  );
+
+  /// A line of a list that is a request, or whose number is no money.
+  bool _noSpend(String line) =>
+      _budgets.hasMatch(line) ||
+      _asks.hasMatch(line) ||
+      readNumber(line) != null;
+
+  /// Has a name and an amount.
+  bool _priced(String part) {
+    if (readOwn(part.trim()) case final own?) {
+      return own.sen != null || own.ask == Ask.own;
+    }
+    final m = read(part);
+    return m.sen != null && m.name.isNotEmpty;
+  }
+
+  Undo? _hearList(List<String> lines) {
+    final last = waiting.lastOrNull;
+    // What came before was no spend.
+    if (last != null &&
+        !last.fixes &&
+        readWaitingOwn(last) == null &&
+        readWaiting(last).missing == Missing.amount) {
+      dropWaiting(waiting.length - 1);
+    }
+    var day = today;
+    final undos = <Undo>[];
+    for (final line in lines) {
+      if (_noSpend(line)) {
+        hear(line);
+        continue;
+      }
+      // "Yesterday" above the others is about all of them.
+      if (dayOnly(line) case final all?) {
+        day = all;
+        continue;
+      }
+      final dated = withoutDay(line, now);
+      final sent =
+          dated?.day ??
+          (read(line).yesterday
+              ? dayKey(DateTime(now.year, now.month, now.day - 1))
+              : day);
+      final text = _spelledOut(withDigits(dated?.text ?? line));
+      for (final part in _parts(text)) {
+        if (_hear(part, sent) case final undo?) undos.add(undo);
+      }
+    }
+    if (undos.isEmpty) return null;
+    return () {
+      for (final undo in undos.reversed) {
+        undo();
+      }
+    };
+  }
+
+  /// The spends in one line. "Lunch 18, petrol 50" is two, "fish and chips 12"
+  /// is one, and "fish and chips 12, petrol 50" is two again.
+  List<String> _parts(String text) {
+    final cuts = RegExp(
+      r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s(?:and|then|dan|lepas tu)\s',
+      caseSensitive: false,
+    ).allMatches(text);
+    final parts = <String>[];
+    var from = 0, open = 0;
+    for (final (start, end) in [
+      for (final c in cuts) (c.start, c.end),
+      (text.length, text.length),
+    ]) {
+      // Without an amount it belongs to the next one.
+      if (_priced(text.substring(open, start))) {
+        parts.add(text.substring(from, start));
+        from = end;
+      }
+      open = end;
+    }
+    if (parts.length > 2) parts.removeWhere((p) => isTotal(p.trim()));
+    final all = parts.length > 1 && from >= text.length
+        ? parts
+        : _inARow(text) ?? [text];
+    return [for (final part in all) _noJoin(part.trim())];
+  }
+
+  /// "Dengan teh ais 2" is just the tea.
+  String _noJoin(String part) => part.replaceFirst(
+    RegExp(
+      r'^(?:dengan|dgn|campur|plus|also|juga|and|dan|lepas tu|pastu|then)\s+(?=\D+\d)',
+      caseSensitive: false,
+    ),
+    '',
+  );
+
+  /// Says sums in full: "Toll 1.50 + 2.30" as "Toll 1.50, Toll 2.30",
+  /// "Coffee 5 twice" as two coffees, and "Roti 2 + kopi 3 = 5" without its
+  /// total.
+  String _spelledOut(String text) {
+    const money = r'(?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?';
+    RegExp re(String p) => RegExp(p, caseSensitive: false);
+    var said = text.trim();
+    if (re('^(.+?)\\s*=\\s*($money)\$').firstMatch(said) case final m?) {
+      final parts = [
+        for (final n in re('(?<![\\w.,])$money(?![\\w.,])').allMatches(m[1]!))
+          parseSen(n[0]!) ?? 0,
+      ];
+      if (parts.length > 1 &&
+          parts.fold(0, (sum, sen) => sum + sen) == parseSen(m[2]!)) {
+        said = m[1]!;
+      }
+    }
+    if (re('^(\\D+?)\\s+($money)((?:\\s*\\+\\s*$money)+)\$').firstMatch(said)
+        case final m?) {
+      final all = [m[2]!, ...m[3]!.split('+').skip(1).map((s) => s.trim())];
+      return [for (final sen in all) '${m[1]} $sen'].join(', ');
+    }
+    if (re(
+          '^(.*\\D\\s$money)\\s+(?:(twice|two times|dua kali)|x ?([2-5])|([2-5]) ?(?:x|times|kali))'
+          r'(?:\s+(?:today|hari ni|hari ini|tadi))?$',
+        ).firstMatch(said)
+        case final m?) {
+      final times = int.parse(m[3] ?? m[4] ?? '2');
+      return List.filled(times, m[1]!).join(', ');
+    }
+    return said;
+  }
+
+  static final _ron = RegExp(r'\bron\b', caseSensitive: false);
+
+  /// "Lunch 18 petrol 50" as two spends. Null when it is one, such as
+  /// "2 coffees 15", or when it isn't sure that each part is a spend.
+  List<String>? _inARow(String text) {
+    // "6 ringgit" is an amount for sure.
+    text = text.replaceAllMapped(_moneyWord, (m) => 'RM${m[1]} ').trim();
+    text = text.replaceAll(RegExp(r'\s+'), ' ');
+    final parts = [
+      for (final m in RegExp(
+        r'(\p{L}[^\d]*?)\s+((?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?)(?=\s+\p{L}|\s*$)',
+        caseSensitive: false,
+        unicode: true,
+      ).allMatches(text.trim()))
+        m[0]!,
+    ];
+    if (parts.length < 2 || parts.join(' ') != text.trim()) return null;
+    // With "RM" at each amount there is no doubt.
+    final marked = parts.every(
+      (p) => RegExp(r'\brm\s*\d', caseSensitive: false).hasMatch(p),
+    );
+    // Three or more are a list, also with small amounts and a name it doesn't
+    // know.
+    final known = parts.where((p) => read(_noJoin(p)).budget != null).length;
+    if (parts.length > 2 &&
+        known * 3 >= parts.length * 2 &&
+        parts.every((p) => readOwn(p) == null && !_ron.hasMatch(p))) {
+      return parts;
+    }
+    return parts.every((part) {
+          final m = read(_noJoin(part));
+          // A small number may be how many, and petrol has "RON 95".
+          return (m.budget != null || marked && m.name.isNotEmpty) &&
+              ((m.sen ?? 0) >= 500 ||
+                  part == parts.last ||
+                  RegExp(r'\.|\brm', caseSensitive: false).hasMatch(part)) &&
+              !_ron.hasMatch(part) &&
+              readOwn(part) == null;
+        })
+        ? parts
+        : null;
+  }
+
+  /// [w] with what [text] says about it, while its question is open: "no, 20"
+  /// puts its amount right, "cash" says how it was paid, and "from tutoring"
+  /// what the money was for. Null when it is none of these.
+  String? _completed(Waiting w, String text, Message read) {
+    RegExp re(String p) => RegExp(p, caseSensitive: false);
+    const money = r'(?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?k?';
+    final said = text.trim().replaceAll(RegExp(r'[.!]+$'), '');
+    if (re(
+          '^(?:(?:no|actually|sorry|eh|oops|wait|salah|silap|sebenarnya|i mean|make (?:it|that)|'
+          'change (?:it |that )?to|it was|(?:it )?should be|tukar(?: jadi| ke)?|sepatutnya|bukan)[,\\s]+)+'
+          '($money)\$',
+        ).firstMatch(said)
+        case final m?) {
+      final old = re('(?<![\\w.,])$money(?![\\w.,])').allMatches(w.text);
+      return old.length == 1
+          ? w.text.replaceRange(old.single.start, old.single.end, m[1]!)
+          : null;
+    }
+    // "Add another 3" to laundry for 9 makes 12.
+    if (re(
+          '^(?:(?:and|then|plus|add|tambah|campur)\\s+)+(?:(?:another|lagi|more)\\s+)*($money)(?:\\s+(?:more|lagi))?\$',
+        ).firstMatch(said)
+        case final m?) {
+      final old = re('(?<![\\w.,])$money(?![\\w.,])').allMatches(w.text);
+      final a = old.length == 1 ? parseSen(old.single[0]!) : null;
+      final b = parseSen(m[1]!);
+      return a == null || b == null
+          ? null
+          : w.text.replaceRange(
+              old.single.start,
+              old.single.end,
+              'RM${amount(a + b)}',
+            );
+    }
+    if (read.sen != null) return null;
+    final asks = readWaitingOwn(w);
+    // "Move 80", then "to cash"
+    if (asks?.kind == Kind.move && asks?.ask == Ask.from) {
+      final to = re(r'^(?:to|into|ke|masuk(?: ke)?)\s+(.+)$').firstMatch(said);
+      if (to != null && namedWallet(to[1]!, wallets) != null) {
+        return '${w.text} to ${to[1]}';
+      }
+    }
+    // "Cash" while it asks something else about the money
+    if (asks != null &&
+        const {Ask.debt, Ask.person, Ask.inOrOut}.contains(asks.ask) &&
+        namedWallet(_answerOnly(said), wallets) != null) {
+      return '${w.text} from ${namedWallet(_answerOnly(said), wallets)!.name}';
+    }
+    // "Move 80", then "bank to cash"
+    if (asks?.kind == Kind.move &&
+        asks?.wallet == null &&
+        re(
+          '^(?:(?:from|dari)\\s+)?(.+?)\\s+(?:to|into|ke)\\s+(.+)\$',
+        ).hasMatch(said)) {
+      final whole =
+          '${w.text} from ${said.replaceFirst(re(r'^(?:from|dari)\s+'), '')}';
+      if (readOwn(whole)?.wallet != null) return whole;
+    }
+    if (asks == null && readWaiting(w).missing == Missing.budget) {
+      final wallet = namedWallet(_answerOnly(said), wallets);
+      return wallet != null && parseBudget(said, book.budgets) == null
+          ? '${w.text} ${wallet.name}'
+          : null;
+    }
+    if (asks?.kind == Kind.income &&
+        asks?.ask == Ask.into &&
+        re(r'^(?:from|for|dari|daripada|untuk)\s+\S').hasMatch(said) &&
+        namedWallet(_answerOnly(said), wallets) == null) {
+      return '${w.text} $said';
+    }
+    return null;
+  }
+
+  /// The day in "it was yesterday", and nothing else than a day.
+  String? dayOnly(String text) {
+    final said = text
+        .trim()
+        .replaceAll(RegExp(r'[.!]+$'), '')
+        .replaceFirst(
+          RegExp(
+            r"^(?:(?:it|that|this|was|is|it's|actually|sebenarnya|from|on|for|tu|masuk|beli|bought|paid)\s+)+",
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .replaceFirst(
+          RegExp(
+            r'(?:\s+(?:tu|ya|la|masuk|actually|sebenarnya|punya|beli))+$',
+            caseSensitive: false,
+          ),
+          '',
+        );
+    if (RegExp(r'^\W*\d+\W*$').hasMatch(said)) return null;
+    return readDay(said, now);
+  }
+
+  /// "Tadi guna cash ya" is just "cash".
+  String _answerOnly(String said) => said
+      .replaceFirst(
+        RegExp(
+          r'^(?:(?:tadi|it was|i|paid|bayar|guna|pakai|use|used|using|with|by|from|to|into|in|dari|ke|dalam|masuk|dengan|my|the)\s+)+',
+          caseSensitive: false,
+        ),
+        '',
+      )
+      .replaceFirst(
+        RegExp(
+          r'(?:\s+(?:ya|la|lah|je|pls|please|tadi|only|account|acc))+$',
+          caseSensitive: false,
+        ),
+        '',
+      );
 
   /// Hears a typed answer to [w], whose question is further up by now. That
   /// message stays where it was sent, so the answer gets a reply of its own.
