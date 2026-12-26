@@ -10,15 +10,20 @@ import '../data/language.dart';
 import '../data/controller.dart';
 import '../data/family/family.dart';
 import '../data/family/service.dart';
+import '../data/guide.dart';
 import '../data/ideas.dart';
 import '../data/recap.dart';
 import '../data/tips.dart';
 import '../data/tour.dart';
+import 'about.dart';
+import 'auto_backup.dart';
 import 'backup_files.dart';
+import 'budget_sheets.dart';
 import 'emoji_text.dart';
 import 'family.dart';
 import 'history.dart';
 import 'home.dart';
+import 'import.dart';
 import 'iphone_field.dart';
 import 'motion.dart';
 import 'notice.dart';
@@ -408,6 +413,47 @@ class _ShellState extends State<Shell> {
     unawaited(data.family.sync());
   }
 
+  /// Goes where an answer in the chat leads.
+  void _visit(Spot place, VoidCallback openHistory) {
+    final data = Scope.of(context).data;
+    Scope.of(context).notice.clear();
+    FocusScope.of(context).unfocus();
+    // These are only on one's own side.
+    void own(Tabs tab) => data.shared ? _space('mine', tab: tab) : _go(tab);
+    void sheet(Widget sheet) => openSheet(context, sheet);
+    switch (place) {
+      case Spot.history:
+        openHistory();
+      case Spot.wallets:
+        own(Tabs.wallets);
+      case Spot.owed:
+        own(Tabs.owed);
+      case Spot.savings:
+        _go(Tabs.savings);
+      case Spot.family:
+        final to = data.family.inside ? Tabs.people : Tabs.home;
+        data.shared ? _go(to) : _space('family', tab: to);
+      case Spot.categories:
+        sheet(const EveryBudgetSheet());
+      case Spot.budgets:
+        sheet(const AllBudgetsSheet());
+      case Spot.backup:
+        openBackup(context);
+      case Spot.restore:
+        sheet(const RestoreSheet());
+      case Spot.import:
+        sheet(const ImportSheet());
+      case Spot.language:
+        sheet(const LanguageSheet());
+      case Spot.settings:
+        _go(Tabs.settings);
+      case Spot.tour:
+        showAround(context);
+      case Spot.about:
+        sheet(const AboutSheet());
+    }
+  }
+
   /// The next page comes from the side its tab is on, or from [way].
   void _go(Tabs tab, {int? way}) {
     Scope.of(context).notice.clear();
@@ -578,6 +624,7 @@ class _ShellState extends State<Shell> {
                           scope.data.knows(Tip.history);
                           openHistory();
                         },
+                        onPlace: (place) => _visit(place, openHistory),
                         onIdea: (idea) => switch (idea) {
                           Idea.savings => _go(Tabs.savings),
                           _ => _space('family'),

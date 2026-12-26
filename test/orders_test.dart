@@ -513,7 +513,7 @@ void main() {
     ask('can I spend 200 on petrol?', 'Transport over by RM 12');
     ask('boleh beli lunch 20 tak?', 'Eating out would still have RM 532');
     ask('what can you do?', 'Undo');
-    ask('how do I add salary?', 'Undo');
+    ask('how do I add salary?', 'Salary 5000');
     ask('hello', 'Hey!');
     ask('thanks!', 'Anytime');
     ask('delete everything', 'one thing at a time');
@@ -548,6 +548,17 @@ void main() {
     expect(c.wallets.last.name, 'TNG');
     expect(c.personal.balance(c.wallets.last.id), 4000);
     expect(c.book.entries.where((e) => e.kind == Kind.spend), isEmpty);
+  });
+
+  test('new wallets and jars, the Malay way round', () {
+    say('Dompet baru TNG');
+    say('40');
+    expect(c.wallets.last.name, 'TNG');
+    say('Tabung baru Cuti 2000');
+    expect(c.book.jars.single.target, 200000);
+    // Bought, not made.
+    say('Dompet baru kulit 50');
+    expect(c.wallets.last.name, 'TNG');
   });
 
   test('says more than one thing at once', () {

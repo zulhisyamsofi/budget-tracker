@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/service.dart';
+import 'package:budget_tracker/data/orders.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_picker.dart';
@@ -507,6 +508,27 @@ void main() {
     expect(data.personal.balance(data.wallets.single.id), 95200);
     await tap(tester, find.byTooltip('Show amounts'));
     expect(find.text('RM 952'), findsOneWidget);
+
+    // Asked on the family side, an answer leads to the right side.
+    Future<void> ask(String question) async {
+      await type(tester, 0, question);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await settle(tester);
+    }
+
+    await tap(tester, 'Family');
+    await ask('How do I set up a family?');
+    expect(find.textContaining('already in one'), findsOneWidget);
+    await shot(tester, '53-family-question');
+    await tap(tester, 'Take me there');
+    expect(find.text('Invite someone'), findsOneWidget);
+    await tap(tester, 'Chat');
+    await ask('How do I add a wallet?');
+    await tap(tester, 'Take me there');
+    expect(data.shared, isFalse);
+    expect(find.text('Move money'), findsNothing);
+    expect(find.text('Add money in'), findsOneWidget);
+    expect(partner.notes, isEmpty);
 
     // Taken out by the other owner.
     await tester.runAsync(() async {

@@ -27,6 +27,7 @@ budgets answer.
   Malay.
 - **Just ask in the chat:** write `Undo`, `Change it to 20`, `New category Pets`, `Food budget 600` or
   `How much is left for food?`, and it does it or answers.
+  It also knows the app: ask `How do I add a category?` or `Where is my history?`, and one tap takes you there.
 - **A short guide** for your first spend. Play it again with pretend money in Settings.
 - **Family sharing** without accounts. Members see each other's family spends, never each other's
   wallets or personal records. React to each other's spends with any emoji.
@@ -106,6 +107,9 @@ flutter test
   phone. `orders.dart` does them and keeps each with its answer and what it changed, so that it can be
   taken back. A new kind of request needs a line in `test/orders_test.dart`, also for messages that look
   like it but are spends.
+  `guide.dart` has the answers to questions about the app, such as `How do I add a category?`, and the
+  words that lead to each. A new answer needs a few ways to ask it in `test/guide_test.dart`, which also
+  types every example that an answer gives.
   `ideas.dart` and `tips.dart` choose the question or the tip under the newest message: one a day, each once.
 - `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
   `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked

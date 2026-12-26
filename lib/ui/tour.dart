@@ -214,6 +214,8 @@ class _PracticePage extends StatelessWidget {
                       draft: draft,
                       onHistory: () {},
                       onIdea: (_) {},
+                      // The rest of the app is not in here.
+                      onPlace: null,
                     ),
                   ),
                   const NoticeBar(),

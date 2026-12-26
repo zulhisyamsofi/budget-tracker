@@ -1,0 +1,590 @@
+import 'language.dart';
+
+/// Where an answer in the chat can lead with a tap.
+enum Spot {
+  history,
+  wallets,
+  owed,
+  savings,
+  family,
+  categories,
+  budgets,
+  backup,
+  restore,
+  import,
+  language,
+  settings,
+  tour,
+  about,
+}
+
+/// A question about the app that the chat can answer. [name] is saved.
+enum Guide {
+  // What is asked with the most telling words comes first: the first that
+  // fits is the answer.
+  erase([
+    _delete,
+    r'everything|all (?:my |the |of )*(?:data|records?|spend\w*)|'
+        r'my data|semua|the app|this app|start over',
+  ], go: Spot.settings),
+  tour([
+    r'tutorials?|walk ?through|guide|show me around|how to use|'
+        r'(?:how (?:do|does|can|to) (?:i |we |you )?(?:use )?(?:it|this|this app|the app|this work)(?: work)?$)|'
+        r'how (?:do|can|should) i (?:start|begin)$|get(?:ting)? started|'
+        r'cara (?:guna|pakai)|(?:guna|pakai) (?:app|aplikasi)',
+  ], go: Spot.tour),
+  who([
+    r'who are you|what are you|who is this|your name|siapa (?:kau|awak|ni|anda)|(?:kau|awak) (?:ni )?siapa|'
+        r'are you (?:a |an )?(?:real|human|bot|robot|ai|person|chatgpt|claude)\b.*',
+  ]),
+  // What it can't do yet.
+  photo([
+    r'receipts?|photos?|pictures?|scan\w*|camera|voice|resit|gambar|suara',
+  ]),
+  export([
+    r'exports?|exporting|excel|csv|spreadsheets?|google sheets?|pdf|print|eksport',
+  ], go: Spot.backup),
+  import([
+    r'imports?|importing|spendee|money manager|(?:another|other|old|previous) (?:budget |money |expense )?apps?|'
+        r'(?:app|aplikasi) lain',
+  ], go: Spot.import),
+  newPhone([
+    r'(?:lost|lose|broke|new|change|changing|another|switch|different|second|two|other) (?:my |to |a |the |new |another )*(?:phones?|devices?|tablet)|'
+        r'restor\w*|recover\w*|get (?:my )?(?:data|records) back|'
+        r'(?:telefon|phone|fon) (?:baru|baharu|lain|hilang|rosak)|(?:hilang|tukar) (?:telefon|phone|fon)|pulihkan',
+  ], go: Spot.restore),
+  backup([
+    r'back ?ups?|backing up|sandaran|save (?:all )?my (?:data|records)|'
+        r'(?:lose|losing) (?:my |all )*(?:data|records)',
+  ], go: Spot.backup),
+  bank([
+    r'connect\w*|link(?:ed|ing)?|sync\w*|log ?in to|sambung\w*|automatic(?:ally)?|auto',
+    r'banks?|maybank|cimb|accounts?|akaun|cards?|tng|grab|transactions?|spend\w*|expenses?',
+  ]),
+  account([
+    r'sign ?up|sign ?in|log ?in|log ?out|register|(?:need|make|create|have|need an) (?:an? )?(?:account|email)$|'
+        r'daftar',
+  ]),
+  lock([
+    r'(?:pin|pass ?code|password|finger ?print|face ?id|biometrics?)|'
+        r'lock (?:the |this |my )*(?:app|it)|kunci (?:app|aplikasi)|kata laluan',
+  ]),
+  language([
+    r'languages?|malay|melayu|english|inggeris|bahasa|chinese|tamil|mandarin',
+  ], go: Spot.language),
+  currency([
+    r'currenc(?:y|ies)|dollars?|usd|sgd|euros?|baht|rupiah|mata wang|ringgit',
+  ]),
+  look([
+    r'themes?|dark|light mode|colou?rs?|layouts?|grid|appearance|background|'
+        r'warna|tema|gelap|paparan',
+  ], go: Spot.settings),
+  hide([
+    r'hide|hiding|unhide|cover|secret|sorok\w*|sembunyi\w*',
+    r'amounts?|balances?|wallets?|money|numbers?|jumlah|baki|duit|dompet|it',
+  ], go: Spot.wallets),
+
+  // Family.
+  leaveFamily([_family, r'leave|leaving|quit|exit|keluar'], go: Spot.family),
+  removeMember([
+    r'famil(?:y|ies)|keluarga|members?|ahli',
+    '$_delete|kick(?: out)?|keluarkan',
+  ], go: Spot.family),
+  familySees([
+    '$_family|they|dia',
+    r'see|sees|know|knows|private|privacy|visible|look at|nampak|tengok|tahu|peribadi',
+  ]),
+  join(
+    [
+      r'join\w*|accept|sertai|masuk|have|got|enter|use|ada|dapat',
+      r'famil(?:y|ies)|keluarga|invit(?:e|es|ation|ations|ed)|jemputan',
+    ],
+    not: 'set ?up|start|create|make',
+    go: Spot.family,
+  ),
+  // "Share the bill" is no family.
+  split([
+    r'split\w*|share|sharing|shared|divide|bahagi\w*|kongsi|belah',
+    r'bills?|dinner|lunch|meals?|costs?|bil|makan|friends?|kawan|spend\w*|expenses?|it',
+  ], not: _family),
+  family([
+    '$_family|invit(?:e|es|ing|ation)|jemput\\w*|together|someone|sama-sama',
+    r'set\w*|start\w*|creat\w*|make|add\w*|invit\w*|shar\w*|join|use|using|work|works|find|open|go|see|'
+        r'where|mana|get|have|buat|mula\w*|tambah|jemput\w*|kongsi|guna|budget|bajet|app|is',
+  ], go: Spot.family),
+
+  // Categories.
+  removeCategory([_category, _delete], go: Spot.categories),
+  renameCategory([_category, r'rename|name|nama'], go: Spot.categories),
+  moveCategory([
+    r'category|kategori|catagory',
+    '$_edit|move|moving|wrong|salah|silap|pindah\\w*|pick|choose|different|another category|pilih',
+  ], not: r'names?|nama'),
+  editCategories([_category, _edit], go: Spot.categories),
+  addCategory(
+    [
+      _category,
+      '$_add|own|custom|more|lagi|sendiri|limit|many|where|mana|see|find|view|tengok|have',
+    ],
+    run: 'newCategory',
+    go: Spot.categories,
+  ),
+
+  // Savings.
+  takeSavings([
+    _savings,
+    r'withdraw\w*|take|taking|use|using|spend|empty|remove money|get|keluar\w*|ambil|guna|kosongkan',
+  ], go: Spot.savings),
+  editSavings([_savings, '$_edit|$_delete|rename'], go: Spot.savings),
+  fillSavings(
+    [
+      _savings,
+      r'money|pour|put|fill|deposit|transfer|top ?up|(?:to|into) (?:my|the|a|it)|duit|isi|masuk\w*',
+    ],
+    not: 'start\\w*|sav(?:e|ing) money|simpan duit|set ?up|creat\\w*',
+    go: Spot.savings,
+  ),
+  savings(
+    [
+      _savings,
+      '$_add|save|work|works|use|where|mana|find|see|track|open|see|tengok|is|are|simpan|nak',
+    ],
+    run: 'newJar',
+    go: Spot.savings,
+  ),
+
+  // Money owed and pay later.
+  payLater([
+    r'pay ?later|credit cards?|kad kredit|bnpl|atome|shopee ?pay ?later',
+  ], go: Spot.wallets),
+  settle([
+    r'(?:pay|pays|paid|paying|bayar) (?:\w+ )?(?:back|balik)|settle\w*|langsai\w*|repay\w*|repaid|'
+        '(?:$_delete|clear|close|bayar|pay|paid) (?:\\w+ )*(?:debts?|loans?|hutang)|'
+        r'(?:debts?|loans?|hutang) (?:\w+ )*(?:paid|settled|done|cleared)',
+  ], go: Spot.owed),
+  lend(
+    [
+      r'owes?|owed|owing|debts?|hutang|berhutang|lent|lend|lending|borrow\w*|loans?|pinjam\w*',
+      '$_add|$_note|lend|lent|borrow\\w*|loans?|pinjam\\w*|see|find|where|mana|work|works|tengok',
+    ],
+    not: 'how much|berapa|^who|^siapa|siapa hutang|(?:see|tell|check|know) who',
+    go: Spot.owed,
+  ),
+
+  // Wallets.
+  walletDay([
+    r'wallets?|balances?|dompet|baki',
+    r'past|last|yesterday|another day|other day|before|previous|old|history|semalam|lepas|dulu|hari lain',
+  ], go: Spot.wallets),
+  otherWallet([
+    r'wallets?|dompet|cash|tunai|paid (?:from|with|by)|bayar (?:guna|dari|dengan)',
+    r'which|different|another|other|choose|pick|select|switch|chang\w*|from|with|use|using|paid|pay|lain|pilih|tukar\w*|guna|ubah',
+  ], not: '$_add|balances?|amounts?|jumlah|baki|names?'),
+  fixWallet([
+    r'wallets?|balances?|dompet|baki|bank|cash|tunai|akaun|accounts?',
+    '$_edit|$_delete|wrong|incorrect|negative|minus|below|not right|rename|salah|negatif|different|doesn.?t match|not match',
+  ], go: Spot.wallets),
+  moveMoney([
+    r'mov(?:e|ing)|transfer\w*|withdr\w*|atm|pindah\w*|top ?up|keluarkan',
+    r'money|cash|wallets?|banks?|duit|tunai|dompet|between|antara|atm|tng|e-?wallet|transfers?',
+  ], go: Spot.wallets),
+  addWallet(
+    [
+      r'wallets?|dompet|banks?|accounts?|akaun|cash|tunai|e-?wallets?|tng',
+      '$_add|more|many|where|mana|find|see|open|tengok',
+    ],
+    run: 'newWallet',
+    go: Spot.wallets,
+  ),
+  income(
+    [
+      r'salary|salaries|gaji|income|pendapatan|bonus|refunds?|allowance|elaun|payday|pay ?check|'
+          r'money in|money i (?:got|get|receive|received)|duit masuk',
+    ],
+    not: r'reset|how much|berapa|budgets?|bajet',
+    go: Spot.wallets,
+  ),
+
+  // Budgets.
+  newMonth([
+    r'reset\w*|new month|next month|month (?:ends?|is over|finish\w*|starts?)|end of (?:the )?month|rolls? ?over|'
+        r'carr(?:y|ies)|left ?overs?|payday|gaji|1st|first of|hujung bulan|bulan (?:baru|depan|habis)|habis bulan',
+  ]),
+  budget([
+    r'budgets?|bajet|budjet|limits?|had',
+    '$_add|$_edit|$_delete|put|where|mana|see|find|work|works|naik\\w*|turun\\w*|letak|increase|raise|lower|more|tengok',
+  ], go: Spot.budgets),
+  bigNumber([
+    r'(?:big |top |large )number|number (?:at|on) (?:the )?top|number (?:mean|above)|nombor (?:besar|kat atas)|'
+        r'left for',
+  ]),
+  bills([
+    r'recurring|subscriptions?|repeat\w*|remind\w*|notif\w*|due|ingatkan|peringatan|every month|monthly|setiap bulan|'
+        r'(?:bills?|bil)',
+  ], not: 'left|unpaid|still|belum|lagi'),
+
+  // Spends.
+  otherDay([
+    '$_add|$_note|missed|forgot|lupa',
+    r'yesterday|another day|other day|different day|past|old|older|earlier|previous|last (?:week|month|night)|'
+        r'forgot|missed|semalam|hari lain|lepas|lupa|tertinggal|backdate|days? ago',
+  ], not: 'how much|berapa|see|view|find|tengok|search'),
+  editSpend(
+    [
+      '$_edit|wrong|mistake|salah|silap|typo',
+      '$_spend|amounts?|prices?|dates?|day|messages?|chats?|names?|it|that|this|one|something|harga|jumlah|tarikh|tu|mistake|typo|typed|i made',
+    ],
+    not: 'app|settings|password|email',
+    go: Spot.history,
+  ),
+  deleteSpend([
+    _delete,
+    '$_spend|messages?|chats?|it|that|this|last|undo|one|something|tu|yang|mesej',
+  ], go: Spot.history),
+  history(
+    [
+      'history|sejarah|histor\\w*|(?:$_old) (?:\\w+ )?(?:$_spend|chats?|messages?|months?|ones?|records?)|'
+          '(?:$_spend|chats?|messages?|records?) (?:\\w+ )?(?:$_old|before)|'
+          '(?:see|view|find|look at|check|show|open|search|look for|tengok|cari|(?<!macam |mcm )mana|where) (?:\\w+ )*(?:$_spend|records?|chats?|messages?)|'
+          r'look back|search|cari|last month|bulan lepas',
+    ],
+    not: 'how much|berapa',
+    go: Spot.history,
+  ),
+  addSpend(['$_add|$_note|use|start|key in', '$_spend|something|purchases?']),
+
+  // The app itself.
+  update([
+    r'updat\w*|new(?:est)? version|latest version|versions?|kemas ?kini|versi',
+  ], go: Spot.about),
+  report([
+    r'bugs?|problems?|report\w*|feedback|contact|support|not working|doesn.?t work|crash\w*|developer|suggest\w*|'
+        r'(?:made|make|built|created|develops?) (?:this|the|it|you)|masalah|lapor\w*|cadangan|siapa buat',
+  ], go: Spot.about),
+  safe([
+    r'safe|secure|private|privacy|stored?|stores|saved online|server|cloud|hack\w*|who can see|see my|'
+        r'track me|(?:my |the )(?:data|information)|encrypt\w*|selamat|privasi|data (?:saya|aku)',
+  ], go: Spot.about),
+  offline([
+    r'offline|internet|wi-?fi|without (?:data|connection)|(?:mobile )?data connection|line|online',
+  ]),
+  free([
+    r'free|percuma|ads?|iklan|premium|subscribe|'
+        r'(?:app|this|it) cost|(?:pay|bayar) (?:for |to use |untuk )?(?:this|the|it|app|guna)',
+  ]),
+  settings([r'settings?|tetapan|setup'], go: Spot.settings);
+
+  const Guide(this._all, {String not = '', this.run, this.go}) : _not = not;
+
+  /// Lists of words. A question has one of each.
+  final List<String> _all;
+
+  /// Words that no question about this has.
+  final String _not;
+
+  /// The name of what can be done right here, see `Do`.
+  final String? run;
+  final Spot? go;
+
+  static final _patterns = {
+    for (final g in values)
+      g: (
+        all: [for (final words in g._all) _words(words)],
+        not: g._not.isEmpty ? null : _words(g._not),
+      ),
+  };
+
+  bool _fits(String said) {
+    final (:all, :not) = _patterns[this]!;
+    return all.every((r) => r.hasMatch(said)) &&
+        !(not?.hasMatch(said) ?? false);
+  }
+}
+
+RegExp _words(String words) =>
+    RegExp('(?<![\\w-])(?:$words)(?![\\w-])', caseSensitive: false);
+
+const _category = r'categor\w*|catagor\w*|cateogr\w*|categry|kategori';
+const _spend =
+    r'spend\w*|spent|expen[sc]\w*|records?|entr(?:y|ies)|transactions?|purchases?|belanja|perbelanjaan|'
+    r'rekod|transaksi|lunch|dinner|coffee';
+const _savings =
+    r'savings?|jars?|goals?|tabung|simpanan|save (?:up|for|money)|nak simpan|simpan duit|menabung';
+const _family =
+    r'famil(?:y|ies)|wife|husband|spouse|partner|girlfriend|boyfriend|keluarga|isteri|suami|bini|laki|'
+    r'household|kids?|parents?|mom|dad|other people|someone else|orang lain|members?|ahli';
+const _add =
+    r'add\w*|creat\w*|make|making|new|set ?up|setting up|set|start\w*|open|insert|put in|buat|tambah\w*|cipta|mula\w*';
+const _edit =
+    r'edit\w*|chang\w*|fix\w*|correct\w*|updat\w*|modify|adjust|tukar\w*|ubah|betulkan|edit';
+const _delete =
+    r'delet\w*|remov\w*|undo|cancel\w*|eras\w*|clear|reset|get rid of|padam\w*|buang\w*|hapus\w*|batal\w*';
+const _note =
+    r'record|recording|write|log|logging|enter|track|tracking|note|key in|put|input|insert|catat\w*|rekod|rekodkan|tulis|masuk\w*';
+const _old =
+    r'past|old|older|previous|earlier|all my|all|lama|lepas|dulu|semua';
+
+RegExp _re(String pattern) => RegExp(pattern, caseSensitive: false);
+
+final _before = _re(
+  r"^(?:(?:hi|hey|hello|hai|please|pls|tolong|bro|bot|eh|and|then|also|so|but|ok|okay|hmm+|um+|sorry|"
+  r"i want to know|i wonder|tell me|just wondering|may i ask|excuse me|nak tanya|tanya)[\s,]+)+",
+);
+
+/// Starts like a question. "Can you delete lunch" is asked to be done.
+final _asks = _re(
+  r"^(?:how(?! (?:much|many)\b(?! (?:does (?:this app|the app|it|this) cost|(?:\w+ )?(?:categories|wallets|jars|people|members) can)))|how's|"
+  r"where(?:'s|s)?|why|what(?:'s|s)?|when|who(?:'s|s)?|which|can (?:i|we|my|they|the|this|it|someone|others)|could i|"
+  r'can (?:you|u) (?:connect|link|sync|read|scan|export|import|remind|work|see|speak|hear|track|automatically|split)|'
+  r'is|are|am i|does|do (?:i|we|you|u|they|my)|did|will|should i|may i|'
+  r"i (?:lost|forgot|have (?:a|an) (?:invite|question|problem)|can'?t|cannot|don'?t know|broke|changed|got a new)|"
+  r'(?:macam|mcm) ?mana|camne|cemana|camana|macamana|bagaimana|(?:di|kat|dekat) ?mana|mana|kenapa|bila|apa|siapa|adakah|'
+  r'boleh(?:kah| ke| tak)?|ada|cara|'
+  r'(?:telefon|phone|fon) (?:(?:aku|saya|ni) )*(?:hilang|rosak)|'
+  r'(?:my )?(?:family|keluarga|partner|wife|husband|isteri|suami) (?:(?:aku|saya) )?(?:boleh|can|nampak))\b|'
+  // "It picked the wrong one, how do I change it?"
+  r'^.*[,;] ?(?:how (?:do|can|to)|where|can i|what do|(?:macam|mcm) ?mana|camne)\b',
+);
+
+/// So clearly a question that it can't be a spend.
+final _surely = _re(
+  r"^(?:how(?:'s| (?:do|does|can|to|is|are|come|will|should))|where(?:'s|s| (?:is|are|can|do|does|did))|why|"
+  r"what(?:'s|s| (?:is|are|does|do|happens|if|about|will|can))|when(?:'s| (?:do|does|is|will|did|can))|who(?:'s| (?:is|are|made|can))|"
+  r'can (?:i|we|my|they|it|this)|could i|do (?:i|you|u|we)|does|is (?:it|this|there|my|the)|are (?:you|there|my)|should i|'
+  r'(?:macam|mcm) ?mana|camne|cemana|macamana|bagaimana|(?:di|kat|dekat) ?mana|kenapa|adakah|boleh ke)\b',
+);
+
+/// Said without a question word.
+final _bare = {
+  Guide.family: _re(
+    r"^(?:set ?up|start|create|make|new|add|invite|jemput|tambah|buat|mulakan)\s+(?:(?:a|an|my|our|the|new|satu)\s+)*"
+    r'(?:family|keluarga|wife|husband|partner|spouse|member|isteri|suami|ahli)(?:\s+(?:budget|sharing|group|members?|bajet|baru))?$',
+  ),
+  Guide.join: _re(
+    r'^(?:join|sertai)\s+(?:(?:a|my|the)\s+)*(?:family|keluarga)$',
+  ),
+  Guide.history: _re(
+    r'^(?:(?:show|open|see|view|tunjuk|buka|tengok)\s+(?:me |the |my )*)?(?:history|sejarah|'
+    r'(?:past|old|older|previous) (?:spend\w*|expenses?|records?|transactions?|months?)|(?:belanja|rekod) (?:lama|lepas))(?: (?:screen|page))?$',
+  ),
+  Guide.language: _re(
+    r'^(?:change|switch|set|use|tukar|ubah|pakai|guna)\b.*\b(?:language|bahasa|malay|melayu|english|inggeris)$',
+  ),
+  Guide.look: _re(
+    r'^(?:change|switch|turn|set|use|tukar|ubah|pakai)\b.*\b(?:dark(?: mode)?|light mode|theme|tema|colou?rs?|warna|layout)(?: on)?$',
+  ),
+  Guide.settings: _re(
+    r'^(?:(?:open|go to|show|buka) )?(?:the |my )?(?:settings|tetapan)$',
+  ),
+  Guide.export: _re(r'^export(?: my (?:data|records|spendings?))?$'),
+  Guide.backup: _re(r'^(?:back ?up|sandaran)(?: my (?:data|records))?$'),
+  Guide.newPhone: _re(r'^restore(?: my (?:data|records))?$'),
+  Guide.tour: _re(r'^(?:tutorial|guide|show me around|walkthrough)$'),
+};
+
+/// The question about the app in [said]. Null when it is none.
+Guide? readGuide(String said) {
+  final text = said.replaceFirst(_before, '');
+  for (final MapEntry(:key, :value) in _bare.entries) {
+    if (value.hasMatch(text)) return key;
+  }
+  return _asks.hasMatch(text)
+      ? Guide.values.where((g) => g._fits(text)).firstOrNull
+      : null;
+}
+
+/// Whether [said] is a question for sure, also when nobody knows the answer.
+bool surelyAsks(String said) {
+  final text = said.replaceFirst(_before, '');
+  return _surely.hasMatch(text) && text.split(' ').length > 2;
+}
+
+/// The questions to choose from under "What else can I ask?".
+const commonGuides = [
+  Guide.editSpend,
+  Guide.history,
+  Guide.addCategory,
+  Guide.savings,
+  Guide.family,
+  Guide.income,
+  Guide.backup,
+  Guide.familySees,
+];
+
+extension GuideWords on Guide {
+  /// The question, for a button.
+  String get question => switch (this) {
+    Guide.editSpend => tr('How do I edit a spend?'),
+    Guide.history => tr('Where are my past spends?'),
+    Guide.addCategory => tr('How do I add a category?'),
+    Guide.savings => tr('How do I start saving?'),
+    Guide.family => tr('How do I set up a family?'),
+    Guide.income => tr('How do I add my salary?'),
+    Guide.backup => tr('How do I back up?'),
+    Guide.familySees => tr('What can my family see?'),
+    _ => '',
+  };
+
+  /// [inFamily] is for someone who is in one.
+  String answer({bool inFamily = false}) => switch (this) {
+    Guide.erase => tr(
+      'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” here.',
+    ),
+    Guide.tour => tr(
+      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first? 😊',
+    ),
+    Guide.who => tr(
+      'I’m your budget buddy! 😎 No AI and nobody typing back here. I work right on your phone, so I only know about your budget.',
+    ),
+    Guide.photo => tr(
+      'Not yet, I can only read what you type. “Lunch 18” is pretty quick though! 😅',
+    ),
+    Guide.export => tr(
+      'There’s no Excel or CSV export yet. You can save all your records as a backup file though, in Automatic backup.',
+    ),
+    Guide.import => tr(
+      'Yes! I can bring your records over from Spendee or Money Manager. It’s in Settings, under “Import from another app”.',
+    ),
+    Guide.newPhone => tr(
+      'Got your backup code or a backup file? On the new phone, go to Settings and tap “Restore a backup”. Without one of those, I can’t bring your own records back.',
+    ),
+    Guide.backup => tr(
+      'Turn on Automatic backup in Settings. It keeps a locked copy online, and gives you a code to bring everything back. Keep that code safe! 👌',
+    ),
+    Guide.bank => tr(
+      'I’m not connected to any bank, so I only know what you tell me. Just type it, like “Lunch 18”. 😊',
+    ),
+    Guide.account => tr(
+      'No account, email or password needed. Just start typing! 👍',
+    ),
+    Guide.lock => tr(
+      'I don’t have a lock of my own yet, so use the lock on your phone. To cover your wallet amounts, tap the eye in Wallets.',
+    ),
+    Guide.language => tr(
+      'I speak English and Malay. You can switch in Settings, under Language. 😊',
+    ),
+    Guide.currency => tr('Only ringgit for now. 😊'),
+    Guide.look => tr(
+      'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance. 😎',
+    ),
+    Guide.hide => tr(
+      'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them. 👀',
+    ),
+    Guide.leaveFamily => tr(
+      'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.',
+    ),
+    Guide.removeMember => tr(
+      'Only an owner can do that. On the Family side, open People, tap their name, then “Remove from the family”. What they added stays.',
+    ),
+    Guide.familySees => tr(
+      'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side. 👌',
+    ),
+    Guide.join => tr(
+      'Copy the whole invite message you were sent. Then open the Family side, tap “I have an invite” and paste it.',
+    ),
+    Guide.split => tr(
+      'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”. 👌',
+    ),
+    Guide.family =>
+      inFamily
+          ? tr(
+              'You’re already in one! 🎉 To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.',
+            )
+          : tr(
+              'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private. 😊',
+            ),
+    Guide.removeCategory => tr(
+      'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.',
+    ),
+    Guide.renameCategory => tr('Type “Rename Pets to Cats”. Done! 👌'),
+    Guide.moveCategory => tr(
+      'Hold the message and pick another category. Or type “Change lunch to Fun”. 👌',
+    ),
+    Guide.editCategories => tr(
+      'Open “All categories” above the chat and tap one to change its name or its monthly amount.',
+    ),
+    Guide.addCategory => tr(
+      'Just type “New category Pets” and I’ll set it up. Or tap below. 👌',
+    ),
+    Guide.takeSavings => tr(
+      'Type “Take 50 from Holiday”, with the name of your jar. Or open the jar in Savings and tap “Take money out”.',
+    ),
+    Guide.editSavings => tr(
+      'Open the jar in Savings and tap “Edit goal”. You can change it or remove it there. A jar with money in it has to be emptied first.',
+    ),
+    Guide.fillSavings => tr(
+      'Type “Save 50 for Holiday”, with the name of your jar. Or open the jar in Savings and tap “Pour money in”. 💪',
+    ),
+    Guide.savings => tr(
+      'Type “New goal Holiday 2000” for a new jar, then “Save 50 for Holiday” to fill it. All your jars are in Savings, at the top. 💪',
+    ),
+    Guide.payLater => tr(
+      'Add it as a wallet, like “New wallet Shopee PayLater”. What you spend from it shows under Owed, and that’s where you tap “Pay bill” too.',
+    ),
+    Guide.settle => tr(
+      'Type “Ali paid me back 50” or “Paid back Mei 30”. Or tap “Debt paid” in Owed. 👌',
+    ),
+    Guide.lend => tr(
+      'Type “Lent Ali 50” or “Borrowed 30 from Mei”, and I’ll remember it. Everything still open is in Owed, at the top.',
+    ),
+    Guide.walletDay => tr(
+      'Open Wallets and tap “See another day”, then pick a date. 👀',
+    ),
+    Guide.otherWallet => tr(
+      'Add its name, like “Lunch 18 cash”. Already sent it? Hold the message and pick another wallet.',
+    ),
+    Guide.fixWallet => tr(
+      'Open Wallets and tap the wallet. You can change its name, or type what is in it right now. That doesn’t count as spending.',
+    ),
+    Guide.moveMoney => tr(
+      'Type “Withdrew 200 from Maybank” or “Maybank to TNG 50”. It doesn’t count as spending. “Move money” in Wallets works too.',
+    ),
+    Guide.addWallet => tr(
+      'Type “New wallet TNG” and I’ll ask what is in it. All your wallets are in Wallets, at the top.',
+    ),
+    Guide.income => tr(
+      'Type “Salary 5000” and it goes into your wallet. Add the wallet’s name to choose which one. “Bonus 300” and “Refund 50” work too. 🎉',
+    ),
+    Guide.newMonth => tr(
+      'Budgets start fresh on the 1st of each month, and what was left doesn’t carry over. Your wallets, savings and past spends stay as they are.',
+    ),
+    Guide.budget => tr(
+      'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”. 👌',
+    ),
+    Guide.bigNumber => tr(
+      'That’s what is left of all your budgets this month. Tap it to see your past spends. 😊',
+    ),
+    Guide.bills => tr(
+      'Write a bill once, like “Netflix bill 55”. From next month I’ll show it here in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.',
+    ),
+    Guide.otherDay => tr(
+      'Add the day, like “Lunch 18 yesterday” or “Lunch 18 on 3 March”. Already sent it? Type “that was yesterday”. 👌',
+    ),
+    Guide.editSpend => tr(
+      'Hold the message, and you can change all of it. For the last one, “change it to 20” works too. Older ones are in your history. 👌',
+    ),
+    Guide.deleteSpend => tr(
+      'Type “undo” for the last one, or “delete lunch” for another. Holding the message works too. 👌',
+    ),
+    Guide.history => tr(
+      'Tap the big number at the top, and your spends open month by month. You can search them there too. 👀',
+    ),
+    Guide.addSpend => tr(
+      'Just type what it was and how much, like “Lunch 18”. More at once works too: “Lunch 18, petrol 50”. 😊',
+    ),
+    Guide.update => tr(
+      'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself. 👌',
+    ),
+    Guide.report => tr(
+      'Sorry about that if something broke! You can write to the developer on GitHub. The address is under “About this app”, at the end of Privacy.',
+    ),
+    Guide.safe => tr(
+      'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings. 👌',
+    ),
+    Guide.offline => tr(
+      'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again. 👍',
+    ),
+    Guide.free => tr('It’s free, with no ads. 🎉'),
+    Guide.settings => tr('Tap the icon at the top right. 😊'),
+  };
+}

@@ -137,7 +137,6 @@ void main() {
     for (final text in [
       'my cat is sleeping',
       'see you at the office',
-      'why is the sky blue?',
       'esok hujan ke',
     ]) {
       c.say(text);

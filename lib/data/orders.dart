@@ -6,6 +6,7 @@ import 'chat.dart';
 import 'clean.dart';
 import 'controller.dart';
 import 'days.dart';
+import 'guide.dart';
 import 'language.dart';
 import 'models.dart';
 import 'money.dart';
@@ -470,7 +471,8 @@ extension Orders on Controller {
       final direct =
           order != null &&
           !_loose.contains(order.what) &&
-          !(asked.want == Want.name && order.what != Do.undo);
+          !(asked.want == Want.name &&
+              !const {Do.undo, Do.guide, Do.unsure}.contains(order.what));
       if (!direct || _cancel.hasMatch(said)) {
         final facts = _factsIn(said, asked);
         if (facts != null) {
@@ -716,18 +718,63 @@ extension Orders on Controller {
     };
   }
 
-  /// Ready-made questions under the answer to "what can you do?".
-  List<({String label, Map<String, String> facts})> tries(Note note) =>
-      note.order?.what != Do.help || openNote?.id != note.id
-      ? const []
-      : [
+  /// What can be tapped under an answer that waits for nothing: a way to the
+  /// page it is about, or something else to ask. One with [place] leads there,
+  /// and is not for [choose].
+  List<({String label, Map<String, String> facts})> tries(Note note) {
+    if (openNote?.id != note.id) return const [];
+    ({String label, Map<String, String> facts}) ask(Guide g) =>
+        (label: g.question, facts: {_run: Do.guide.name, Say.guide: g.name});
+    final more = (
+      label: tr('What else can I ask?'),
+      facts: {_run: Do.guide.name},
+    );
+    final order = note.order;
+    switch (order?.what) {
+      case Do.help:
+        return [
           (label: tr('How much is left?'), facts: {_run: Do.left.name}),
           (
             label: tr('What did I spend today?'),
             facts: {_run: Do.spent.name, Say.from: today, Say.until: today},
           ),
           (label: tr('New category'), facts: {_run: Do.newCategory.name}),
+          more,
         ];
+      case Do.unsure:
+        return [
+          ask(Guide.editSpend),
+          ask(Guide.history),
+          ask(Guide.addCategory),
+          more,
+        ];
+      case Do.guide:
+        final guide = Guide.values.asNameMap()[order![Say.guide]];
+        if (guide == null) return commonGuides.map(ask).toList();
+        return [
+          if (guide.run case final run?)
+            (
+              label: switch (run) {
+                'newWallet' => tr('New wallet'),
+                'newJar' => tr('New savings goal'),
+                _ => tr('New category'),
+              },
+              facts: {_run: run},
+            ),
+          if (guide.go case final to?
+              when to != Spot.family || family.available)
+            (label: tr('Take me there'), facts: {_place: to.name}),
+        ];
+      case _:
+        return const [];
+    }
+  }
+
+  static const _place = 'place';
+
+  /// Where one of the [tries] leads. Null when it asks for something here.
+  Spot? placeOf(Map<String, String> facts) =>
+      Spot.values.asNameMap()[facts[_place]];
 
   /// The records to choose from when it isn't clear which one is meant.
   List<Entry> _choosable(Order order) {
@@ -764,6 +811,14 @@ extension Orders on Controller {
         'I can do quite a bit! Try these:\n“Undo” or “Delete lunch”\n“Change it to 20”\n“New category Pets”\n“Food budget 600”\n“How much is left for food?”',
       ),
     ),
+    Do.earned => _earned(o),
+    Do.guide => _Answer(
+      Guide.values.asNameMap()[o[Say.guide]]?.answer(inFamily: family.inside) ??
+          tr('Here’s what people often ask. Tap one! 😊'),
+    ),
+    Do.unsure => _Answer(
+      tr('Hmm, I don’t know that one yet. 🤔 Maybe one of these helps?'),
+    ),
     Do.hello => _Answer(tr('Hey! 😊 What did you spend today?')),
     Do.thanks => _Answer(tr('Anytime! 😊')),
     Do.fine => const _Answer('👌'),
@@ -774,7 +829,6 @@ extension Orders on Controller {
     ),
     Do.page => _Answer(switch (o[Say.page]) {
       'wallets' => tr('You can do that in Wallets. Just tap the wallet. 👌'),
-      'history' => tr('Tap the big number at the top to look back. 👌'),
       'savings' => tr('You can do that in Savings. Just tap the jar. 👌'),
       _ => tr('You can do that in Settings. 👌'),
     }),
@@ -1514,16 +1568,52 @@ extension Orders on Controller {
     );
   }
 
+  /// What the days from [from] to [until] are called.
+  String _when(String from, String until) => from == until
+      ? dayName(from, now)
+      : from == '$month-01' && until == today
+      ? tr('This month')
+      : from.endsWith('-01') &&
+            until.substring(0, 7) == from.substring(0, 7) &&
+            parseDay(until).add(const Duration(days: 1, hours: 2)).day == 1
+      ? tr(months[parseDay(from).month - 1])
+      : '${dayName(from, now)} – ${dayName(until, now)}';
+
+  /// Money that came in. It is the person's own, also when a family is open.
+  _Answer _earned(Order o) {
+    final from = o[Say.from]!, until = o[Say.until]!;
+    final came = [
+      for (final e in personal.entries)
+        if (e.kind == Kind.income &&
+            e.day.compareTo(from) >= 0 &&
+            e.day.compareTo(until) <= 0)
+          e,
+    ]..sort((a, b) => b.sen.compareTo(a.sen));
+    final when = _when(from, until);
+    if (came.isEmpty) {
+      return _Answer(
+        tr('{when}: no money in yet. Got some? Type “Salary 5000”. 😊', {
+          'when': when,
+        }),
+      );
+    }
+    final more = came.length - 4;
+    return _Answer(
+      [
+        tr('{when}: {money} came in. 🎉', {
+          'when': when,
+          'money': rm(came.fold(0, (sum, e) => sum + e.sen)),
+        }),
+        for (final e in came.take(4)) '${nameOf(e)} ${amount(e.sen)}',
+        if (more > 0) tr('and {count} more', {'count': more}),
+      ].join('\n'),
+    );
+  }
+
   _Answer _spent(Order o) {
     final from = o[Say.from]!, until = o[Say.until]!;
     var budget = book.budget(o[Say.budget]);
-    final when = from == until
-        ? dayName(from, now)
-        : from == '$month-01'
-        ? tr('This month')
-        : from.endsWith('-01') && parseDay(until).month == parseDay(from).month
-        ? tr(months[parseDay(from).month - 1])
-        : '${dayName(from, now)} – ${dayName(until, now)}';
+    final when = _when(from, until);
     var spends = [
       for (final e in book.entries)
         if (e.kind == Kind.spend &&
@@ -1558,6 +1648,33 @@ extension Orders on Controller {
                 'when': when,
                 'name': about,
               }),
+      );
+    }
+    if (o[Say.most] == Say.budget && about == null) {
+      final sums = <String?, int>{};
+      for (final e in spends) {
+        sums[e.budget] = (sums[e.budget] ?? 0) + e.sen;
+      }
+      final top = sums.entries.reduce((a, b) => b.value > a.value ? b : a);
+      return _Answer(
+        tr('{when}: most went to {name}, {money}. 👀', {
+          'when': when,
+          'name': book.budget(top.key)?.name ?? '',
+          'money': rm(top.value),
+        }),
+      );
+    }
+    if (o[Say.most] != null) {
+      final top = spends.reduce((a, b) => b.sen > a.sen ? b : a);
+      final values = {
+        'when': when,
+        'item': _called(top),
+        'day': dayName(top.day, now),
+      };
+      return _Answer(
+        from == until
+            ? tr('{when}: the biggest one is {item}. 👀', values)
+            : tr('{when}: the biggest one is {item}, {day}. 👀', values),
       );
     }
     final values = {

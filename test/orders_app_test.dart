@@ -3,9 +3,21 @@ import 'dart:ui' as ui;
 
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/language.dart';
 import 'package:budget_tracker/data/store.dart';
+import 'package:budget_tracker/ui/about.dart';
 import 'package:budget_tracker/ui/app.dart';
+import 'package:budget_tracker/ui/auto_backup.dart';
+import 'package:budget_tracker/ui/budget_sheets.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/family.dart';
+import 'package:budget_tracker/ui/history.dart';
+import 'package:budget_tracker/ui/home.dart';
+import 'package:budget_tracker/ui/import.dart';
+import 'package:budget_tracker/ui/owed.dart';
+import 'package:budget_tracker/ui/savings.dart';
+import 'package:budget_tracker/ui/settings.dart';
+import 'package:budget_tracker/ui/wallets.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -160,6 +172,83 @@ void main() {
     expect(find.textContaining('You have RM 3,612 left'), findsOneWidget);
     // Buttons of an older answer are gone.
     expect(find.text('New category'), findsNothing);
+  });
+
+  testWidgets('questions about the app lead to the right page', (tester) async {
+    await open(tester);
+    await say(tester, 'Lunch 18');
+    await say(tester, 'How do I edit my spendings?');
+    await shot(tester, 'en-8-edit');
+    await say(tester, 'How do I add more categories?');
+    await shot(tester, 'en-9-category');
+    await say(tester, 'How can I see my past spendings?');
+    await shot(tester, 'en-10-history');
+    await tap(tester, 'Take me there');
+    expect(find.byType(HistoryScreen), findsOneWidget);
+    await shot(tester, 'en-11-history-page');
+    await tap(tester, 'Chat');
+    Future<void> leads(String question, Type page) async {
+      await say(tester, question);
+      await tap(tester, 'Take me there');
+      expect(find.byType(page), findsOneWidget, reason: question);
+      if (find.byTooltip('Close').evaluate().isNotEmpty) {
+        await tester.tap(find.byTooltip('Close').last);
+        await tester.pumpAndSettle();
+      } else {
+        await tap(tester, 'Chat');
+      }
+    }
+
+    await leads('How do I add a savings?', SavingsScreen);
+    await leads('how to add wallet', WalletsScreen);
+    await leads('how do I record a loan', OwedScreen);
+    await leads('how do I change the theme?', SettingsScreen);
+    for (final (question, sheet) in [
+      ('how do I change my budget?', AllBudgetsSheet),
+      ('how do I edit my categories?', EveryBudgetSheet),
+      ('how do I back up?', TurnOnSheet),
+      ('I lost my phone', RestoreSheet),
+      ('can I import from spendee?', ImportSheet),
+      ('can I change the language?', LanguageSheet),
+      ('how do I report a bug?', AboutSheet),
+    ]) {
+      await say(tester, question);
+      await tap(tester, 'Take me there');
+      expect(find.byType(sheet), findsOneWidget, reason: question);
+      Navigator.pop(tester.element(find.byType(sheet)));
+      await tester.pumpAndSettle();
+    }
+    await say(tester, 'How do I set up a family?');
+    await shot(tester, 'en-12-family');
+    await tap(tester, 'Take me there');
+    expect(find.byType(FamilyIntro), findsOneWidget);
+    await shot(tester, 'en-13-family-page');
+  });
+
+  testWidgets('a question it does not know', (tester) async {
+    await open(tester);
+    await say(tester, 'Lunch 18 yesterday');
+    await say(tester, 'How much did I spent yesterday?');
+    await say(tester, 'How do I add a savings?');
+    await shot(tester, 'en-14-savings');
+    await say(tester, 'why is the sky blue?');
+    await shot(tester, 'en-15-unsure');
+    await tap(tester, 'What else can I ask?');
+    await shot(tester, 'en-16-topics');
+    await tap(tester, 'What can my family see?');
+    expect(find.textContaining('Never your wallets'), findsOneWidget);
+  });
+
+  testWidgets('questions in Malay', (tester) async {
+    addTearDown(() => language = Language.en);
+    await open(tester, settings: const {'language': 'ms'});
+    await say(tester, 'Nasi lemak 8');
+    await say(tester, 'macam mana nak edit spending?');
+    await shot(tester, 'ms-8-edit');
+    await say(tester, 'mana sejarah?');
+    await say(tester, 'macam mana nak tambah kategori?');
+    await shot(tester, 'ms-9-category');
+    expect(find.text('Jom ke sana'), findsOneWidget);
   });
 
   testWidgets('wallet amounts are covered later too', (tester) async {

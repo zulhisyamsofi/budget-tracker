@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/guide.dart';
 import '../data/ideas.dart';
 import '../data/language.dart';
 import '../data/bills.dart';
@@ -50,7 +51,12 @@ class HomeScreen extends StatelessWidget {
     required this.onHistory,
     required this.draft,
     required this.onIdea,
+    required this.onPlace,
   });
+
+  /// Opens the page that an answer in the chat is about. Null where there are
+  /// no other pages.
+  final ValueChanged<Spot>? onPlace;
 
   /// Opens the page that a question in the chat is about.
   final ValueChanged<Idea> onIdea;
@@ -62,7 +68,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) =>
       Scope.of(context).data.settings['layout'] == 'grid'
       ? _Grid(onHistory)
-      : _Chat(onHistory, draft, onIdea);
+      : _Chat(onHistory, draft, onIdea, onPlace);
 }
 
 /// How many budgets a list shows before the rest move behind "See all".
@@ -353,8 +359,9 @@ void _tellFixed(Scope scope, String id, Undo undo) {
 }
 
 class _Chat extends StatefulWidget {
-  const _Chat(this.onHistory, this.draft, this.onIdea);
+  const _Chat(this.onHistory, this.draft, this.onIdea, this.onPlace);
   final ValueChanged<Idea> onIdea;
+  final ValueChanged<Spot>? onPlace;
   final TextEditingController draft;
   final VoidCallback onHistory;
   @override
@@ -616,6 +623,7 @@ class _ChatState extends State<_Chat> {
         _arrivals[n.id],
         newest: n.id == newest?.id,
         low: _typing(context),
+        onPlace: widget.onPlace,
       ),
     );
     final back = scope.palette.back;
@@ -885,8 +893,10 @@ class _NoteView extends StatelessWidget {
     this.arrival, {
     required this.newest,
     required this.low,
+    required this.onPlace,
   });
   final Note note;
+  final ValueChanged<Spot>? onPlace;
 
   /// Nothing came after it, so it can still be answered or taken back.
   final bool newest;
@@ -903,7 +913,10 @@ class _NoteView extends StatelessWidget {
         ? const <({String label, Map<String, String> facts})>[]
         : data.asksFor(note)
         ? data.choices(note)
-        : data.tries(note);
+        : [
+            for (final t in data.tries(note))
+              if (onPlace != null || data.placeOf(t.facts) == null) t,
+          ];
     void pick(void Function() act) {
       scope.notice.clear();
       act();
@@ -912,7 +925,12 @@ class _NoteView extends StatelessWidget {
     final chips = Chips<int>(
       {for (final (i, c) in choices.indexed) i: c.label},
       null,
-      (i) => pick(() => data.choose(note, choices[i].label, choices[i].facts)),
+      (i) => switch (data.placeOf(choices[i].facts)) {
+        final place? => onPlace?.call(place),
+        null => pick(
+          () => data.choose(note, choices[i].label, choices[i].facts),
+        ),
+      },
     );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
