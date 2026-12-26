@@ -61,7 +61,7 @@ class Arrival {
   /// The height of what it takes the place of.
   final double over;
   final Duration delay;
-  var _grown = false, _shown = false, _answered = false;
+  var _grown = false, _shown = false, _answered = false, _reacted = false;
 }
 
 /// Gives a new part of the talk its room little by little, so that the older
@@ -235,6 +235,85 @@ class _NewBubbleState extends State<NewBubble>
       );
     },
     child: widget.child,
+  );
+}
+
+/// The app's emoji under a message, on the side of that message. Under a new
+/// one it pops up once the message has landed, before the reply.
+class AppReaction extends StatefulWidget {
+  const AppReaction(this.emoji, {super.key, this.arrival, this.mine = true});
+  final String emoji;
+  final Arrival? arrival;
+  final bool mine;
+  @override
+  State<AppReaction> createState() => _AppReactionState();
+}
+
+class _AppReactionState extends State<AppReaction>
+    with SingleTickerProviderStateMixin {
+  late final _run = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(AppReaction old) {
+    super.didUpdateWidget(old);
+    if (old.arrival != widget.arrival) _start();
+  }
+
+  void _start() {
+    _wait?.cancel();
+    _run.value = 1;
+    final a = widget.arrival;
+    if (a == null || a._reacted) return;
+    a._reacted = true;
+    _run.value = 0;
+    _wait = Timer(
+      a.delay + landingTime + const Duration(milliseconds: 260),
+      _run.forward,
+    );
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _run.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _run,
+    builder: (context, child) => Opacity(
+      opacity: min(1, _run.value * 4),
+      child: Transform.scale(
+        scale: 0.2 + 0.8 * _spring.transform(_run.value),
+        alignment: widget.mine ? Alignment.topRight : Alignment.topLeft,
+        child: child,
+      ),
+    ),
+    child: Align(
+      alignment: widget.mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Scope.of(context).palette.card,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: EmojiText(widget.emoji, size: 19),
+        ),
+      ),
+    ),
   );
 }
 

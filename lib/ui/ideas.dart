@@ -68,7 +68,7 @@ class _IdeaViewState extends State<IdeaView> {
       ),
       Idea.savings => (
         tr(
-          'You’re keeping this up so well! 👏 Is there something you’re saving for?',
+          'You’re keeping this up so well! Is there something you’re saving for?',
         ),
         tr('Show me savings'),
         tr('Not now'),

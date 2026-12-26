@@ -514,6 +514,8 @@ void main() {
     tap('New category');
     say('Pets');
     expect(c.book.budgets.last.name, 'Pets');
+    // Tapping a ready-made question or request is no answer to react to.
+    expect(c.notes.where((n) => n.reaction != null), isEmpty);
     say('How do I add a savings?');
     tap('New savings goal');
     say('Japan');

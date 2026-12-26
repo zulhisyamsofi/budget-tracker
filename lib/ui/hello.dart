@@ -20,19 +20,23 @@ List<Chat> get helloChats => [
   (
     title: tr('Lunch'),
     value: amount(1800),
-    answer:
-        '${tr('Done. {name} still has {money} left.', {'name': tr('Eating out'), 'money': rm(48200)})} 🍜',
+    answer: tr('Done. {name} still has {money} left.', {
+      'name': tr('Eating out'),
+      'money': rm(48200),
+    }),
   ),
   (
     title: tr('Petrol'),
     value: amount(6000),
-    answer:
-        '${tr('Noted! That leaves {money} for {name}.', {'name': tr('Transport'), 'money': rm(24000)})} 🚗',
+    answer: tr('Noted! That leaves {money} for {name}.', {
+      'name': tr('Transport'),
+      'money': rm(24000),
+    }),
   ),
   (
     title: tr('How much is left for food?'),
     value: null,
-    answer: tr('{name} has {money} left of {plan}, {days}. 👌', {
+    answer: tr('{name} has {money} left of {plan}, {days}.', {
       'name': tr('Eating out'),
       'money': rm(48200),
       'plan': rm(50000),
@@ -42,7 +46,7 @@ List<Chat> get helloChats => [
   (
     title: tr('Salary'),
     value: '+${amount(500000)}',
-    answer: tr('Nice! {name} now has {money}. 🎉', {
+    answer: tr('Nice! {name} now has {money}.', {
       'name': tr('Bank'),
       'money': rm(600000),
     }),
@@ -50,7 +54,7 @@ List<Chat> get helloChats => [
   (
     title: tr('Save 200 for Japan'),
     value: null,
-    answer: tr('Nice! {money} into {name}. {left} to go. 💪', {
+    answer: tr('Nice! {money} into {name}. {left} to go.', {
       'name': 'Japan',
       'money': rm(20000),
       'left': rm(480000),
@@ -59,7 +63,7 @@ List<Chat> get helloChats => [
   (
     title: tr('Can I afford a movie for 40?'),
     value: null,
-    answer: tr('Yes! {name} would still have {money} left. 😋', {
+    answer: tr('Yes! {name} would still have {money} left.', {
       'name': tr('Fun'),
       'money': rm(16000),
     }),
@@ -67,7 +71,7 @@ List<Chat> get helloChats => [
   (
     title: moneyTitle(Kind.lend, person: 'Ali'),
     value: amount(5000),
-    answer: tr('Noted! {who} owes you {money}. I’ll remember it. 👌', {
+    answer: tr('Noted! {who} owes you {money}. I’ll remember it.', {
       'who': 'Ali',
       'money': rm(5000),
     }),

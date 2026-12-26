@@ -7,6 +7,7 @@ import '../data/guide.dart';
 import '../data/ideas.dart';
 import '../data/language.dart';
 import '../data/bills.dart';
+import '../data/app_reactions.dart';
 import '../data/book.dart';
 import '../data/chat.dart';
 import '../data/controller.dart';
@@ -1015,51 +1016,57 @@ class _NoteView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          _Landing(
+          _Reacted(
+            note.reaction,
             arrival,
-            (place) => Bubble(
-              place: place,
-              mine: true,
-              title: note.said,
-              time: stampOf(note.at, note.day, data.now).time,
+            _Landing(
+              arrival,
+              (place) => Bubble(
+                place: place,
+                mine: true,
+                title: note.said,
+                time: stampOf(note.at, note.day, data.now).time,
+              ),
             ),
           ),
-          TypedReply(
-            arrival,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                Semantics(
-                  liveRegion: true,
-                  child: Bubble(
-                    mine: false,
-                    text: note.wallets && data.hidden
-                        ? note.reply.replaceAll(
-                            RegExp(r'RM [\d,.]*\d'),
-                            'RM $covered',
-                          )
-                        : note.reply,
-                  ),
-                ),
-                if (choices.isNotEmpty)
-                  low
-                      ? SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: chips,
-                        )
-                      : chips,
-                if (newest && data.canTakeBack(note))
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: LinkButton(
-                      data.takeBackLabel(note),
-                      onTap: () => pick(() => data.takeBack(note)),
+          // A reaction can say it all.
+          if (note.reply != note.reaction)
+            TypedReply(
+              arrival,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Bubble(
+                      mine: false,
+                      text: note.wallets && data.hidden
+                          ? note.reply.replaceAll(
+                              RegExp(r'RM [\d,.]*\d'),
+                              'RM $covered',
+                            )
+                          : note.reply,
                     ),
                   ),
-              ],
+                  if (choices.isNotEmpty)
+                    low
+                        ? SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: chips,
+                          )
+                        : chips,
+                  if (newest && data.canTakeBack(note))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: LinkButton(
+                        data.takeBackLabel(note),
+                        onTap: () => pick(() => data.takeBack(note)),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -1280,7 +1287,7 @@ class _WaitingView extends StatelessWidget {
     final missing = read.missing ?? Missing.budget;
     final tried = waiting.tried;
     void take(String budget, {String? bill}) {
-      final undo = data.answer(index, budget, bill: bill);
+      final undo = data.agree(() => data.answer(index, budget, bill: bill));
       scope.notice.clear();
       if (undo != null) scope.notice.show(tr('Added to another day'), undo);
     }
@@ -1429,7 +1436,7 @@ class _WaitingMoney extends StatelessWidget {
     final m = money;
     void take(Map<String, String> facts) {
       scope.notice.clear();
-      _tell(scope, () => data.answerOwn(index, facts));
+      _tell(scope, () => data.agree(() => data.answerOwn(index, facts)));
     }
 
     final asksWallet =
@@ -1605,8 +1612,11 @@ class _WaitingFix extends StatelessWidget {
     final now = book.budget(entry.budget);
     final tried = waiting.tried;
     final said = waiting.text;
-    void take(String budget) =>
-        _tellFixed(scope, entry.id, data.recategorise(entry, budget));
+    void take(String budget) => _tellFixed(
+      scope,
+      entry.id,
+      data.agree(() => data.recategorise(entry, budget), entry: entry),
+    );
     final others = [
       for (final b in book.mostUsed(shortList + 1, data.now, also: now?.id))
         if (b.id != now?.id) b,
@@ -1720,6 +1730,23 @@ class _PickBudget extends StatelessWidget {
           onPick(id);
         },
       ),
+    ],
+  );
+}
+
+/// A message with the app's reaction close under it, if there is one.
+class _Reacted extends StatelessWidget {
+  const _Reacted(this.emoji, this.arrival, this.message);
+  final String? emoji;
+  final Arrival? arrival;
+  final Widget message;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 1,
+    children: [
+      message,
+      if (emoji case final emoji?) AppReaction(emoji, arrival: arrival),
     ],
   );
 }
@@ -2040,6 +2067,12 @@ class _EntryViewState extends State<_EntryView> {
 
     final arrival = widget.arrival;
     final answers = arrival?.fresh == Fresh.answer;
+    // One is enough: a shock comes before "okay". It goes under the message
+    // that told the app what it needed to know.
+    final asked = budget != null && scope.data.asked.contains(entry.id);
+    final reaction =
+        (budget == null ? null : shockAt(book, budget, entry)) ??
+        (scope.data.agreed.contains(entry.id) ? okay(entry.id) : null);
     if (!answers) {
       arrival?.sent
         ?..place = _place
@@ -2071,6 +2104,8 @@ class _EntryViewState extends State<_EntryView> {
                   ),
                 ),
               ),
+              if (reaction != null && !asked)
+                AppReaction(reaction, arrival: arrival, mine: other == null),
               if (book.reactionsTo(entry).isNotEmpty)
                 Reactions(
                   entry,
@@ -2085,11 +2120,15 @@ class _EntryViewState extends State<_EntryView> {
                 ),
             ],
           ),
-          if (budget != null && scope.data.asked.contains(entry.id)) ...[
+          if (asked) ...[
             Bubble(mine: false, text: _whichBudget),
-            _Landing(
-              answers ? arrival : null,
-              (place) => Bubble(place: place, mine: true, title: budget.name),
+            _Reacted(
+              reaction,
+              arrival,
+              _Landing(
+                answers ? arrival : null,
+                (place) => Bubble(place: place, mine: true, title: budget.name),
+              ),
             ),
           ],
           if (told)

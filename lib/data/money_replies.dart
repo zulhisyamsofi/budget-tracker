@@ -58,47 +58,41 @@ String moneyReply(Book book, Entry entry, {required bool hidden}) {
       : {'who': person, 'money': rm(owed)};
   final said = switch (entry.kind) {
     Kind.move when later && entry.extra > 0 => tr(
-      'All settled! That was {money} more than I had here, so you owe {who} nothing now. 🎉',
+      'All settled! That was {money} more than I had here, so you owe {who} nothing now.',
       {'who': into.name, 'money': rm(entry.extra)},
     ),
     Kind.income when hidden || (wallet?.later ?? false) => tr(
-      'Nice! Added to {name}. 🎉',
+      'Nice! Added to {name}.',
       has(wallet),
     ),
-    Kind.income => tr('Nice! {name} now has {money}. 🎉', has(wallet)),
+    Kind.income => tr('Nice! {name} now has {money}.', has(wallet)),
     Kind.lend when owed > entry.sen => tr(
-      'Noted! {who} owes you {money} in all now. 👌',
+      'Noted! {who} owes you {money} in all now.',
       loan,
     ),
-    Kind.lend => tr(
-      'Noted! {who} owes you {money}. I’ll remember it. 👌',
-      loan,
-    ),
+    Kind.lend => tr('Noted! {who} owes you {money}. I’ll remember it.', loan),
     Kind.borrow when owed > entry.sen => tr(
-      'Noted. You owe {who} {money} in all now. 👀',
+      'Noted. You owe {who} {money} in all now.',
       loan,
     ),
-    Kind.borrow => tr(
-      'Noted. You owe {who} {money}. I’ll remember it. 👀',
-      loan,
-    ),
-    Kind.paidBack when owed == 0 => tr('All settled with {who}! 🎉', loan),
-    Kind.paidBack => tr('Got it! {who} still owes you {money}. 👍', loan),
+    Kind.borrow => tr('Noted. You owe {who} {money}. I’ll remember it.', loan),
+    Kind.paidBack when owed == 0 => tr('All settled with {who}!', loan),
+    Kind.paidBack => tr('Got it! {who} still owes you {money}.', loan),
     Kind.payBack || Kind.move
         when later
             ? book.owedOn(into, until: entry) == 0
             : debt != null && owed == 0 =>
-      tr('All settled! You owe {who} nothing now. 🎉', loan),
+      tr('All settled! You owe {who} nothing now.', loan),
     Kind.payBack || Kind.move when later || debt != null => tr(
-      'Got it! You still owe {who} {money}. 👍',
+      'Got it! You still owe {who} {money}.',
       loan,
     ),
     Kind.move when hidden || low => tr(
-      'Done! Moved to {name}. Your budgets stay the same. 👌',
+      'Done! Moved to {name}. Your budgets stay the same.',
       has(into),
     ),
     Kind.move => tr(
-      'Done! {name} now has {money}. Your budgets stay the same. 👌',
+      'Done! {name} now has {money}. Your budgets stay the same.',
       has(into),
     ),
     _ => '',

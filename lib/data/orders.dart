@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'app_reactions.dart';
 import 'book.dart';
 import 'chat.dart';
 import 'clean.dart';
@@ -95,6 +96,7 @@ class Note {
     this.change,
     this.me,
     this.wallets = false,
+    this.tapped = false,
   });
   final String id, day;
   final int at;
@@ -114,6 +116,17 @@ class Note {
   /// Says what is in a wallet, which can be hidden.
   final bool wallets;
 
+  /// Their message was a tap on one of the choices.
+  final bool tapped;
+
+  /// What the app reacts to the message with. A plain "okay" gets nothing
+  /// else, and neither does one that only leads to the next question.
+  String? get reaction => order?.what == Do.fine
+      ? '👌'
+      : tapped && want == null
+      ? okay(id)
+      : null;
+
   Map<String, Object?> toJson({bool old = false}) => {
     'id': id,
     'day': day,
@@ -128,6 +141,7 @@ class Note {
     'change': ?old ? null : change?.toJson(),
     'me': ?me,
     if (wallets) 'wallets': true,
+    if (tapped) 'tapped': true,
   };
 
   static Note? read(Object? json) {
@@ -142,7 +156,9 @@ class Note {
         day: day,
         at: at,
         said: cleanText('${json['said'] ?? ''}'),
-        reply: '${json['reply'] ?? ''}'.split('\n').map(cleanText).join('\n'),
+        reply: _plain(
+          '${json['reply'] ?? ''}'.split('\n').map(cleanText).join('\n'),
+        ),
         order: what == null
             ? null
             : Order(what, {
@@ -157,11 +173,19 @@ class Note {
           _ => null,
         },
         wallets: json['wallets'] == true,
+        tapped: json['tapped'] == true,
       );
     }
     return null;
   }
 }
+
+/// Answers had an emoji at the end of a sentence up to version 0.25. They are
+/// kept as they were written, so it goes when they are read.
+String _plain(String reply) => reply.replaceAll(
+  RegExp(r'(?<=[.!?”]) [\u{1f300}-\u{1faff}]', unicode: true),
+  '',
+);
 
 /// The answer to an [Order], and what it still asks for.
 class _Answer {
@@ -467,7 +491,7 @@ extension Orders on Controller {
 
     if (asked != null && asked.change == null && order?.what == Do.undo) {
       // It is about the question, not about what came before it.
-      _say(said, _Answer(tr('Okay, never mind then. 👍')), null, null);
+      _say(said, _Answer(tr('Okay, never mind then.')), null, null);
       return true;
     }
     if (asked != null) {
@@ -483,7 +507,7 @@ extension Orders on Controller {
           return true;
         }
         if (_cancel.hasMatch(said)) {
-          _say(said, _Answer(tr('Okay, never mind then. 👍')), null, null);
+          _say(said, _Answer(tr('Okay, never mind then.')), null, null);
           return true;
         }
       }
@@ -504,7 +528,7 @@ extension Orders on Controller {
       _say(
         said,
         _Answer(
-          fixes ? tr('Okay, I’ll leave it as it was. 👍') : _dropped(last).text,
+          fixes ? tr('Okay, I’ll leave it as it was.') : _dropped(last).text,
         ),
         null,
         null,
@@ -516,7 +540,7 @@ extension Orders on Controller {
   }
 
   _Answer _dropped(Waiting w) => _Answer(
-    tr('Okay, I dropped “{text}”. Nothing was saved. 👍', {'text': w.text}),
+    tr('Okay, I dropped “{text}”. Nothing was saved.', {'text': w.text}),
   );
 
   /// Does [act] for an answer to a question further up, and replies to it.
@@ -544,10 +568,10 @@ extension Orders on Controller {
       said,
       _Answer(
         entry == null
-            ? '👌'
+            ? tr('Got it.')
             : budget == null
-            ? tr('Got it, {item} is added. 👌', {'item': _called(entry)})
-            : tr('Got it, {item} went into {name}. 👌', {
+            ? tr('Got it, {item} is added.', {'item': _called(entry)})
+            : tr('Got it, {item} went into {name}.', {
                 'item': _called(entry),
                 'name': budget.name,
               }),
@@ -568,25 +592,43 @@ extension Orders on Controller {
   /// Taps one of the [choices] under [note].
   void choose(Note note, String label, Map<String, String> facts) =>
       facts.isEmpty
-      ? _say(label, _Answer(tr('Okay, never mind then. 👍')), null, null)
+      ? _say(
+          label,
+          _Answer(tr('Okay, never mind then.')),
+          null,
+          null,
+          tapped: true,
+        )
       : facts[_run] != null
       ? _answer(
           label,
           Order(Do.values.byName(facts[_run]!), {...facts}..remove(_run)),
+          // Those under "what can you do?" are questions of their own.
+          tapped: !const {
+            Do.help,
+            Do.guide,
+            Do.unsure,
+          }.contains(note.order?.what),
         )
-      : _answer(label, note.order!.plus(facts));
+      : _answer(label, note.order!.plus(facts), tapped: true);
 
   static const _run = 'run';
 
-  void _answer(String said, Order order) {
+  void _answer(String said, Order order, {bool tapped = false}) {
     late _Answer answer;
     final change = _watch(() => answer = _do(order));
-    _say(said, answer, answer.order ?? order, change);
+    _say(said, answer, answer.order ?? order, change, tapped: tapped);
     // The question about an earlier spend was which category, and here it is.
     if (order.what == Do.newCategory && change != null) _fill();
   }
 
-  void _say(String said, _Answer answer, Order? order, Change? change) => _keep(
+  void _say(
+    String said,
+    _Answer answer,
+    Order? order,
+    Change? change, {
+    bool tapped = false,
+  }) => _keep(
     Note(
       newId(),
       day: today,
@@ -598,6 +640,7 @@ extension Orders on Controller {
       change: change,
       me: shared ? family.me : null,
       wallets: answer.wallets,
+      tapped: tapped,
     ),
   );
 
@@ -868,8 +911,8 @@ extension Orders on Controller {
           ? _blunt()
           : tr('I don’t know that one yet. It may be in my list of questions.'),
     ),
-    Do.hello => _Answer(tr('Hey! 😊 What did you spend today?')),
-    Do.thanks => _Answer(tr('Anytime! 😊')),
+    Do.hello => _Answer(tr('Hey! What did you spend today?')),
+    Do.thanks => _Answer(tr('Anytime!')),
     Do.fine => const _Answer('👌'),
     Do.wipe => _Answer(
       tr(
@@ -877,9 +920,9 @@ extension Orders on Controller {
       ),
     ),
     Do.page => _Answer(switch (o[Say.page]) {
-      'wallets' => tr('You can do that in Wallets. Just tap the wallet. 👌'),
-      'savings' => tr('You can do that in Savings. Just tap the jar. 👌'),
-      _ => tr('You can do that in Settings. 👌'),
+      'wallets' => tr('You can do that in Wallets. Just tap the wallet.'),
+      'savings' => tr('You can do that in Savings. Just tap the jar.'),
+      _ => tr('You can do that in Settings.'),
     }),
   };
 
@@ -908,7 +951,7 @@ extension Orders on Controller {
         final more = _mine.any((e) => e.at < (int.tryParse(before) ?? 0));
         if (more) {
           return _Answer(
-            tr('Do you want it back, or should the one before go too? 🤔'),
+            tr('Do you want it back, or should the one before go too?'),
             want: Want.which,
             order: Order(Do.undo, {Say.before: before}),
           );
@@ -917,7 +960,7 @@ extension Orders on Controller {
       return _takeBackNote(last);
     }
     if (entry == null) {
-      return _Answer(tr('There is nothing to undo yet. 😊'));
+      return _Answer(tr('There is nothing to undo yet.'));
     }
     final items = _together(_mine);
     if (entry.day != today &&
@@ -939,27 +982,27 @@ extension Orders on Controller {
     final before = last.order?[Say.before];
     if (_brings(last)) {
       return _Answer(
-        tr('Okay, it’s back like it never left! 😊'),
+        tr('Okay, it’s back like it never left!'),
         order: Order(Do.redo, {Say.before: ?before}),
       );
     }
     if (last.order?.what == Do.redo) {
       return before != null
           ? _Answer(
-              tr('Done, it’s gone again. 👌'),
+              tr('Done, it’s gone again.'),
               order: Order(Do.undo, {Say.before: before}),
             )
           : _Answer(
               last.order?[Say.skip] != null
-                  ? tr('Okay, I put that change back in. 👌')
-                  : tr('Done, that’s back the way it was. 👌'),
+                  ? tr('Okay, I put that change back in.')
+                  : tr('Done, that’s back the way it was.'),
               order: Order(Do.redo, {
                 if (last.order?[Say.skip] == null) Say.skip: '1',
               }),
             );
     }
     return _Answer(
-      tr('Done, that’s back the way it was. 👌'),
+      tr('Done, that’s back the way it was.'),
       order: const Order(Do.redo, {Say.skip: '1'}),
     );
   }
@@ -976,7 +1019,7 @@ extension Orders on Controller {
         .where((n) => n.change != null && _brings(n) && _stands(n.change!))
         .lastOrNull;
     return last == null
-        ? _Answer(tr('There is nothing to bring back. 😊'))
+        ? _Answer(tr('There is nothing to bring back.'))
         : _takeBackNote(last);
   }
 
@@ -985,14 +1028,12 @@ extension Orders on Controller {
     if (items.isEmpty) {
       final name = o[Say.unknown];
       if (_mine.isEmpty) {
-        return _Answer(tr('There is nothing to undo yet. 😊'));
+        return _Answer(tr('There is nothing to undo yet.'));
       }
       return _Answer(
         name == null
             ? tr('Which one do you mean?')
-            : tr('I can’t find “{text}” 🤔 Is it one of these?', {
-                'text': name,
-              }),
+            : tr('I can’t find “{text}” Is it one of these?', {'text': name}),
         want: Want.item,
       );
     }
@@ -1021,10 +1062,7 @@ extension Orders on Controller {
             first.day.startsWith(month)
         ? ' ${_standing(budget)}'
         : '';
-    return _Answer(
-      '$said$after 👌',
-      order: Order(what, {Say.before: '$before'}),
-    );
+    return _Answer('$said$after', order: Order(what, {Say.before: '$before'}));
   }
 
   void _takeOut(Entry e) {
@@ -1066,7 +1104,7 @@ extension Orders on Controller {
 
   _Answer _correct(Order o) {
     if (_mine.isEmpty) {
-      return _Answer(tr('There is nothing to change yet. 😊'));
+      return _Answer(tr('There is nothing to change yet.'));
     }
     final named = _items(o);
     if (named.length > 1) {
@@ -1086,10 +1124,7 @@ extension Orders on Controller {
       edit: e,
     );
     final no = _Answer(
-      tr(
-        'I can’t change that on {item} from here. Tap it to edit it. 😊',
-        values,
-      ),
+      tr('I can’t change that on {item} from here. Tap it to edit it.', values),
     );
     if (e.kind != Kind.spend && !own) return no;
 
@@ -1109,7 +1144,7 @@ extension Orders on Controller {
           final budget = book.budget(e.budget);
           return _Answer(
             '${tr('Fixed! {item} is {money} now.', {...values, 'money': rm(sen)})}'
-            '${budget != null && budget.monthly > 0 && e.day.startsWith(month) ? ' ${_standing(budget)}' : ''} 👌',
+            '${budget != null && budget.monthly > 0 && e.day.startsWith(month) ? ' ${_standing(budget)}' : ''}',
             order: order,
           );
         }
@@ -1128,7 +1163,7 @@ extension Orders on Controller {
           correct(e, sen: sen);
         }
         return _Answer(
-          '${tr('Fixed! {item} is {money} now.', {...values, 'money': rm(sen)})} 👌',
+          tr('Fixed! {item} is {money} now.', {...values, 'money': rm(sen)}),
           order: order,
         );
       case Do.day:
@@ -1142,7 +1177,7 @@ extension Orders on Controller {
         }
         e.kind == Kind.spend ? spendAs(day: day) : correct(e, day: day);
         return _Answer(
-          tr('Moved! {item} is under {day} now. 👌', {
+          tr('Moved! {item} is under {day} now.', {
             ...values,
             'day': dayName(day, now),
           }),
@@ -1168,8 +1203,8 @@ extension Orders on Controller {
         return _Answer(
           tr(
             e.kind.sign > 0
-                ? 'Got it, {item} went into {name}. 👌'
-                : 'Got it, {item} came from {name}. 👌',
+                ? 'Got it, {item} went into {name}.'
+                : 'Got it, {item} came from {name}.',
             {...values, 'name': to.name},
           ),
           order: order,
@@ -1191,7 +1226,7 @@ extension Orders on Controller {
           return no;
         }
         return _Answer(
-          tr('Okay, it’s “{name}” now. 👌', {'name': name}),
+          tr('Okay, it’s “{name}” now.', {'name': name}),
           order: order,
         );
     }
@@ -1200,7 +1235,7 @@ extension Orders on Controller {
   _Answer _recategory(Order o) {
     final e = _items(o).firstOrNull ?? mySpends.firstOrNull;
     if (e == null || e.kind != Kind.spend || !canChange(e)) {
-      return _Answer(tr('There is nothing to change yet. 😊'));
+      return _Answer(tr('There is nothing to change yet.'));
     }
     final values = {'item': nameOf(e)};
     final budget = book.budget(o[Say.budget]);
@@ -1219,7 +1254,7 @@ extension Orders on Controller {
       edit: e,
     );
     return _Answer(
-      '${tr('“{item}” is in {name} now.', {...values, 'name': budget.name})} 👌',
+      tr('“{item}” is in {name} now.', {...values, 'name': budget.name}),
       order: o,
     );
   }
@@ -1239,7 +1274,7 @@ extension Orders on Controller {
 
   _Answer _repeat() {
     final e = mySpends.firstOrNull;
-    if (e == null) return _Answer(tr('There is nothing to repeat yet. 😊'));
+    if (e == null) return _Answer(tr('There is nothing to repeat yet.'));
     spend(
       sen: e.sen,
       name: e.label,
@@ -1251,14 +1286,14 @@ extension Orders on Controller {
     final budget = book.budget(e.budget);
     return _Answer(
       '${tr('One more {item} coming up!', {'item': _called(e)})}'
-      '${budget != null && budget.monthly > 0 ? ' ${_standing(budget)}' : ''} 👌',
+      '${budget != null && budget.monthly > 0 ? ' ${_standing(budget)}' : ''}',
     );
   }
 
   _Answer _newCategory(Order o) {
     if (o[Say.skip] != null) {
       return _Answer(
-        tr('Okay! You can set it any time, like “{name} budget 200”. 👍', {
+        tr('Okay! You can set it any time, like “{name} budget 200”.', {
           'name': o[Say.name]!,
         }),
       );
@@ -1288,14 +1323,14 @@ extension Orders on Controller {
     final id = addBudget(name, sen: o.sen ?? 0).id;
     return o.sen != null
         ? _Answer(
-            tr('Added “{name}” with {money} each month! 🎉', {
+            tr('Added “{name}” with {money} each month!', {
               'name': name,
               'money': rm(o.sen!),
             }),
           )
         : _Answer(
             tr(
-              'Added “{name}”! 🎉 How much for it each month? Just send the amount.',
+              'Added “{name}”! How much for it each month? Just send the amount.',
               {'name': name},
             ),
             want: Want.monthly,
@@ -1315,7 +1350,7 @@ extension Orders on Controller {
     final budget = book.budget(o[Say.budget]);
     final name = o[Say.name];
     if (budget == null || name == null || name.isEmpty) {
-      return _Answer(tr('You can do that in Settings. 👌'));
+      return _Answer(tr('You can do that in Settings.'));
     }
     if (namedLike(name) case final there? when there.id != budget.id) {
       return _Answer(tr('You already have {name}.', {'name': there.name}));
@@ -1323,7 +1358,7 @@ extension Orders on Controller {
     final old = budget.name;
     saveBudget(budget, name: name, sen: budget.monthly);
     return _Answer(
-      tr('Done, {old} is called “{name}” now. 👌', {'old': old, 'name': name}),
+      tr('Done, {old} is called “{name}” now.', {'old': old, 'name': name}),
     );
   }
 
@@ -1344,7 +1379,7 @@ extension Orders on Controller {
     if (starterBudgets.containsKey(budget.id)) {
       return _Answer(
         tr(
-          '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”. 😊',
+          '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”.',
           values,
         ),
       );
@@ -1352,14 +1387,14 @@ extension Orders on Controller {
     if (!canRemoveBudget(budget)) {
       return _Answer(
         tr(
-          '{name} still has records in it, so I can’t remove it. Move or delete those first. 👀',
+          '{name} still has records in it, so I can’t remove it. Move or delete those first.',
           values,
         ),
       );
     }
     removeBudget(budget);
     return _Answer(
-      tr('Done, {name} is gone. 👌', values),
+      tr('Done, {name} is gone.', values),
       order: Order(Do.remove),
     );
   }
@@ -1367,7 +1402,7 @@ extension Orders on Controller {
   _Answer _setBudget(Order o) {
     if (o[Say.skip] != null) {
       return _Answer(
-        tr('Okay! You can set it any time, like “{name} budget 200”. 👍', {
+        tr('Okay! You can set it any time, like “{name} budget 200”.', {
           'name': book.budget(o[Say.budget])?.name ?? '',
         }),
       );
@@ -1398,13 +1433,13 @@ extension Orders on Controller {
     saveBudget(budget, name: budget.name, sen: sen);
     if (sen == 0) {
       return _Answer(
-        tr('Okay, {name} has no monthly budget now. 👌', {'name': budget.name}),
+        tr('Okay, {name} has no monthly budget now.', {'name': budget.name}),
       );
     }
     final now = book.budget(budget.id)!;
     return _Answer(
       '${tr('Done! {name} is {money} each month now.', {'name': now.name, 'money': rm(sen)})}'
-      '${book.spent(now.id, month) == 0 ? '' : ' ${_standing(now)}'} 👌',
+      '${book.spent(now.id, month) == 0 ? '' : ' ${_standing(now)}'}',
     );
   }
 
@@ -1437,7 +1472,7 @@ extension Orders on Controller {
     }
     final sen = o.sen ?? 0;
     saveWallet(name, opening: later ? -sen : sen, later: later);
-    return _Answer(tr('Added {name} to your wallets! 🎉', {'name': name}));
+    return _Answer(tr('Added {name} to your wallets!', {'name': name}));
   }
 
   _Answer _newJar(Order o) {
@@ -1466,7 +1501,7 @@ extension Orders on Controller {
     saveJar(name, sen);
     return _Answer(
       tr(
-        '{name} is ready, {money} to go! Write “Save 50 for {name}” to fill it. 🎉',
+        '{name} is ready, {money} to go! Write “Save 50 for {name}” to fill it.',
         {'name': name, 'money': rm(sen)},
       ),
     );
@@ -1499,10 +1534,10 @@ extension Orders on Controller {
         (own.where((w) => w.id == settings['wallet']).firstOrNull ?? own.first)
             .id;
     final out = o[Say.out] != null;
-    if (sen == 0) return _Answer(tr('There is nothing to change yet. 😊'));
+    if (sen == 0) return _Answer(tr('There is nothing to change yet.'));
     if (out && book.saved(jar) < sen) {
       return _Answer(
-        tr('{name} only has {money} in it. 👀', {
+        tr('{name} only has {money} in it.', {
           'name': jar.name,
           'money': rm(book.saved(jar)),
         }),
@@ -1519,12 +1554,12 @@ extension Orders on Controller {
     return _Answer(
       out
           ? tr(
-              'Okay, took {money} out of {name}. {saved} still in there. 👌',
+              'Okay, took {money} out of {name}. {saved} still in there.',
               values,
             )
           : left <= 0
-          ? tr('Woohoo, {name} is full! You saved {saved}! 🎉', values)
-          : tr('Nice! {money} into {name}. {left} to go. 💪', values),
+          ? tr('Woohoo, {name} is full! You saved {saved}!', values)
+          : tr('Nice! {money} into {name}. {left} to go.', values),
     );
   }
 
@@ -1568,11 +1603,11 @@ extension Orders on Controller {
       final left = book.left(budget, month);
       return _Answer(
         left < 0
-            ? tr('{name} is {money} over this month. 🙈', {
+            ? tr('{name} is {money} over this month.', {
                 'name': budget.name,
                 'money': rm(-left),
               })
-            : tr('{name} has {money} left of {plan}, {days}. 👌', {
+            : tr('{name} has {money} left of {plan}, {days}.', {
                 'name': budget.name,
                 'money': rm(left),
                 'plan': rm(budget.monthly),
@@ -1582,9 +1617,7 @@ extension Orders on Controller {
     }
     if (book.planned.isEmpty) {
       return _Answer(
-        tr(
-          'You have no budgets yet, so I can’t tell. Try “Food budget 600”. 😊',
-        ),
+        tr('You have no budgets yet, so I can’t tell. Try “Food budget 600”.'),
       );
     }
     final left = book.leftTotal(month);
@@ -1601,8 +1634,8 @@ extension Orders on Controller {
         : '';
     return _Answer(
       left < 0
-          ? '${tr('You’re {money} over your budgets this month.', {'money': rm(-left)})}$warn 🙈'
-          : '${tr('You have {money} left, {days}.', {'money': rm(left), 'days': _toGo})}$warn 👌',
+          ? '${tr('You’re {money} over your budgets this month.', {'money': rm(-left)})}$warn'
+          : '${tr('You have {money} left, {days}.', {'money': rm(left), 'days': _toGo})}$warn',
     );
   }
 
@@ -1622,8 +1655,8 @@ extension Orders on Controller {
     final values = {'name': budget.name, 'money': rm(after.abs())};
     return _Answer(
       after < 0
-          ? tr('Hmm, that would put {name} over by {money}. 😬', values)
-          : tr('Yes! {name} would still have {money} left. 😋', values),
+          ? tr('Hmm, that would put {name} over by {money}.', values)
+          : tr('Yes! {name} would still have {money} left.', values),
     );
   }
 
@@ -1702,8 +1735,8 @@ extension Orders on Controller {
     if (spends.isEmpty) {
       return _Answer(
         about == null
-            ? tr('{when}: nothing spent. 🎉', {'when': when})
-            : tr('{when}: nothing spent on {name}. 🎉', {
+            ? tr('{when}: nothing spent.', {'when': when})
+            : tr('{when}: nothing spent on {name}.', {
                 'when': when,
                 'name': about,
               }),
@@ -1772,7 +1805,7 @@ extension Orders on Controller {
     final one = personal.wallet(o[Say.wallet]);
     if (hidden) {
       return _Answer(
-        tr('Your wallet amounts are hidden. Tap the eye in Wallets first. 👀'),
+        tr('Your wallet amounts are hidden. Tap the eye in Wallets first.'),
       );
     }
     String line(Wallet w) => w.later
@@ -1786,7 +1819,7 @@ extension Orders on Controller {
           });
     return _Answer(
       one != null
-          ? '${line(one)} 👌'
+          ? line(one)
           : [
               tr('{money} in all your wallets.', {
                 'money': rm(personal.allWallets),
@@ -1828,10 +1861,10 @@ extension Orders on Controller {
     if (debts.isEmpty && later.isEmpty) {
       return _Answer(
         person != null
-            ? tr('Nothing open with {who}. 👍', {'who': person})
+            ? tr('Nothing open with {who}.', {'who': person})
             : o[Say.mine] == null
-            ? tr('Nobody owes you anything. 👍')
-            : tr('You don’t owe anyone. 🎉'),
+            ? tr('Nobody owes you anything.')
+            : tr('You don’t owe anyone.'),
       );
     }
     return _Answer(
@@ -1853,7 +1886,7 @@ extension Orders on Controller {
     ];
     return _Answer(
       open.isEmpty
-          ? tr('No bills left to pay this month, as far as I know. 🎉')
+          ? tr('No bills left to pay this month, as far as I know.')
           : [
               tr('Still to pay, going by last month:'),
               for (final (name, sen) in open.take(8)) '$name ${amount(sen)}',
@@ -1871,7 +1904,7 @@ extension Orders on Controller {
     ];
     return _Answer(
       jars.isEmpty
-          ? tr('No savings yet. Try “New goal Holiday 2000”. 😊')
+          ? tr('No savings yet. Try “New goal Holiday 2000”.')
           : [
               for (final j in jars.take(8))
                 tr('{name}: {saved} of {money}.', {
