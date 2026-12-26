@@ -293,6 +293,7 @@ class _WalletSheetState extends State<WalletSheet> {
           _name,
           hint: tr('Savings account'),
           autofocus: edit == null,
+          saved: edit != null,
         ),
         if (_canBeLater)
           Choice(
@@ -320,6 +321,7 @@ class _WalletSheetState extends State<WalletSheet> {
               ? amount(_now)
               : '0',
           money: true,
+          saved: edit != null,
         ),
         if (later) ...[
           Field(
@@ -327,6 +329,7 @@ class _WalletSheetState extends State<WalletSheet> {
             _limit,
             hint: '500',
             money: true,
+            saved: edit != null,
           ),
           Quiet(
             tr(
@@ -461,6 +464,7 @@ class _MoveSheetState extends State<MoveSheet> {
           hint: '0',
           money: true,
           autofocus: edit == null,
+          saved: edit != null,
           onDone: save,
         ),
         if (problem != null) Quiet(problem),

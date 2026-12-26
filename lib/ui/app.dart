@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../data/family/family.dart';
 import '../data/family/service.dart';
 import '../data/guide.dart';
 import '../data/ideas.dart';
+import '../data/models.dart';
 import '../data/recap.dart';
 import '../data/tips.dart';
 import '../data/tour.dart';
@@ -397,6 +399,12 @@ class _ShellState extends State<Shell> {
   /// The history lies over the home page.
   var _history = false;
 
+  /// What the history opens with: a category or '', and how many months back.
+  var _about = '', _monthsBack = 0;
+
+  /// How far the talk was scrolled up when a reply in it opened the history.
+  var _talkAt = 0.0;
+
   /// Where the big number was tapped. The history goes back into it.
   var _number = Offset.zero;
 
@@ -426,6 +434,9 @@ class _ShellState extends State<Shell> {
       case Spot.history:
         if (_tab == Tabs.home) return openHistory();
         // It lies over the home page, so that is where it opens.
+        _about = '';
+        _monthsBack = 0;
+        _talkAt = 0;
         _number = lastTouch;
         _go(Tabs.home);
         setState(() => _history = true);
@@ -485,6 +496,7 @@ class _ShellState extends State<Shell> {
       _tab = tab;
       _jar = null;
       _history = false;
+      _talkAt = 0;
     });
   }
 
@@ -536,8 +548,12 @@ class _ShellState extends State<Shell> {
         ),
     ];
     const last = 44.0;
-    void openHistory() {
+    void openHistory({String about = '', int back = 0, double talkAt = 0}) {
+      scope.data.knows(Tip.history);
       scope.notice.clear();
+      _about = about;
+      _monthsBack = back;
+      _talkAt = talkAt;
       _number = lastTouch;
       _page.currentState?.open(_number, () => setState(() => _history = true));
     }
@@ -630,12 +646,25 @@ class _ShellState extends State<Shell> {
                   : switch (showTab) {
                       Tabs.home when _history => HistoryScreen(
                         onBack: () => _go(Tabs.home),
+                        budget: _about,
+                        back: _monthsBack,
                       ),
                       Tabs.home => HomeScreen(
                         draft: _draft,
-                        onHistory: () {
-                          scope.data.knows(Tip.history);
-                          openHistory();
+                        talkAt: _talkAt,
+                        onHistory: openHistory,
+                        onCategory: (budget, month, talkAt) {
+                          final day = parseDay('$month-01');
+                          final now = scope.data.now;
+                          final back =
+                              (now.year - day.year) * 12 +
+                              now.month -
+                              day.month;
+                          openHistory(
+                            about: budget,
+                            back: max(0, back),
+                            talkAt: talkAt,
+                          );
                         },
                         onPlace: (place) => _visit(place, openHistory),
                         onIdea: (idea) => switch (idea) {

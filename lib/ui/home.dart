@@ -10,6 +10,7 @@ import '../data/bills.dart';
 import '../data/app_reactions.dart';
 import '../data/book.dart';
 import '../data/chat.dart';
+import '../data/colours.dart';
 import '../data/controller.dart';
 import '../data/models.dart';
 import '../data/money.dart';
@@ -50,14 +51,22 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.onHistory,
+    required this.onCategory,
     required this.draft,
     required this.onIdea,
     required this.onPlace,
+    this.talkAt = 0,
   });
 
   /// Opens the page that an answer in the chat is about. Null where there are
   /// no other pages.
   final ValueChanged<Spot>? onPlace;
+
+  /// Opens the history of a category in a month, from a reply about it.
+  final OpenCategory onCategory;
+
+  /// How far up the talk starts.
+  final double talkAt;
 
   /// Opens the page that a question in the chat is about.
   final ValueChanged<Idea> onIdea;
@@ -69,8 +78,12 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) =>
       Scope.of(context).data.settings['layout'] == 'grid'
       ? _Grid(onHistory)
-      : _Chat(onHistory, draft, onIdea, onPlace);
+      : _Chat(onHistory, onCategory, draft, onIdea, onPlace, talkAt);
 }
+
+/// [month] is written as yyyy-mm, and [talkAt] is where to come back to.
+typedef OpenCategory =
+    void Function(String budget, String month, double talkAt);
 
 /// How many budgets a list shows before the rest move behind "See all".
 const shortList = 6;
@@ -124,8 +137,8 @@ class BudgetTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
-    final p = scope.palette;
     final book = scope.data.book;
+    final colours = coloursOf(book.budgets);
     return LayoutBuilder(
       builder: (context, box) => Wrap(
         spacing: 6,
@@ -136,7 +149,8 @@ class BudgetTiles extends StatelessWidget {
               width: (box.maxWidth - 12.01) / 3,
               child: Tap(
                 onTap: () => openSheet(context, BudgetSheet(b)),
-                colour: p.card,
+                colour: solid(colours[b.id]!),
+                ink: rowInk,
                 radius: 16,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -155,7 +169,10 @@ class BudgetTiles extends StatelessWidget {
                         child: Words(
                           b.name,
                           lines: 1,
-                          style: TextStyle(fontSize: 14, color: p.quiet),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -364,7 +381,16 @@ void _tellFixed(Scope scope, String id, Undo undo) {
 typedef _Extra = ({String day, Note? note, int? open});
 
 class _Chat extends StatefulWidget {
-  const _Chat(this.onHistory, this.draft, this.onIdea, this.onPlace);
+  const _Chat(
+    this.onHistory,
+    this.onCategory,
+    this.draft,
+    this.onIdea,
+    this.onPlace,
+    this.talkAt,
+  );
+  final OpenCategory onCategory;
+  final double talkAt;
   final ValueChanged<Idea> onIdea;
   final ValueChanged<Spot>? onPlace;
   final TextEditingController draft;
@@ -374,7 +400,7 @@ class _Chat extends StatefulWidget {
 }
 
 class _ChatState extends State<_Chat> {
-  final _scroll = ScrollController();
+  late final _scroll = ScrollController(initialScrollOffset: widget.talkAt);
   final _bar = GlobalKey();
 
   // What the talk looked like the last time, to see what is new in it.
@@ -400,6 +426,9 @@ class _ChatState extends State<_Chat> {
     _scroll.dispose();
     super.dispose();
   }
+
+  void _openCategory(String budget, String month) =>
+      widget.onCategory(budget, month, _scroll.offset);
 
   void _send(String text, Rect from) {
     HapticFeedback.lightImpact();
@@ -686,6 +715,7 @@ class _ChatState extends State<_Chat> {
         newest: n.id == newest?.id,
         low: _typing(context),
         onPlace: widget.onPlace,
+        onCategory: _openCategory,
       ),
     );
     final back = scope.palette.back;
@@ -927,6 +957,7 @@ class _ChatState extends State<_Chat> {
                                 arrival,
                                 offer: _offers[entry.id],
                                 guessed: guessed == entry.id,
+                                onCategory: _openCategory,
                               ),
                             ),
                             if (recap != null) _RecapView(recap),
@@ -972,9 +1003,13 @@ class _NoteView extends StatelessWidget {
     required this.newest,
     required this.low,
     required this.onPlace,
+    required this.onCategory,
   });
   final Note note;
   final ValueChanged<Spot>? onPlace;
+
+  /// Opens the history of a category in a month.
+  final void Function(String budget, String month) onCategory;
 
   /// Nothing came after it, so it can still be answered or taken back.
   final bool newest;
@@ -1047,6 +1082,13 @@ class _NoteView extends StatelessWidget {
                               'RM $covered',
                             )
                           : note.reply,
+                      onTap: switch (data.categoryOf(note)) {
+                        final about? => () => onCategory(
+                          about.budget,
+                          about.month,
+                        ),
+                        null => null,
+                      },
                     ),
                   ),
                   if (choices.isNotEmpty)
@@ -1861,6 +1903,18 @@ class Bubble extends StatelessWidget {
                   if (text != null)
                     Words(
                       text!,
+                      inks: mine || other
+                          ? const {}
+                          : categoryInks(switch (Scope.of(
+                              context,
+                            ).data.book.budgets) {
+                              // The first screen shows examples.
+                              [] => [
+                                for (final b in starterBudgets.entries)
+                                  Budget(b.key, name: b.value),
+                              ],
+                              final own => own,
+                            }, p.theirs),
                       style: mine || other
                           ? const TextStyle(fontSize: 14)
                           : TextStyle(
@@ -1909,7 +1963,11 @@ class _EntryView extends StatefulWidget {
     this.arrival, {
     this.offer,
     required this.guessed,
+    required this.onCategory,
   });
+
+  /// Opens the history of a category in a month.
+  final void Function(String budget, String month) onCategory;
   final Entry entry;
 
   /// Set when it was just sent, to show that it can be changed.
@@ -2153,10 +2211,9 @@ class _EntryViewState extends State<_EntryView> {
                     text:
                         replyTo(book, budget, entry).text +
                         owedReply(scope.data.personal, entry, wallet),
-                    // The reply is about this spend, so that is what opens.
-                    onTap: other == null
-                        ? open
-                        : () => openSheet(context, BudgetSheet(budget)),
+                    // It tells what is left in the category, so that opens.
+                    onTap: () =>
+                        widget.onCategory(budget.id, entry.day.substring(0, 7)),
                     onHold: other == null ? open : null,
                   ),
                   if (widget.guessed)
@@ -2423,7 +2480,7 @@ class _GridRow extends StatelessWidget {
     final p = scope.palette;
     final book = scope.data.book;
     final month = scope.data.month;
-    final colour = rowColour(budget.id, book.budgets.map((b) => b.id));
+    final colour = rowColour(budget, book.budgets);
     final text = leftText(book, budget, month);
     final paid = text == tr('Paid');
     final full = paid

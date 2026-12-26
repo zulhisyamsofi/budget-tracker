@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'language.dart';
 import 'book.dart';
+import 'colours.dart';
 import 'cloud_backup.dart';
 import 'family/config.dart';
 import 'family/family.dart';
@@ -608,20 +609,40 @@ class Controller extends ChangeNotifier {
     return _change(put: [entry], side: [_side(entry, jar.name, wallet)]);
   }
 
-  Undo saveBudget(Budget budget, {required String name, required int sen}) =>
-      _change(
-        put: [
-          Budget(
-            budget.id,
-            name: name.trim() == budget.name ? budget.savedName : name.trim(),
-            monthly: sen,
-          ),
-        ],
-      );
+  /// With a [colour] that another one has, the two swap theirs.
+  Undo saveBudget(
+    Budget budget, {
+    required String name,
+    required int sen,
+    int? colour,
+  }) {
+    final colours = coloursOf(book.budgets);
+    final now = colours[budget.id];
+    final changed = colour != null && colour != now;
+    return _change(
+      put: [
+        Budget(
+          budget.id,
+          name: name.trim() == budget.name ? budget.savedName : name.trim(),
+          monthly: sen,
+          colour: changed ? colour : budget.colour,
+        ),
+        if (changed)
+          for (final b in book.budgets)
+            if (b.id != budget.id && colours[b.id] == colour)
+              Budget(b.id, name: b.savedName, monthly: b.monthly, colour: now),
+      ],
+    );
+  }
 
   /// Adds a budget of the person's own, after the usual ones.
-  ({String id, Undo undo}) addBudget(String name, {int sen = 0}) {
-    final budget = Budget(newId(), name: name.trim(), monthly: sen);
+  ({String id, Undo undo}) addBudget(String name, {int sen = 0, int? colour}) {
+    final budget = Budget(
+      newId(),
+      name: name.trim(),
+      monthly: sen,
+      colour: colour ?? nextColour(book.budgets),
+    );
     return (id: budget.id, undo: _change(put: [budget]));
   }
 
@@ -641,7 +662,7 @@ class Controller extends ChangeNotifier {
     put: [
       for (final b in book.budgets)
         if (amounts[b.id] case final sen?)
-          Budget(b.id, name: b.savedName, monthly: sen),
+          Budget(b.id, name: b.savedName, monthly: sen, colour: b.colour),
     ],
   );
 

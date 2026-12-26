@@ -528,6 +528,15 @@ const malay = <String, String>{
   'Layout': 'Susun atur',
   'Light or dark': 'Cerah atau gelap',
   'Colour': 'Warna',
+  'Choose a colour': 'Pilih warna',
+  'Colour {number}': 'Warna {number}',
+  'Colour of {name}': 'Warna {name}',
+  '{other} has this colour now. When you save, they swap.':
+      '{other} guna warna ni sekarang. Bila simpan, warna mereka bertukar.',
+  'The ones with a letter belong to another category.':
+      'Yang ada huruf tu dah dipakai kategori lain.',
+  'The ones with a letter belong to another category. Pick one to swap.':
+      'Yang ada huruf tu dah dipakai kategori lain. Pilih untuk tukar.',
   'Blue and yellow': 'Biru dan kuning',
   'Orange and sky': 'Oren dan biru langit',
   'Teal and mango': 'Hijau laut dan mangga',

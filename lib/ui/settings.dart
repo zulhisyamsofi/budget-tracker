@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/colours.dart';
 import '../data/language.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
@@ -480,7 +481,7 @@ class Appearance extends StatelessWidget {
             ]),
             layout('grid', tr('Grid'), grid, [
               for (final id in ['groceries', 'eating', 'transport'])
-                bar(rowColours[id]!, 1, Alignment.center),
+                bar(solid(usualColours[id]!), 1, Alignment.center),
             ]),
           ],
         ),

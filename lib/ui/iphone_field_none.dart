@@ -16,6 +16,7 @@ class IphoneField extends StatelessWidget {
     this.code = false,
     this.chat = false,
     this.search = false,
+    this.pencil = false,
     this.onDone,
   });
   final String label;
@@ -24,6 +25,9 @@ class IphoneField extends StatelessWidget {
   final Palette palette;
   final int maxLength;
   final bool money, code, chat, search;
+
+  /// Keeps room for a pencil at the end.
+  final bool pencil;
   final VoidCallback? onDone;
   @override
   Widget build(BuildContext context) => throw UnsupportedError('Web only');

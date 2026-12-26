@@ -27,6 +27,7 @@ class IphoneField extends StatefulWidget {
     this.code = false,
     this.chat = false,
     this.search = false,
+    this.pencil = false,
     this.onDone,
   });
   final String label;
@@ -35,6 +36,9 @@ class IphoneField extends StatefulWidget {
   final Palette palette;
   final int maxLength;
   final bool money, code, chat, search;
+
+  /// Keeps room for a pencil at the end.
+  final bool pencil;
   final VoidCallback? onDone;
   @override
   State<IphoneField> createState() => _IphoneFieldState();
@@ -128,6 +132,7 @@ class _IphoneFieldState extends State<IphoneField> {
             : 'done',
       )
       ..setAttribute('inputmode', widget.money ? 'decimal' : 'text');
+    if (widget.pencil) e.style.paddingRight = '50px';
     if (widget.code) e.setAttribute('spellcheck', 'false');
     _text = widget.controller.text;
     _style();

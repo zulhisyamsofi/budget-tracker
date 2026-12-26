@@ -213,6 +213,7 @@ class _PracticePage extends StatelessWidget {
                     child: HomeScreen(
                       draft: draft,
                       onHistory: () {},
+                      onCategory: (_, _, _) {},
                       onIdea: (_) {},
                       // The rest of the app is not in here.
                       onPlace: null,
