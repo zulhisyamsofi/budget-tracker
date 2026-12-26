@@ -266,6 +266,48 @@ void main() {
       expect(records(), isEmpty);
     });
 
+    test('a number that names a thing is not saved', () {
+      for (final text in [
+        ...['level 7 parking', 'parking level 3', 'bas no 12', 'bus 402'],
+        ...['dinner for 4', 'makan untuk 5', 'taxi for 3', 'pump 4 petrol'],
+        ...['netflix ep 5', 'bil no 1234', 'petrol ron 95', '99 speedmart'],
+        ...['makan jam 8', 'sewa bulan 3', 'netflix due 5', 'lunch in 10'],
+      ]) {
+        say(text);
+        expect(c.notes.last.order?[Say.talk], Talk.noMoney.name, reason: text);
+      }
+      expect(records(), isEmpty);
+    });
+
+    for (final (text, saved) in [
+      ('parking 4 / petrol 60', ['Parking 4.0', 'Petrol 60.0']),
+      ('lunch 12\npetrol 50', ['Lunch 12.0', 'Petrol 50.0']),
+      ('parking level 3 rm5', ['Parking level 3 5.0']),
+      ('dinner for 4 80', ['Dinner for 4 80.0']),
+      ('lunch for 25', ['Lunch 25.0']),
+      ('bought lunch for 8', ['Lunch 8.0']),
+      ('sewa bulan 850', ['Sewa bulan 850.0']),
+      ('bus 12', ['Bus 12.0']),
+    ]) {
+      test('“${text.replaceAll('\n', ' ')}” is spent', () {
+        say(text);
+        expect(records(), saved);
+      });
+    }
+
+    test('a limit for a day is no spend and no budget', () {
+      final before = [for (final b in c.book.budgets) b.monthly];
+      for (final text in [
+        ...['limit lunch to 10 a day', 'had makan 20 sehari'],
+        ...['food budget 20 a day', "don't spend more than 20 on lunch"],
+      ]) {
+        say(text);
+        expect(c.notes.last.order?[Say.talk], Talk.daily.name, reason: text);
+      }
+      expect(records(), isEmpty);
+      expect([for (final b in c.book.budgets) b.monthly], before);
+    });
+
     test(
       'a move to a place that is no wallet here asks, and saves nothing',
       () {

@@ -442,6 +442,7 @@ Order? readOrder(
       return loose;
     }
   }
+  if (wantsDaily(said)) return _talk(Talk.daily);
   final first = read(text);
   if (_readRoom(said) || plain != null && _readRoom(plain)) {
     return const Order(Do.left);

@@ -1218,6 +1218,8 @@ const malay = <String, String>{
       'Berapa harganya? Tanya sekali dengan harga, macam “Boleh beli kasut 200?”, nanti aku check.',
   'Nice! I haven’t added it yet. When the money comes in, type it like “Salary 5000”.':
       'Bestnya! Aku belum masukkan lagi. Bila duit dah masuk, taip macam “Gaji 5000”.',
+  'I only keep budgets for a whole month, so I changed nothing. To set one, type “Food budget 300”.':
+      'Aku simpan bajet untuk sebulan je, so takde apa yang berubah. Nak set, taip “Bajet makan 300”.',
   'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':
       'Rasanya nombor tu bukan duit, so aku tak simpan apa-apa. Kalau memang spend, taip dengan RM, macam “Makan RM 8”.',
   'What can you do?': 'Boleh buat apa?',

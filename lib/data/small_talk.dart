@@ -49,7 +49,10 @@ enum Talk {
   earns,
 
   /// A number that is a time, an age or a count.
-  noMoney;
+  noMoney,
+
+  /// "Limit lunch to 10 a day". Budgets are for a month.
+  daily;
 
   /// The answers, which take turns.
   List<String> get replies => switch (this) {
@@ -150,6 +153,11 @@ enum Talk {
     Talk.earns => [
       tr(
         'Nice! I haven’t added it yet. When the money comes in, type it like “Salary 5000”.',
+      ),
+    ],
+    Talk.daily => [
+      tr(
+        'I only keep budgets for a whole month, so I changed nothing. To set one, type “Food budget 300”.',
       ),
     ],
     Talk.noMoney => [
@@ -568,7 +576,7 @@ final _pictures = _re(
 const _noun =
     r"(?!(?:left|only|in|cash|ringgit|bucks|dollars|rm|sen|je|sahaja|lagi|dalam|kat|di|dekat|duit|tinggal|from|for|to|now|today|on|at|budget|saved|baki)\b)\p{L}{2,}";
 const _count =
-    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|days?|hari|weeks?|minggu|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
+    r'(?:min(?:ute)?s?|minit|h(?:ou)?rs?|jam|sec(?:ond)?s?|saat|days?|hari|weeks?|minggu|months?|years?|tahun|yrs?|y\/?o|degrees?|percent|km|kg|kilo|grams?|cm|times|kali|people|persons?|orang|pax|steps|pages|darjah|%|biji|cawan|cups?|bungkus|pinggan|gelas|seaters?|keping|botol|bottles?|packs?|pcs|pieces?|pek|paket|plates?|helai|ekor|batang|bowls?|mangkuk|slices?|gb|mb|tb)';
 final _number = _re(r'(?<![\p{L}\d.,])\d[\d,]*(?:\.\d+)?(?![\d%])');
 final _notMoney = [
   // A time.
@@ -588,8 +596,25 @@ final _notMoney = [
   ),
   // Which one.
   _re(
-    r'(?:^|\s)(?:gate|table|seat|platform|meja|unit|block|blok|floor|tingkat|bilik|iphone|ipad|galaxy|pixel|windows) (?:no\.? |number )?#?\d{1,2}$',
+    r'(?:^|\s)(?:gate|table|seat|platform|meja|unit|block|blok|floor|tingkat|aras|level|lvl|terminal|zone|zon|lane|lorong|pump|exit|hall|dewan|row|baris|bilik|size|saiz|iphone|ipad|galaxy|pixel|windows|'
+    r'episode|ep|season|musim|chapter|bab|year|std|standard|darjah|tahun|form|tingkatan|jam|due(?: on)?) (?:no\.? |number )?#?\d{1,2}(?=\s|$)',
   ),
+  _re(
+    r'(?:^|\s)(?:lot|bilik|hotel room|route|pin|otp|password|kata laluan) (?:no\.? |number )?#?\d+$|^(?:room|top) \d+ \p{L}|\b(?:month|bulan) (?:1[0-2]|[1-9])$',
+  ),
+  // "Bus no 12", but "oh no 20" puts an amount right.
+  _re(
+    r'(?<!(?:^|\s)(?:oh|eh|ah|uh|err?|actually|sorry|wait)) (?:no\.?|number|nombor|nmbr) #?\d+(?=\s|$)|^(?:no\.?|number|nombor) \d+ (?:bus|bas|taxi|teksi|grab|train|lrt|mrt)$',
+  ),
+  _re(
+    r'^(?:bus|bas|rapid ?kl|rapid) \d{3}$|\bflight [a-z]{2} ?\d+$|\bron ?9[57]$|^(?:99 speed ?mart|7[ -]eleven)$',
+  ),
+  // For how many. "Bought lunch for 8" was paid.
+  _re(
+    r'^(?!.*\b(?:paid|spent|spend|cost|price|bought|got|pay|bayar|beli)\b).*\b(?:breakfast|brunch|lunch|dinner|supper|sarapan|makan|bbq|buffet|steamboat|table|meja|taxi|grab|movie|tickets?|tiket|room|bilik)\b.* ?\b(?:for|untuk) (?:10|[2-9])$',
+  ),
+  // "Lunch in 10"
+  _re(r'^(?!.*\b(?:paid|spent|spend|bought|bayar|beli)\b).*\bin \d{1,2}$'),
   // A date.
   _re(
     r'^(?:today|hari ni|hari ini|esok|tomorrow|lusa)(?: is| tu)?(?: the)? \d{1,2}(?:hb|st|nd|rd|th)?$',
@@ -607,6 +632,16 @@ final _pay = _re(
 final _earns = _re(
   r"^(?:i |we |my |our |aku |saya )?(?:earn|make|am paid|get paid|earning|salary is|gaji (?:aku|saya|is)?|pendapatan (?:aku|saya))\s*(?:about |around |is |only |sebulan )?(?:rm ?)?\d[\d,.]*k?(?: ?(?:rm|ringgit))?(?: (?:a|per|every|each|/) ?(?:month|week|year)| monthly| sebulan)?$",
 );
+
+final _daily = _re(
+  r"\b(?:limits?|had|max(?:imum)?|cap|under|below|less than|(?:no|not) more than|more than|lebih|kurang(?:kan)?|jangan|reduce|cut|budget|bajet)\b.*\d.*\b(?:(?:a|per|each|every) (?:day|week|meal|trip)|daily|weekly|sehari|seminggu|setiap (?:hari|minggu))\b|"
+  r"\b(?:daily|weekly) (?:limit|budget|bajet|cap)\b.*\d|"
+  r"^(?:don't|dont|do not|never|jangan) (?:let me )?(?:spend|spent|belanja|guna|makan|beli|buy|use)\b.*\d",
+);
+
+/// A limit for a day or a week, or a wish to spend less, such as "Limit lunch
+/// to 10 a day". Nothing was bought.
+bool wantsDaily(String said) => _daily.hasMatch(said);
 
 /// A sentence whose number was not spent, such as "Meeting at 3".
 Talk? readNumber(String said) {

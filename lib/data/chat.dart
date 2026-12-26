@@ -622,7 +622,7 @@ extension Chat on Controller {
     text = _spelledOut(text);
     final parts = text.split(
       RegExp(
-        r',\s+|;|&|\+|\s(?:and|then|dan|lepas tu)\s',
+        r',\s+|;|&|\+|\n|(?<=\d)\s*/\s*(?=[a-z])|\s(?:and|then|dan|lepas tu)\s',
         caseSensitive: false,
       ),
     );
