@@ -265,6 +265,25 @@ void main() {
     expect(find.byType(MoneyText), findsOneWidget);
   });
 
+  for (final layout in ['chat', 'grid']) {
+    testWidgets('the days look like a link and open it, $layout', (
+      tester,
+    ) async {
+      await january(tester);
+      data.set('layout', layout);
+      await tester.pumpAndSettle();
+      final label = find.textContaining('22 more days');
+      final text = tester.widget<Text>(label).textSpan! as TextSpan;
+      expect(text.style?.decoration, isNull);
+      final days = text.children!.single as TextSpan;
+      expect(days.text, '22 more days');
+      expect(days.style!.decoration, TextDecoration.underline);
+      await tester.tap(label);
+      await tester.pumpAndSettle();
+      expect(find.text('January'), findsOneWidget);
+    });
+  }
+
   testWidgets('a month without spends says so', (tester) async {
     await open(tester, DateTime(2027, 2, 2, 9));
     await tester.tap(find.byType(MoneyText));
