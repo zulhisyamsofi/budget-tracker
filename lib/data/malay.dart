@@ -1008,6 +1008,11 @@ const malay = <String, String>{
   'Just practice': 'Latihan sahaja',
   'Pretend money. Nothing is saved.': 'Duit olok-olok. Tiada apa disimpan.',
   'Lunch': 'Lunch',
+  'Petrol': 'Petrol',
+  'Salary': 'Gaji',
+  'How much is left for food?': 'Berapa baki makan?',
+  'Save 200 for Japan': 'Simpan 200 untuk Japan',
+  'Can I afford a movie for 40?': 'Boleh afford movie 40?',
   'Hi! 😊 Tell me what you spend, like texting a friend.':
       'Hai! 😊 Spend apa-apa, bagitahu je, macam text kawan.',
   'Try it. What it was, then the price.':

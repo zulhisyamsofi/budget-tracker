@@ -6,7 +6,7 @@ import '../data/money.dart';
 import 'about.dart';
 import 'auto_backup.dart';
 import 'first_wallets.dart';
-import 'home.dart';
+import 'hello.dart';
 import 'import.dart';
 import 'motion.dart';
 import 'scope.dart';
@@ -80,22 +80,9 @@ class _StartScreenState extends State<StartScreen> {
                 ),
           ],
         ),
-        const Spacer(),
-        Rise(
-          delay: const Duration(milliseconds: 300),
-          child: Bubble(mine: true, title: tr('Lunch'), value: '18'),
-        ),
-        const SizedBox(height: 10),
-        Rise(
-          delay: const Duration(milliseconds: 1000),
-          child: Bubble(
-            mine: false,
-            text:
-                '${tr('Got it! You have {money} left for {name}.', {'money': rm(48200), 'name': tr('Eating out')})} 😋',
-          ),
-        ),
-        const SizedBox(height: 24),
-        const Spacer(),
+        const SizedBox(height: 8),
+        const Expanded(child: HelloTalk()),
+        const SizedBox(height: 28),
         Text(tr('Your budget, as easy as chatting'), style: big(42)),
         const SizedBox(height: 12),
         Quiet(

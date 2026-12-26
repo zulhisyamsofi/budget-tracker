@@ -317,19 +317,20 @@ class _TypedReplyState extends State<TypedReply>
     ),
     child: switch (_stage) {
       _Stage.waiting => const SizedBox(width: double.infinity),
-      _Stage.typing => widget.scene ?? const _Dots(),
+      _Stage.typing => widget.scene ?? const TypingDots(),
       _Stage.said => widget.child,
     },
   );
 }
 
-class _Dots extends StatefulWidget {
-  const _Dots();
+/// Someone is typing.
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key});
   @override
-  State<_Dots> createState() => _DotsState();
+  State<TypingDots> createState() => _DotsState();
 }
 
-class _DotsState extends State<_Dots> with SingleTickerProviderStateMixin {
+class _DotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
   // Longer than it is ever on the screen.
   late final _run = AnimationController(vsync: this, duration: typingTime * 2)
     ..forward();
