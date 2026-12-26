@@ -270,7 +270,7 @@ class TourView extends StatelessWidget {
                 child: Bubble(
                   mine: false,
                   text: tr(
-                    'Hi! 😊 Tell me what you spend, like texting a friend.',
+                    'Hi! Tell me what you spend, like texting a friend.',
                   ),
                 ),
               ),
@@ -298,10 +298,10 @@ class TourView extends StatelessWidget {
                   mine: false,
                   text: data.book.planned.isEmpty
                       ? tr(
-                          'That’s all there is to it! 🎉 Set a budget whenever you like, and I’ll tell you what’s left.',
+                          'That’s all there is to it! Set a budget whenever you like, and I’ll tell you what’s left.',
                         )
                       : tr(
-                          'That’s all there is to it! 🎉 Every time you spend, I’ll tell you what’s left.',
+                          'That’s all there is to it! Every time you spend, I’ll tell you what’s left.',
                         ),
                 ),
               ),

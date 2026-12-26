@@ -49,13 +49,13 @@ void main() {
     expect(c.personal.spent('eating', '2026-12'), 5000);
     expect(
       moneyReply(c.personal, c.personal.entries.last, hidden: false),
-      'Got it! You still owe Shopee PayLater RM 30. 👍',
+      'Got it! You still owe Shopee PayLater RM 30.',
     );
     c.say('bayar shopeepaylater 30');
     expect(c.personal.owedLater, 0);
     expect(
       moneyReply(c.personal, c.personal.entries.last, hidden: false),
-      'All settled! You owe Shopee PayLater nothing now. 🎉',
+      'All settled! You owe Shopee PayLater nothing now.',
     );
   });
 
@@ -87,7 +87,7 @@ void main() {
     final paid = c.personal.entries.last;
     expect(
       moneyReply(c.personal, paid, hidden: false),
-      'All settled! That was RM 12 more than I had here, so you owe Shopee PayLater nothing now. 🎉',
+      'All settled! That was RM 12 more than I had here, so you owe Shopee PayLater nothing now.',
     );
     c.say('Nasi ayam 20 shopeepaylater');
     expect(c.personal.owedLater, 2000);

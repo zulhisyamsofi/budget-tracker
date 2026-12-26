@@ -171,6 +171,11 @@ class Book {
     }
   }
 
+  /// Spends from the budget of [entry] before it, in every month.
+  Iterable<Entry> spendsBefore(Entry entry) => entries
+      .takeWhile((e) => e.id != entry.id)
+      .where((e) => e.kind == Kind.spend && e.budget == entry.budget);
+
   /// What [entry]'s budget had been used for right after it.
   int spentAfter(Entry entry) => _until(
     entry,
