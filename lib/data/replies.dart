@@ -6,7 +6,7 @@ import 'recap.dart';
 
 /// Answers a message that is no money and no request.
 String get notUnderstood => tr(
-  'Hmm, I didn’t get that Try “Lunch 18” or “Undo”, or ask “What can you do?”',
+  'Hmm, I didn’t get that. Try “Lunch 18” or “Undo”, or ask “What can you do?”',
 );
 
 /// How a budget is doing right after a spend.

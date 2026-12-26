@@ -1,0 +1,229 @@
+import 'package:budget_tracker/data/chat.dart';
+import 'package:budget_tracker/data/controller.dart';
+import 'package:budget_tracker/data/guide.dart';
+import 'package:budget_tracker/data/language.dart';
+import 'package:budget_tracker/data/order_parser.dart';
+import 'package:budget_tracker/data/orders.dart';
+import 'package:budget_tracker/data/small_talk.dart';
+import 'package:budget_tracker/data/store.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Small talk, and the ways people type it.
+const _said = {
+  Talk.howAreYou: [
+    ...['how are you?', 'how r u', "how's it going?", 'hi how are you'],
+    ...['how are you doing today', "what's up", 'whats up bro', 'u ok?'],
+    ...['apa khabar?', 'awak sihat ke?', 'hows ur day', 'hey how u doing'],
+  ],
+  Talk.amGood: ['im good', "i'm fine thanks", "I'm good, you?", 'baik je'],
+  Talk.tired: ['im tired', 'so tired today', 'penat gila hari ni', 'aduh'],
+  Talk.broke: ["i'm broke", 'im so broke lol', 'duit dah habis la'],
+  Talk.overspent: ['i spent too much', 'i spend too much this month'],
+  Talk.hungry: ["i'm hungry", 'lapar'],
+  Talk.bored: ['im bored', 'bosan la'],
+  Talk.praise: ['good bot', "you're awesome", 'best la app ni', 'good job bot'],
+  Talk.love: ['i love you', 'love u'],
+  Talk.upset: ['bad bot', "you're stupid", 'this app sucks', 'app ni teruk'],
+  Talk.bye: ['bye', 'bye bye', 'see you tomorrow', 'jumpa lagi', 'ok bye'],
+  Talk.night: ['good night', 'gn', 'selamat malam'],
+  Talk.here: ['are you there?', 'anyone there', 'test', 'test 123'],
+  Talk.lost: ["i don't get it", 'x faham', 'huh?', '??', 'im confused'],
+  Talk.maker: ['who made you?', 'who made u', 'siapa buat app ni'],
+  Talk.ask: ['can i ask something', 'nak tanya sikit', 'i have a question'],
+  Talk.thinking: ['hmm', 'idk', 'dunno', '...'],
+  Talk.price: [
+    'can i buy shoes',
+    'can i afford new phone',
+    'boleh beli kasut?',
+  ],
+  Talk.earns: ['i earn 5000', 'my salary is 5000', 'gaji aku 4200'],
+  Talk.noMoney: [
+    ...['meeting at 3', 'dinner at 8', 'see you at 8', 'kelas pukul 2'],
+    ...["i'm 30", 'i am 25 years old', 'umur aku 27', 'i have 3 cats'],
+    ...['there are 5 people in my family', 'my birthday is 12 march'],
+    ...['give me 5 minutes', 'beras 5 kg', 'it is 30 degrees today'],
+  ],
+};
+
+void main() {
+  late Controller c;
+  var now = DateTime(2026);
+  setUp(() async {
+    // A Wednesday.
+    now = DateTime(2026, 12, 23, 14);
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    c = Controller(
+      Store(NativeDatabase.memory()),
+      clock: () => now = now.add(const Duration(milliseconds: 1)),
+    );
+    await c.load();
+    c.setUp([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.saveBudgets({'eating': 60000, 'transport': 20000, 'groceries': 40000});
+  });
+  tearDown(() => language = Language.en);
+
+  void say(String text) {
+    now = now.add(const Duration(seconds: 2));
+    c.say(text);
+  }
+
+  List<String> records() => [
+    for (final e in c.book.entries) '${c.nameOf(e)} ${e.sen / 100}',
+  ];
+  String said() => c.notes.last.reply;
+
+  test('small talk gets an answer that fits, and saves nothing', () {
+    say('Lunch 18');
+    for (final MapEntry(key: talk, value: texts) in _said.entries) {
+      for (final text in texts) {
+        say(text);
+        expect(c.notes.last.said, text, reason: text);
+        expect(c.notes.last.order?[Say.talk], talk.name, reason: text);
+        expect(talk.replies, contains(said()), reason: text);
+        expect(c.waiting, isEmpty, reason: text);
+      }
+    }
+    expect(records(), ['Lunch 18.0']);
+  });
+
+  test('the answers take turns, in both languages', () {
+    for (final l in Language.values) {
+      language = l;
+      final heard = <String>{};
+      for (var i = 0; i < 3; i++) {
+        say('how are you?');
+        heard.add(said());
+      }
+      expect(heard, hasLength(3));
+    }
+  });
+
+  test('a nod gets a nod', () {
+    for (final text in [
+      ...['okie', 'okayy', 'yeah', 'hahaha', 'lol nice', 'ok thanks', 'noted'],
+      ...['😂', '👍👍', '❤️', 'okok', 'i see', 'betul', 'takpe'],
+    ]) {
+      say(text);
+      expect(c.notes.last.order?.what, Do.fine, reason: text);
+      expect(c.waiting, isEmpty);
+    }
+  });
+
+  test('someone who may be in danger gets a number to call', () {
+    for (final text in ['i want to die', 'nak bunuh diri', 'Kill myself 2']) {
+      say(text);
+      expect(said(), contains('03-7627 2929'), reason: text);
+    }
+    // Also while the chat waits for something else.
+    say('Flowers 40');
+    say('i dont want to live');
+    expect(said(), contains('03-7627 2929'));
+    say('new category');
+    say('i want to die');
+    expect(said(), contains('03-7627 2929'));
+    for (final text in ['nak mati lapar', 'Suicide Squad tickets 40']) {
+      expect(soundsHurt(text), isFalse, reason: text);
+    }
+  });
+
+  test('requests in short forms and with typos', () {
+    void does(String text, Do what) {
+      say(text);
+      expect(c.notes.last.said, text, reason: text);
+      expect(c.notes.last.order?.what, what, reason: text);
+    }
+
+    for (final text in [
+      ...['Wat can u do', 'what u can do', 'what do u do', 'what cn you do?'],
+      ...['ko boleh buat apa', 'so what can you do for me', 'tolong aku'],
+      ...['what can this app do', 'wut can u help with'],
+    ]) {
+      does(text, Do.help);
+    }
+    for (final text in [
+      ...['hw much left', 'how much left ah', 'brp lagi tinggal'],
+      ...['duit tinggal brp', 'am i doing ok', 'am i overspending'],
+      ...['can i still eat out', 'whats left for food'],
+      ...['how much can i spend today', 'brapa lagi aku boleh guna'],
+    ]) {
+      does(text, Do.left);
+    }
+    for (final text in [
+      ...['wat did i spend today', 'how much did i spnd today'],
+      ...['brp aku blanja hari ni', 'hbis brp hari ni'],
+    ]) {
+      does(text, Do.spent);
+    }
+    does('i want to save money', Do.newJar);
+    say('r u a bot');
+    expect(c.notes.last.order?[Say.guide], Guide.who.name);
+    for (final text in ['udo', 'undoo that', 'delet last one', 'cancle']) {
+      say('Lunch 18');
+      say(text);
+      expect(records(), isEmpty, reason: text);
+    }
+  });
+
+  test('a spend is still a spend', () {
+    for (final (text, record) in [
+      ('lnch 18', 'Lnch 18.0'),
+      ('petrl 50', 'Petrl 50.0'),
+      ('grocries 80', 'Grocries 80.0'),
+      ('lunch was 18 bucks', 'Lunch 18.0'),
+      ('Dinner for 2 people 80', 'Dinner for 2 people 80.0'),
+      ('Parking 2 hours 5', 'Parking 2 hours 5.0'),
+      ('dinner at 8.50', 'Dinner 8.5'),
+      ('dinner at rm8', 'Dinner 8.0'),
+      ('dinner at 80', 'Dinner 80.0'),
+      ('paid for lunch at 12', 'Lunch 12.0'),
+      ('beras 5 kg 30', 'Beras 5 kg 30.0'),
+      ('2 coffees 15', '2 coffees 15.0'),
+      ('coffee 2 cups 15', 'Coffee 2 cups 15.0'),
+      ('kopi 2 roti 10', 'Kopi 2 roti 10.0'),
+      ('Good food 30', 'Good food 30.0'),
+      ('hungry lunch 12', 'Hungry lunch 12.0'),
+    ]) {
+      say(text);
+      expect(records().lastOrNull, record, reason: text);
+      expect(c.waiting, isEmpty, reason: text);
+    }
+    // Not known, so it asks. Nothing is lost.
+    for (final text in [
+      'Top 50',
+      'House 20',
+      'Room 200',
+      'Desert 30',
+      'Tired 9',
+    ]) {
+      say(text);
+      expect(c.waiting.last.text, text, reason: text);
+      say('undo');
+    }
+  });
+
+  test('several spends without a comma', () {
+    say('lunch 12 dinner 20 petrol 40');
+    expect(records(), ['Lunch 12.0', 'Dinner 20.0', 'Petrol 40.0']);
+    say('undo');
+    expect(records(), isEmpty);
+    say('petrol ron 95 lunch 12');
+    expect(c.waiting.single.text, 'petrol ron 95 lunch 12');
+  });
+
+  test('small talk doesn’t end a question that waits', () {
+    say('Flowers 40');
+    say('how are you?');
+    expect(c.notes.last.order?.what, Do.talk);
+    expect(c.waiting.single.text, 'Flowers 40');
+    say('eating out');
+    expect(records(), ['Flowers 40.0']);
+  });
+
+  test('“that’s wrong” right after a spend is about the spend', () {
+    say('Lunch 18');
+    say('thats wrong');
+    expect(c.waiting.single.fixes, isTrue);
+  });
+}

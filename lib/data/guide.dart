@@ -218,7 +218,7 @@ enum Guide {
   ], go: Spot.budgets),
   bigNumber([
     r'(?:big |top |large )number|number (?:at|on) (?:the )?top|number (?:mean|above)|nombor (?:besar|kat atas)|'
-        r'left for',
+        r'left for$|left for.* mean',
   ]),
   bills([
     r'recurring|subscriptions?|repeat\w*|remind\w*|notif\w*|due|ingatkan|peringatan|every month|monthly|setiap bulan|'
@@ -261,7 +261,7 @@ enum Guide {
   ], go: Spot.about),
   report([
     r'bugs?|problems?|report\w*|feedback|contact|support|not working|doesn.?t work|crash\w*|developer|suggest\w*|'
-        r'(?:made|make|built|created|develops?) (?:this|the|it|you)|masalah|lapor\w*|cadangan|siapa buat',
+        r'masalah|lapor\w*|cadangan',
   ], go: Spot.bug),
   safe([
     r'safe|secure|private|privacy|stored?|stores|saved online|server|cloud|hack\w*|who can see|see my|'

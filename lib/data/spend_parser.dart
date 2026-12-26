@@ -1,5 +1,6 @@
 import 'models.dart';
 import 'money.dart';
+import 'small_talk.dart';
 
 class ParsedSpend {
   const ParsedSpend({this.sen, this.name = '', this.budget, this.bill});
@@ -16,7 +17,7 @@ const _words = {
   'groceries':
       'grocery grocer market supermarket pasar pasaraya dapur milk susu rice beras vegetable veggie sayur fruit buah egg telur chicken ayam fish ikan meat daging flour tepung detergent tissue aeon lotus tesco jaya mydin econsave speedmart nsk giant bread cheese butter yogurt yoghurt cereal sugar gula garam onion bawang potato kentang tofu tauhu tempe udang sotong prawn banana pisang shampoo soap sabun toothpaste diaper pampers',
   'eating':
-      'lunch dinner breakfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet gepuk geprek penyet goreng bakar percik rendang gulai tomyam fried grilled roast roasted briyani biryani beriani tandoori kandar kerabu laksam lontong lemang ketupat lekor sate wantan wonton dumpling gyoza kebab shawarma teppanyaki teriyaki katsu tempura bibimbap claypot hotpot popia popiah apam pau cakoi soto pecel lalapan paprik chop curry nugget nandos texas oldtown gembus iftar sahur makanan minuman kuih bubur kari sup ais jajan',
+      'lunch dinner breakfast bfast brekkie brekfast brunch supper sarapan coffee kopi tea teh food cafe restaurant restoran nasi mee mi laksa satay roti drink minum snack mamak makan pizza burger sushi ramen noodle sandwich cake kek dessert boba mcd mcdonald kfc starbucks zus tealive foodpanda grabfood mixue chagee pasta spaghetti steak soup sup bakso bihun kuetiau tosai murtabak rojak cendol steamboat bbq bakery donut doughnut croissant latte cappuccino americano matcha juice jus marrybrown dominos subway takeaway tapau buffet gepuk geprek penyet goreng bakar percik rendang gulai tomyam fried grilled roast roasted briyani biryani beriani tandoori kandar kerabu laksam lontong lemang ketupat lekor sate wantan wonton dumpling gyoza kebab shawarma teppanyaki teriyaki katsu tempura bibimbap claypot hotpot popia popiah apam pau cakoi soto pecel lalapan paprik chop curry nugget nandos texas oldtown gembus iftar sahur makanan minuman kuih bubur kari sup ais jajan',
   'transport':
       'petrol toll tol parking grab bus bas train taxi teksi lrt mrt ktm fuel minyak flight tyre tayar mechanic uber shell petronas petron caltex tng rapidkl diesel ets monorail ferry airasia bolt indrive carpark roadtax puspakom motorcycle pengangkutan tambang kereta motosikal bengkel',
   billsBudget:
@@ -150,8 +151,32 @@ String? _usual(String low, Set<String> words) {
       !words.any(const {'grocery', 'market', 'supermarket'}.contains)) {
     return 'eating';
   }
-  return _only(found);
+  return _only(found.isEmpty ? _slips(words) : found);
 }
+
+/// Everyday words that look like a typo of another word.
+final _noTypos =
+    'american baker bead berani bowing bunch concerto desert diner dont dumping fight file fired four friend fruity gram grille hostel hotspot jajang kadar kerbau late latter launch lempang mama match move paper paprika past pawn peel piazza polo redang renang saba sabung sack seam sell stalk stamp stay steamy stem streak stream sugary super tahu temp temper temple tran uang undang'
+        .split(' ')
+        .toSet();
+
+/// The usual budgets of words with a typo, such as "lnch" or "petrl". Only a
+/// letter that is missing, doubled or swapped: "pasta" is no "paste".
+Set<String> _slips(Set<String> words) => {
+  for (final w in words)
+    if (w.length > 3 && !_noTypos.contains(w))
+      for (final MapEntry(:key, :value) in _known.entries)
+        if (value.any(
+          (k) =>
+              k.length > 4 &&
+              oneSlip(w, k) &&
+              (w.length != k.length || _sameLetters(w, k)),
+        ))
+          key,
+};
+
+bool _sameLetters(String a, String b) =>
+    (a.split('')..sort()).join() == (b.split('')..sort()).join();
 
 /// What the person chose where the word lists say something else or nothing.
 /// After moving "Grab" to Eating out, "Grab home" goes there too. The earlier

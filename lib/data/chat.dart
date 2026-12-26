@@ -107,7 +107,7 @@ final _sameDay = RegExp(
   caseSensitive: false,
 );
 final _moneyWord = RegExp(
-  r'(?<![\w.,])(\d[\d,.]*)\s*(?:ringgit|rm|myr)\b(?!\s*\d)',
+  r'(?<![\w.,])(\d[\d,.]*)\s*(?:ringgit|rm|myr|bucks|hengg?[ei]t)\b(?!\s*\d)',
   caseSensitive: false,
 );
 final _question = RegExp(
@@ -634,7 +634,7 @@ extension Chat on Controller {
           return m.sen != null && m.name.isNotEmpty;
         });
     final undos = [
-      for (final part in several ? parts : [text])
+      for (final part in several ? parts : _inARow(text) ?? [text])
         ?_hear(part.trim(), read.yesterday ? yesterday : today),
     ];
     if (undos.isEmpty) return null;
@@ -643,6 +643,30 @@ extension Chat on Controller {
         undo();
       }
     };
+  }
+
+  /// "Lunch 18 petrol 50" as two spends. Null when it is one, such as
+  /// "2 coffees 15", or when it isn't sure that each part is a spend.
+  List<String>? _inARow(String text) {
+    final parts = [
+      for (final m in RegExp(
+        r'(\p{L}[^\d]*?)\s+((?:rm\s*)?\d[\d,]*(?:\.\d{1,2})?)(?=\s+\p{L}|\s*$)',
+        caseSensitive: false,
+        unicode: true,
+      ).allMatches(text.trim()))
+        m[0]!,
+    ];
+    if (parts.length < 2 || parts.join(' ') != text.trim()) return null;
+    return parts.every((part) {
+          final m = read(part);
+          // A small number may be how many, and petrol has "RON 95".
+          return m.budget != null &&
+              ((m.sen ?? 0) >= 500 || part.contains('.')) &&
+              !RegExp(r'\bron\b', caseSensitive: false).hasMatch(part) &&
+              readOwn(part) == null;
+        })
+        ? parts
+        : null;
   }
 
   /// Hears a typed answer to [w], whose question is further up by now. That

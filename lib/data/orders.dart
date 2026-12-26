@@ -14,6 +14,7 @@ import 'money.dart';
 import 'money_parser.dart';
 import 'money_replies.dart';
 import 'order_parser.dart';
+import 'small_talk.dart';
 import 'spend_parser.dart';
 
 /// What the chat still needs to know before it can do an [Order].
@@ -497,8 +498,9 @@ extension Orders on Controller {
     if (asked != null) {
       final direct =
           order != null &&
-          !_loose.contains(order.what) &&
+          (!_loose.contains(order.what) || order[Say.talk] == Talk.hurt.name) &&
           !(asked.want == Want.name &&
+              order[Say.talk] != Talk.hurt.name &&
               !const {Do.undo, Do.guide, Do.unsure}.contains(order.what));
       if (!direct || _cancel.hasMatch(said)) {
         final facts = _factsIn(said, asked);
@@ -582,7 +584,14 @@ extension Orders on Controller {
     return true;
   }
 
-  static const _loose = {Do.hello, Do.thanks, Do.fine, Do.again, Do.amount};
+  static const _loose = {
+    Do.hello,
+    Do.talk,
+    Do.thanks,
+    Do.fine,
+    Do.again,
+    Do.amount,
+  };
 
   bool _isTalk(Waiting w) =>
       readWaitingOwn(w) == null &&
@@ -608,6 +617,7 @@ extension Orders on Controller {
             Do.help,
             Do.guide,
             Do.unsure,
+            Do.talk,
           }.contains(note.order?.what),
         )
       : _answer(label, note.order!.plus(facts), tapped: true);
@@ -849,6 +859,23 @@ extension Orders on Controller {
           (label: tr('New category'), facts: {_run: Do.newCategory.name}),
           all(tr('What else can I ask?')),
         ];
+      case Do.talk:
+        return switch (Talk.values.asNameMap()[order![Say.talk]]) {
+          Talk.lost => [
+            (label: tr('What can you do?'), facts: {_run: Do.help.name}),
+          ],
+          Talk.ask => [all(tr('What can I ask?'))],
+          Talk.broke || Talk.overspent || Talk.bored => [
+            (label: tr('How much is left?'), facts: {_run: Do.left.name}),
+          ],
+          Talk.maker => [
+            (label: tr('Take me there'), facts: {_place: Spot.about.name}),
+          ],
+          Talk.upset => [
+            (label: tr('Report a bug'), facts: {_place: Spot.bug.name}),
+          ],
+          _ => const [],
+        };
       case Do.unsure:
         return [
           all(
@@ -933,6 +960,7 @@ extension Orders on Controller {
           : tr('I don’t know that one yet. It may be in my list of questions.'),
     ),
     Do.hello => _Answer(tr('Hey! What did you spend today?')),
+    Do.talk => _Answer(_chat(o)),
     Do.thanks => _Answer(tr('Anytime!')),
     Do.fine => const _Answer('👌'),
     Do.wipe => _Answer(
@@ -946,6 +974,13 @@ extension Orders on Controller {
       _ => tr('You can do that in Settings.'),
     }),
   };
+
+  /// The answer to small talk, another one each time.
+  String _chat(Order o) {
+    final talk = Talk.values.asNameMap()[o[Say.talk]] ?? Talk.here;
+    final said = _notes.where((n) => n.order?[Say.talk] == talk.name).length;
+    return talk.replies[said % talk.replies.length];
+  }
 
   /// The answer to a question about anything else, never the last one again.
   String _politeNo() {

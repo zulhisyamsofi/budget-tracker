@@ -1146,8 +1146,8 @@ const malay = <String, String>{
   'The wallet': 'Dompet',
   'Done, it’s gone again.': 'Done, dah buang semula.',
   'Okay, I put that change back in.': 'Okay, dah tukar balik.',
-  'Hmm, I didn’t get that Try “Lunch 18” or “Undo”, or ask “What can you do?”':
-      'Eh, tak faham la Cuba macam “Nasi lemak 8” atau “Undo”, atau tanya “Boleh buat apa?”',
+  'Hmm, I didn’t get that. Try “Lunch 18” or “Undo”, or ask “What can you do?”':
+      'Eh, tak faham la. Cuba macam “Nasi lemak 8” atau “Undo”, atau tanya “Boleh buat apa?”',
   'Bring it back': 'Bawa balik',
   'Okay, never mind then.': 'Okay, takpe.',
   'Okay, I’ll leave it as it was.': 'Okay, kita biar je macam tu.',
@@ -1163,6 +1163,64 @@ const malay = <String, String>{
   'What did I spend today?': 'Hari ni spend apa?',
   'I can do quite a bit! Try these:\n“Undo” or “Delete lunch”\n“Change it to 20”\n“New category Pets”\n“Food budget 600”\n“How much is left for food?”':
       'Macam-macam boleh! Cuba ni:\n“Undo” atau “Padam nasi lemak”\n“Tukar jadi 20”\n“Tambah kategori Kucing”\n“Bajet makan 600”\n“Berapa baki makan?”',
+  'I’m really sorry you’re going through this. I’m only a budget app, but you don’t have to carry it alone. Please talk to someone you trust, or call Befrienders at 03-7627 2929, any time, day or night. If you’re in danger now, call 999.':
+      'Aku betul-betul simpati dengan apa yang kau lalui. Aku app bajet je, tapi kau tak perlu tanggung sorang-sorang. Tolong cakap dengan orang yang kau percaya, atau call Befrienders di 03-7627 2929, bila-bila masa, siang atau malam. Kalau kau dalam bahaya sekarang, call 999.',
+  'I’m good, thanks for asking! Hope your day is going well too.':
+      'Aku okay je, thanks sebab tanya! Harap hari kau pun okay.',
+  'Doing great, thank you! Hope you are too.':
+      'Baik je, terima kasih! Harap kau pun sama.',
+  'All good here, and ready when you are. Thanks for asking!':
+      'Semua okay kat sini, ready bila-bila je. Thanks tanya!',
+  'Glad to hear it! I’m here whenever you spend something.':
+      'Baguslah macam tu! Nanti ada spend apa-apa, bagitahu je.',
+  'Happy to hear that! Have a good one.':
+      'Seronok dengar! Semoga hari kau best.',
+  'Sounds like a long day. Take it easy, your budget can wait.':
+      'Penat betul hari ni ya. Rehat dulu, bajet boleh tunggu.',
+  'Hope you get some rest soon. I’ll be here later too.':
+      'Harap kau dapat rehat nanti. Aku ada je kat sini.',
+  'That’s a hard spot to be in. One small step at a time, okay?':
+      'Memang tak senang bila macam tu. Slow-slow okay, sikit-sikit.',
+  'It happens to a lot of us. Let’s take it one day at a time.':
+      'Ramai je yang kena macam ni. Kita ambil satu hari satu masa.',
+  'It happens! Noticing it is already a good step.':
+      'Biasalah tu! Dah sedar pun kira satu langkah yang bagus.',
+  'Don’t be too hard on yourself. The next few days still count.':
+      'Jangan marah diri sendiri sangat. Hari-hari lepas ni masih boleh jimat.',
+  'Go get something nice! Tell me what it costs after.':
+      'Pergilah makan sedap-sedap! Nanti bagitahu berapa.',
+  'Time to eat, then! I’ll keep count for you.':
+      'Jom makan! Bab kira tu serah kat aku.',
+  'I’m not much of an entertainer, sorry. We could look at your spends, though.':
+      'Sorry, aku tak pandai bab hiburan. Tapi kita boleh tengok spending kau.',
+  'Aw, thank you! That’s nice to hear.': 'Alaa, terima kasih! Seronok dengar.',
+  'Thank you! You’re doing the hard part, though.':
+      'Terima kasih! Tapi yang susah tu kau yang buat.',
+  'Aw, that’s sweet! I’m always here for you and your budget.':
+      'Alaa, sweetnya! Aku sentiasa ada untuk kau dan bajet kau.',
+  'Sorry about that. If something went wrong, you can type “Undo”, or tell us with “Report a bug” in Settings.':
+      'Sorry pasal tu. Kalau ada yang tak kena, taip “Undo”, atau bagitahu kat “Lapor masalah” dalam Tetapan.',
+  'I’m sorry I let you down. Tell us what happened with “Report a bug” in Settings, so it can be fixed.':
+      'Sorry sebab buat kau kecewa. Cerita apa jadi kat “Lapor masalah” dalam Tetapan, supaya boleh dibaiki.',
+  'Bye! Talk to you soon.': 'Bye! Nanti kita sembang lagi.',
+  'See you! Take care.': 'Jumpa lagi! Jaga diri.',
+  'Good night! Rest well.': 'Selamat malam! Rehat cukup-cukup.',
+  'Yes, I’m here! What do you need?': 'Ya, aku ada! Nak apa?',
+  'No worries, it’s simple! Type what you bought and the price, like “Lunch 18”. I’ll do the counting.':
+      'Takpe, senang je! Taip apa yang kau beli dengan harga, macam “Nasi lemak 8”. Aku yang kira.',
+  'Sure, ask away! Money questions are what I’m best at.':
+      'Boleh, tanya je! Soalan pasal duit memang aku paling pandai.',
+  'I was made by zulhisyamsofi. You can read more about me in Settings.':
+      'Aku dibuat oleh zulhisyamsofi. Boleh baca lagi pasal aku kat Tetapan.',
+  'No rush, take your time.': 'Takde hal, ambil masa kau.',
+  'That’s okay. I’m here when you know.': 'Takpe. Dah tahu nanti, bagitahu je.',
+  'How much is it? Ask me with the price, like “Can I afford shoes 200?”, and I’ll check.':
+      'Berapa harganya? Tanya sekali dengan harga, macam “Boleh beli kasut 200?”, nanti aku check.',
+  'Nice! I haven’t added it yet. When the money comes in, type it like “Salary 5000”.':
+      'Bestnya! Aku belum masukkan lagi. Bila duit dah masuk, taip macam “Gaji 5000”.',
+  'I don’t think that number is money, so I saved nothing. If you did spend it, type it with RM, like “Dinner RM 8”.':
+      'Rasanya nombor tu bukan duit, so aku tak simpan apa-apa. Kalau memang spend, taip dengan RM, macam “Makan RM 8”.',
+  'What can you do?': 'Boleh buat apa?',
   'Hey! What did you spend today?': 'Hey! Hari ni spend apa?',
   'Anytime!': 'No hal!',
   'I only remove one thing at a time here, to be safe. To erase everything, go to Settings.':

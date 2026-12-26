@@ -6,6 +6,7 @@ import 'days.dart';
 import 'guide.dart';
 import 'models.dart';
 import 'money_parser.dart';
+import 'small_talk.dart';
 import 'spend_parser.dart';
 
 /// What someone can ask for in the chat, next to writing down money.
@@ -45,6 +46,9 @@ enum Do {
   /// A question that nobody here knows the answer to.
   unsure,
   hello,
+
+  /// Small talk, see [Say.talk].
+  talk,
   thanks,
   fine,
 
@@ -88,6 +92,9 @@ abstract final class Say {
 
   /// The name of a [Guide].
   static const guide = 'guide';
+
+  /// The name of a [Talk].
+  static const talk = 'talk';
 
   /// Asks for the biggest: a [budget], or one spend.
   static const most = 'most';
@@ -203,21 +210,23 @@ final _topics = _re(
 final _help = _re(
   // How to change a category is a correction.
   r'^(?!.*\b(?:category|kategori)\b)(?:help(?: me)?|tolong|what (?:else )?can (?:you|i|u) (?:do|say|type|ask|write).*|'
-  r'what do you do|how|commands?|menu|'
+  r'what (?:you|i) can (?:do|say|ask)|tolong (?:aku|saya)|'
+  r'what (?:do|does|can|are) (?:you|this|it|the app|this app) (?:able to )?(?:do|help)(?: with| for me)?|'
+  r'how|commands?|menu|'
   r'apa (?:yang )?(?:(?:kau|awak|you|u|aku|saya|anda) )?boleh .*|'
   r'(?:(?:kau|awak|you|u) )?boleh buat apa.*|macam ?mana|camne)$',
 );
 final _hello = _re(
-  r'^(?:hi+|hey+|hello+|helo+|hye|yo|salam|assalamualaikum|hai+|apa khabar|how are you|'
-  r'(?:good )?(?:morning|afternoon|evening)|selamat (?:pagi|tengah ?hari|petang|malam))'
+  r'^(?:hi+|hey+|hello+|helo+|hye|yo|gm|e+h+|we+h+|we+i+|bro|boss|salam|assalamualaikum|hai+|'
+  r'(?:good )?(?:morning|afternoon|evening)|selamat (?:pagi|tengah ?hari|petang))'
   r'(?:\s+(?:there|everyone|all|semua|bro|bot|again))?$',
 );
 final _thanks = _re(
-  r'^(?:thanks?(?: you| u)?|thx|tq+|tqvm|ty|terima kasih|makasih|appreciate it)(?:\s+\D{1,24})?$',
+  r'^(?:thanks?(?: you| u)?|thx|tq+|tqvm|tqsm|ty|terima kasih|makasih|appreciate it)(?:\s+\D{1,24})?$',
 );
 final _fine = _re(
   r'^(?:ok(?:ay|ey)?|k|nice|cool|great|good|noted|got it|best(?:nya)?|wow|yay|alright|'
-  r'perfect|awesome|yes|yup|no|nope|sorry|bye|(?:good )?night|good job|well done|bagus|mantap|terbaik|power|(?:ha){2,}h?|lol)'
+  r'perfect|awesome|yes|yup|no|nope|sorry|well done|bagus|mantap|terbaik|power|(?:ha){2,}h?|lol)'
   r'(?: (?:one|la|lah|thanks|job))?$',
 );
 final _asks = _re(
@@ -375,8 +384,9 @@ List<Entry> _records(
 }
 
 /// Reads a request such as "undo that", "delete lunch", "new category Pets" or
-/// "how much is left for food?", in English or Malay. Null when it is none, so
-/// that it is read as money.
+/// "how much is left for food?", in English or Malay, also with typos and in
+/// short forms, and small talk. Null when it is none, so that it is read as
+/// money.
 ///
 /// [records] are the person's own that can be changed, the newest first, and
 /// [nameOf] is what each is called in the talk. While the chat [waits] for an
@@ -389,6 +399,143 @@ Order? readOrder(
   required String Function(Entry) nameOf,
   required DateTime now,
   bool waits = false,
+}) {
+  final said = _tidy(
+    text
+        .replaceAll(RegExp('[’‘`]'), "'")
+        .replaceAll(RegExp(r'[.!]+(?=\s|$)'), ''),
+  );
+  // Only dots
+  if (said.isEmpty) {
+    return waits || text.trim().isEmpty ? null : _talk(Talk.thinking);
+  }
+  if (soundsHurt(said)) return _talk(Talk.hurt);
+  Order? read(String text) => _read(
+    text,
+    book,
+    personal,
+    records: records,
+    nameOf: nameOf,
+    now: now,
+    waits: waits,
+  );
+  // What was understood for sure, so that no other reading is needed.
+  bool sure(Order? o) =>
+      o != null && o.what != Do.unsure && o[Say.unknown] == null;
+
+  final plain = plainly(said);
+  for (final text in [said, ?plain]) {
+    if (!waits && readTalk(text) == Talk.price) return _talk(Talk.price);
+  }
+  final first = read(text);
+  if (_readRoom(said) || plain != null && _readRoom(plain)) {
+    return const Order(Do.left);
+  }
+  // It would get the answer to a bug report.
+  if (!waits && [said, ?plain].any((t) => readTalk(t) == Talk.maker)) {
+    return _talk(Talk.maker);
+  }
+  if (sure(first)) return first;
+  // "Not food" puts a category right.
+  if (readCorrection(
+        said,
+        records.where((e) => e.kind == Kind.spend).toList(),
+        book.budgets,
+        personal.wallets,
+      ) !=
+      null) {
+    return first;
+  }
+  for (final text in [said, ?plain]) {
+    if (text != said) {
+      final again = read(text);
+      if (sure(again)) return again;
+    }
+    if (_readLoose(text) case final order?) return order;
+    final talk = readTalk(text);
+    if (talk == null) continue;
+    if (talk == Talk.upset && records.isNotEmpty && _wrong.hasMatch(text)) {
+      return waits ? null : const Order(Do.fix);
+    }
+    // One word may be the answer that is waited for.
+    if (!waits ||
+        text.contains(' ') &&
+            _chats.contains(talk) &&
+            namedBudget(text, book.budgets) == null) {
+      return _talk(talk);
+    }
+  }
+  if (!waits && [said, ?plain].any(justNods)) return const Order(Do.fine);
+  if (!waits || !_re(r'^(?:\d|rm\b|at\b|around\b|about\b)').hasMatch(said)) {
+    if (readNumber(said) ?? (plain == null ? null : readNumber(plain))
+        case final talk?) {
+      return _talk(talk);
+    }
+  }
+  return first;
+}
+
+Order _talk(Talk talk) => Order(Do.talk, {Say.talk: talk.name});
+
+/// Small talk that is no answer to any question of the chat.
+const _chats = {
+  Talk.howAreYou,
+  Talk.lost,
+  Talk.ask,
+  Talk.praise,
+  Talk.love,
+  Talk.upset,
+  Talk.here,
+};
+final _wrong = _re(r'\b(?:wrong|not right|incorrect|not what i)\b');
+
+/// "How much can I spend today?" is about what is left, not what was spent.
+bool _readRoom(String said) => _re(
+  r'^(?:how much (?:more )?(?:can|could) (?:i|we) (?:still )?(?:spend|use)|berapa (?:lagi )?(?:(?:aku|saya|kita) )?(?:lagi )?boleh (?:(?:aku|saya|kita) )?(?:guna|belanja|spend))(?: lagi| more| today| now| this week| this month| hari ni| bulan ni)*$',
+).hasMatch(said.replaceAll('?', '').trim());
+
+/// Questions and wishes in everyday words.
+Order? _readLoose(String text) {
+  final said = text.replaceAll('?', '').trim();
+  if (_re(
+    r"^(?:i )?(?:want|need|nak|would like)(?: to)? (?:start )?(?:save|saving|simpan)(?: up| more| some)*(?: money| duit)?$",
+  ).hasMatch(said)) {
+    return const Order(Do.newJar);
+  }
+  if (_re(
+    r'^(?:am i|are we) (?:doing (?:ok|okay|fine|good|well|alright)|overspending|over|over ?budget|on track|broke|still ok(?:ay)?)(?: this month| so far)?$|'
+    r'^did (?:i|we) over ?spen[dt](?: this month)?$',
+  ).hasMatch(said)) {
+    return const Order(Do.left);
+  }
+  if (_re(
+    r'^(?:duit|bajet) (?:aku |saya )?(?:tinggal|ada|lagi)(?: lagi)? berapa(?: lagi)?$',
+  ).hasMatch(said)) {
+    return const Order(Do.left);
+  }
+  if (_re(
+        r'^(?:can (?:i|we)|boleh(?: ke| tak)?(?: aku| saya| kita)?|(?:aku|saya) boleh)(?: still| lagi| nak)* '
+        r'(?:(eat(?: out)?|makan(?: luar| kat luar)?)|spend|shop|shopping|belanja)(?: some| more| lagi| again| money| today| now| tak| ke)*$',
+      ).firstMatch(said)
+      case final m?) {
+    return Order(Do.left, {if (m[1] != null) Say.budget: 'eating'});
+  }
+  if (_re(
+    r'^(?:are )?(?:you|kau|awak)(?: ni)? (?:a |an )?(?:real |human|person|robot|bot|ai|manusia|orang)+(?: ke| or not| kan)?$',
+  ).hasMatch(said)) {
+    return Order(Do.guide, {Say.guide: Guide.who.name});
+  }
+  return null;
+}
+
+Order? _read(
+  String text,
+  Book book,
+  Book personal, {
+  required List<Entry> records,
+  required String Function(Entry) nameOf,
+  required DateTime now,
+  required bool waits,
 }) {
   final raw = _tidy(
     text
