@@ -50,6 +50,11 @@ void main() {
         'data': {'name': 'Bank', 'opening': 0},
       },
       {
+        'table': 'budget',
+        'id': 'fun',
+        'data': {'name': 'Fun', 'monthly': 0},
+      },
+      {
         'table': 'setting',
         'id': 'ready',
         'data': {'value': '1'},
@@ -72,6 +77,7 @@ void main() {
       'at': 1,
       'wallet': 'w',
       'label': label,
+      'budget': 'fun',
     },
   };
 
@@ -174,7 +180,7 @@ void main() {
         throwsFormatException,
       );
     }
-    expect(decodeBackup(backup([spend('x')])), hasLength(3));
+    expect(decodeBackup(backup([spend('x')])), hasLength(4));
   });
 
   testWidgets('a backup with broken contents never locks the app', (

@@ -239,7 +239,7 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
       ),
     );
 
-    return Padding(
+    final page = Padding(
       padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,63 +268,68 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
           ),
           Quiet(_toGo(jar, saved), size: 18),
           Expanded(
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_wave, _pour]),
-              builder: (context, _) {
-                final moving = _pour.isAnimating;
-                final run = _pour.value;
-                final t = !moving
-                    ? 1.0
-                    : _out
-                    // The panel closes first.
-                    ? const Interval(
-                        0.12,
-                        0.6,
-                        curve: Curves.easeInOut,
-                      ).transform(run)
-                    : Curves.easeInOut.transform(run);
-                final from = _level(jar, _before), to = _level(jar, saved);
-                // Whole ringgit on the way, so the cents don't flicker.
-                final shown = t == 1
-                    ? saved
-                    : (_before + (saved - _before) * t) ~/ 100 * 100;
-                return CustomPaint(
-                  painter: _JarPainter(
-                    p.card,
-                    p.mine,
-                    p.ink,
-                    level: from + (to - from) * t,
-                    phase: _still ? 0 : _wave.value,
-                    pouring: moving && !_out && run < 0.9,
-                    out: moving && _out ? run : null,
-                    coin: p.theirs,
-                  ),
-                  child: Align(
-                    alignment: const Alignment(0, 0.35),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: p.back,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            rm(shown),
-                            semanticsLabel: rm(saved),
-                            style: big(32),
-                          ),
-                          Text(tr('of {money}', {'money': amount(jar.target)})),
-                        ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 260),
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_wave, _pour]),
+                builder: (context, _) {
+                  final moving = _pour.isAnimating;
+                  final run = _pour.value;
+                  final t = !moving
+                      ? 1.0
+                      : _out
+                      // The panel closes first.
+                      ? const Interval(
+                          0.12,
+                          0.6,
+                          curve: Curves.easeInOut,
+                        ).transform(run)
+                      : Curves.easeInOut.transform(run);
+                  final from = _level(jar, _before), to = _level(jar, saved);
+                  // Whole ringgit on the way, so the cents don't flicker.
+                  final shown = t == 1
+                      ? saved
+                      : (_before + (saved - _before) * t) ~/ 100 * 100;
+                  return CustomPaint(
+                    painter: _JarPainter(
+                      p.card,
+                      p.mine,
+                      p.ink,
+                      level: from + (to - from) * t,
+                      phase: _still ? 0 : _wave.value,
+                      pouring: moving && !_out && run < 0.9,
+                      out: moving && _out ? run : null,
+                      coin: p.theirs,
+                    ),
+                    child: Align(
+                      alignment: const Alignment(0, 0.35),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.back,
+                          borderRadius: BorderRadius.circular(22),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              rm(shown),
+                              semanticsLabel: rm(saved),
+                              style: big(32),
+                            ),
+                            Text(
+                              tr('of {money}', {'money': amount(jar.target)}),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -359,6 +364,10 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
           ),
         ],
       ),
+    );
+    // With large text on a small phone, it scrolls.
+    return CustomScrollView(
+      slivers: [SliverFillRemaining(hasScrollBody: false, child: page)],
     );
   }
 

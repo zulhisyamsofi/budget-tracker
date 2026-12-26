@@ -58,6 +58,8 @@ class _Nowhere implements Store {
     bool clear = false,
   }) async {}
   @override
+  Future<void> together(Future<void> Function() act) => act();
+  @override
   Future<List<FamilyRow>> loadFamily() async => [];
   @override
   Future<void> writeFamily({

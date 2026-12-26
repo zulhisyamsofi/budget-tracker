@@ -17,6 +17,8 @@ import 'package:budget_tracker/data/version.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'save_failure_test.dart' show FullStore;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
@@ -148,6 +150,57 @@ void main() {
 
   int left(Phone p) =>
       p.family.book.left(p.family.book.budget('groceries')!, '2026-12');
+
+  test('a family spend and my wallet are saved together', () async {
+    final store = FullStore();
+    final c = Controller(
+      store,
+      clock: () => DateTime(2026, 12, 23, 14),
+      config: config,
+      client: Line(),
+    );
+    addTearDown(c.dispose);
+    await c.load();
+    c.setUp([(name: 'Bank', sen: 100000)]);
+    await c.saved;
+    await c.startFamily('Hisyam');
+    c.set('space', 'family');
+    await c.saved;
+    final bank = c.wallets.single.id;
+    Undo spend(int sen) =>
+        c.spend(sen: sen, name: 'Rice', budget: 'groceries', wallet: bank);
+    Future<void> expectSpent(int sen, {required bool warned}) async {
+      await c.saved;
+      expect(c.problem, warned ? isNotNull : isNull);
+      c.dismissProblem();
+      final again = Controller(store, config: config, client: Line());
+      addTearDown(again.dispose);
+      await again.load();
+      for (final phone in [c, again]) {
+        expect(phone.family.book.spent('groceries', '2026-12'), sen);
+        expect(phone.personal.balance(bank), 100000 - sen);
+      }
+    }
+
+    // The wallet's side can't be saved, so the family's isn't either.
+    store.badWrites = 1;
+    spend(1000);
+    await expectSpent(0, warned: true);
+    final undo = spend(2000);
+    await expectSpent(2000, warned: false);
+    store.badWrites = 1;
+    undo();
+    await expectSpent(2000, warned: true);
+    undo();
+    await expectSpent(0, warned: false);
+    // The next save takes the failed one along.
+    store.badWrites = 1;
+    spend(300);
+    spend(400);
+    await expectSpent(700, warned: false);
+    await c.family.sync();
+    expect(c.family.unsent, isFalse);
+  });
 
   test('requests in the chat stay with the person who asked', () async {
     var now = DateTime(2026, 12, 20, 9);

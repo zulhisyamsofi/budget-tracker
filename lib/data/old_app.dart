@@ -1,3 +1,4 @@
+import 'models.dart';
 import 'table_file.dart';
 
 /// The apps whose exported files can be read.
@@ -179,12 +180,17 @@ String _code(String text) {
   return code == 'RM' || code.isEmpty ? ringgit : code;
 }
 
+final _digits = RegExp(r'^\d*$');
+
+/// 1,234,567 with the same mark all the way.
+final _thousands = RegExp(r"^[1-9]\d{0,2}([.,\s'])\d{3}(?:\1\d{3})*$");
+
 /// Hundredths, from "-1,234.50", "RM 12" or "12,5". Null when it is no amount.
 int? readCents(String text) {
   var t = text.trim().replaceAll('−', '-');
   final minus = t.contains('-') || t.startsWith('(');
-  t = t.replaceAll(RegExp(r"^[^\d.,]+|[^\d.,]+$|[\s ']"), '');
-  if (!RegExp(r'^[\d.,]*\d[\d.,]*$').hasMatch(t)) {
+  t = t.replaceAll(RegExp(r'^[^\d.,]+|[^\d.,]+$'), '');
+  if (!RegExp(r"^[\d.,\s']*\d[\d.,\s']*$").hasMatch(t)) {
     // Excel writes a very small or large number as 1.2E3.
     final value = double.tryParse(text.trim());
     if (value == null || !value.isFinite || value.abs() > 999999999) {
@@ -202,11 +208,15 @@ int? readCents(String text) {
   } else {
     point = t.indexOf('.') == dot ? dot : -1;
   }
-  final whole = (point < 0 ? t : t.substring(0, point)).replaceAll(
-    RegExp('[.,]'),
-    '',
-  );
+  final grouped = point < 0 ? t : t.substring(0, point);
   final part = point < 0 ? '' : t.substring(point + 1);
+  // "1,2,3" or "1234,567" is a mistake in the file, and guessing would add an
+  // amount that nobody spent.
+  if (!_digits.hasMatch(grouped) && !_thousands.hasMatch(grouped) ||
+      !_digits.hasMatch(part)) {
+    return null;
+  }
+  final whole = grouped.replaceAll(RegExp(r'\D'), '');
   if (whole.length > 9) return null;
   final thousandths = int.parse(part.padRight(3, '0').substring(0, 3));
   final cents = int.parse('0$whole') * 100 + (thousandths + 5) ~/ 10;
@@ -216,6 +226,11 @@ int? readCents(String text) {
 final _dateParts = RegExp(
   r'^(\d{1,4})[-/. ](\d{1,2})[-/. ](\d{1,4})(?:\D+(\d{1,2}):(\d{2})(?::(\d{2}))?)?',
 );
+
+bool _isTime(String hour, String minute, String? second) =>
+    int.parse(hour) < 24 &&
+    int.parse(minute) < 60 &&
+    int.parse(second ?? '0') < 60;
 
 /// [text] as a moment, or null. [dayFirst] is for dates such as 03/04/2026.
 DateTime? readMoment(String text, {required bool dayFirst}) {
@@ -228,6 +243,12 @@ DateTime? readMoment(String text, {required bool dayFirst}) {
   // With the world's time it has to become the time here. With any other
   // difference it is already the day the person saw.
   if (RegExp(r'^\d{4}-\d\d-\d\d[T ].*(Z|[+-]00:?00)$').hasMatch(t)) {
+    // It would read 29 February 2025 as 1 March.
+    final clock = RegExp(r'[T ](\d\d):(\d\d)(?::(\d\d))?').firstMatch(t);
+    if (!isDay(t.substring(0, 10)) ||
+        clock != null && !_isTime(clock[1]!, clock[2]!, clock[3])) {
+      return null;
+    }
     return DateTime.tryParse(t)?.toLocal();
   }
   final m = _dateParts.firstMatch(t);
@@ -249,6 +270,7 @@ DateTime? readMoment(String text, {required bool dayFirst}) {
   final low = t.toLowerCase();
   if (low.endsWith('pm') && hour < 12) hour += 12;
   if (low.endsWith('am') && hour == 12) hour = 0;
+  if (m[4] != null && !_isTime('$hour', m[5]!, m[6])) return null;
   final at = DateTime(
     year,
     month,

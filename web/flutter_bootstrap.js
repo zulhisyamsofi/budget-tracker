@@ -29,6 +29,12 @@ navigator.storage?.persist?.();
 
 // Keeps a copy of the app, so that it opens without a connection.
 navigator.serviceWorker?.register('offline.js').catch(() => {});
+navigator.serviceWorker?.ready.then(({ active }) => {
+  active.postMessage([location.href.split('#')[0]]);
+  new PerformanceObserver((list) => {
+    active.postMessage(list.getEntries().map((entry) => entry.name));
+  }).observe({ type: 'resource', buffered: true });
+});
 
 // Two open copies would overwrite each other's records, so only one may run.
 if (navigator.locks) {

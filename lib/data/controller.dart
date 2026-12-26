@@ -19,6 +19,12 @@ import 'usage.dart';
 
 typedef Undo = void Function();
 
+/// One change to save: the person's own records and the family's.
+typedef _Change = ({List<Item> put, List<Item> remove, List<FamilyRow> rows});
+
+/// What takes a change back.
+typedef _Was = ({List<Item> before, List<Item> added});
+
 /// Changes a [Book] and saves each change. There are two: the person's own,
 /// and the family's. Screens show one at a time.
 class Controller extends ChangeNotifier {
@@ -58,6 +64,15 @@ class Controller extends ChangeNotifier {
   final Store _store;
   final DateTime Function() _clock;
   Future<void> _saving = Future.value();
+
+  /// Changes that are on screen and could not be saved yet. The next save takes
+  /// them along, because it may build on them.
+  final _unsaved = <_Change>[];
+  var _queued = 0;
+
+  /// Changes that were given up. They leave the screen once the saved records
+  /// can be read.
+  final _lost = <_Change>[];
 
   /// The person's own records. Wallets and settings are only here.
   Book personal = Book(const []);
@@ -156,27 +171,28 @@ class Controller extends ChangeNotifier {
       for (final i in put)
         if (family.find(i) == null) i,
     ];
-    _changeFamily(put, remove);
-    final undoSide = _commit(put: side, remove: removeSide);
+    final was = _commitBoth(put, remove, side, removeSide);
     return () {
       if (!family.inside) return;
-      _changeFamily(before, added);
-      undoSide();
+      _commitBoth(before, added, was.before, was.added);
     };
   }
 
-  void _changeFamily(List<Item> put, List<Item> remove) {
-    unawaited(
-      family
-          .change(put: put, remove: remove)
-          .then(
-            (_) => family.sync(),
-            onError: (Object _) {
-              problem = tr('That could not be saved. Check your free space.');
-              notifyListeners();
-            },
-          ),
-    );
+  /// Changes the family's records and the person's own, and saves the two
+  /// together. Gives what takes the person's own back.
+  _Was _commitBoth(
+    List<Item> put,
+    List<Item> remove,
+    List<Item> side,
+    List<Item> removeSide,
+  ) {
+    final rows = family.show(put: put, remove: remove);
+    final own = side.isEmpty && removeSide.isEmpty
+        ? null
+        : _show(side, removeSide);
+    _save(own?.change ?? const [], own?.remove ?? const [], rows);
+    unawaited(_saving.then((_) => family.sync()));
+    return (before: own?.before ?? const [], added: own?.added ?? const []);
   }
 
   /// What a family record did to my wallet, if it was paid from this phone.
@@ -205,10 +221,23 @@ class Controller extends ChangeNotifier {
     final reaction = Reaction(entry: entry.id, by: family.me!, emoji: emoji);
     final last = family.find(reaction);
     final again = last is Reaction && last.emoji == emoji;
-    _changeFamily([if (!again) reaction], [if (again) reaction]);
+    _commitBoth(
+      [if (!again) reaction],
+      [if (again) reaction],
+      const [],
+      const [],
+    );
   }
 
   Undo _commit({List<Item> put = const [], List<Item> remove = const []}) {
+    final shown = _show(put, remove);
+    _save(shown.change, shown.remove, const []);
+    return () => _commit(put: shown.before, remove: shown.added);
+  }
+
+  /// Shows a change of the person's own records. It still has to be saved.
+  ({List<Item> change, List<Item> remove, List<Item> before, List<Item> added})
+  _show(List<Item> put, List<Item> remove) {
     // Read back, so what is on screen is exactly what opens next time.
     put = [for (final i in put) itemFromJson(i.table, i.id, i.toJson())];
     String key(Item i) => '${i.table} ${i.id}';
@@ -227,22 +256,55 @@ class Controller extends ChangeNotifier {
       all[key(i)] = i;
     }
     personal = Book(all.values);
-    _save(() => _store.write(put: put, remove: remove));
     backup.touch();
     notifyListeners();
-    return () => _commit(put: before, remove: added);
+    return (change: put, remove: remove, before: before, added: added);
   }
 
-  void _save(Future<void> Function() write) {
+  void _save(List<Item> put, List<Item> remove, List<FamilyRow> rows) {
+    _queued++;
     _saving = _saving.then((_) async {
+      _unsaved.add((put: put, remove: remove, rows: rows));
       try {
-        await write();
+        await _store.together(() async {
+          for (final c in _unsaved) {
+            if (c.rows.isNotEmpty) await family.write(c.rows);
+            if (c.put.isNotEmpty || c.remove.isNotEmpty) {
+              await _store.write(put: c.put, remove: c.remove);
+            }
+          }
+        });
+        _unsaved.clear();
       } catch (_) {
-        problem = tr('That could not be saved. Check your free space.');
-        personal = Book(await _store.load());
-        notifyListeners();
+        // More is coming, and will try again.
       }
+      _queued--;
+      if (_queued == 0) await _settle();
     });
+  }
+
+  /// Once nothing waits to be saved, the screen shows what is. Never throws, or
+  /// nothing would be saved after it.
+  Future<void> _settle() async {
+    if (_unsaved.isNotEmpty) {
+      _lost.addAll(_unsaved);
+      _unsaved.clear();
+      problem = tr('That could not be saved. Check your free space.');
+      notifyListeners();
+    }
+    if (_lost.isEmpty) return;
+    try {
+      final items = await _store.load();
+      await family.takeBack([for (final c in _lost) ...c.rows]);
+      // Something was added in the meantime. This runs again after it.
+      if (_queued > 0) return;
+      personal = Book(items);
+      _lost.clear();
+      backup.touch();
+      notifyListeners();
+    } catch (_) {
+      // Tried again after the next save.
+    }
   }
 
   /// On the [later] ones, the amount is owed. With [tour], what comes next is
@@ -375,50 +437,69 @@ class Controller extends ChangeNotifier {
     String? day,
     Entry? edit,
   }) {
+    return _commit(
+      put: [_move(sen, from: from, to: to, label: label, day: day, edit: edit)],
+    );
+  }
+
+  /// [more] is what else is owed by the time of the move.
+  Entry _move(
+    int sen, {
+    required String from,
+    required String to,
+    String label = '',
+    String? day,
+    Entry? edit,
+    int more = 0,
+  }) {
     final into = personal.wallet(to);
     final same = edit != null && edit.sen == sen && edit.to == to;
     // What is owed without the payment that is being changed.
     final owed =
         (edit != null && edit.to == to ? edit.arrived : 0) -
-        personal.balance(to);
-    return _commit(
-      put: [
-        Entry(
-          edit?.id ?? newId(),
-          kind: Kind.move,
-          sen: sen,
-          day: edit?.day ?? day ?? today,
-          at: edit?.at ?? stamp,
-          wallet: from,
-          to: to,
-          extra: same
-              ? edit.extra
-              : into != null && into.later
-              ? max(0, sen - max(0, owed))
-              : 0,
-          label: edit?.label ?? label,
-        ),
-      ],
+        personal.balance(to) +
+        more;
+    return Entry(
+      edit?.id ?? newId(),
+      kind: Kind.move,
+      sen: sen,
+      day: edit?.day ?? day ?? today,
+      at: edit?.at ?? stamp,
+      wallet: from,
+      to: to,
+      extra: same
+          ? edit.extra
+          : into != null && into.later
+          ? max(0, sen - max(0, owed))
+          : 0,
+      label: edit?.label ?? label,
     );
   }
 
   /// Pays the bill of a pay later [wallet] in one go. When it is more than what
-  /// is owed here, the rest can count as a spend in [extraBudget].
+  /// is owed here, the rest can count as a spend in [extraBudget], one of the
+  /// person's own. Both are saved together, or the bill would grow by a spend
+  /// that was never paid.
   Undo payLater(Wallet wallet, int sen, String from, {String? extraBudget}) {
-    final extra = sen - personal.owedOn(wallet);
-    final undoSpend = extraBudget == null || extra <= 0
-        ? null
-        : spend(
+    final extra = extraBudget == null
+        ? 0
+        : max(0, sen - personal.owedOn(wallet));
+    return _commit(
+      put: [
+        if (extra > 0)
+          Entry(
+            newId(),
+            kind: Kind.spend,
             sen: extra,
-            name: tr('Fees and others'),
-            budget: extraBudget,
+            day: today,
+            at: stamp,
             wallet: wallet.id,
-          );
-    final undoMove = move(sen, from: from, to: wallet.id);
-    return () {
-      undoMove();
-      undoSpend?.call();
-    };
+            label: tr('Fees and others'),
+            budget: extraBudget,
+          ),
+        _move(sen, from: from, to: wallet.id, more: extra),
+      ],
+    );
   }
 
   /// Puts right which wallet money in, a loan or a payment used.
@@ -456,10 +537,11 @@ class Controller extends ChangeNotifier {
     required List<Item> putFamily,
     required List<Item> removeFamily,
   }) {
-    if (putFamily.isNotEmpty || removeFamily.isNotEmpty) {
-      _changeFamily(putFamily, removeFamily);
+    if (putFamily.isEmpty && removeFamily.isEmpty) {
+      _commit(put: put, remove: remove);
+    } else {
+      _commitBoth(putFamily, removeFamily, put, remove);
     }
-    _commit(put: put, remove: remove);
   }
 
   /// Adds a wallet, or changes [edit]. With [fix], a new [opening] puts the
@@ -719,6 +801,16 @@ class Controller extends ChangeNotifier {
     if (items.isNotEmpty &&
         !items.any((i) => i is Setting && i.id == 'language')) {
       items = [...items, Setting('language', speaks.name)];
+    }
+    // Only an app that was set up can save a backup, so a file with wallets and
+    // without this lost it. The records must not hide behind the first screen.
+    if (items.any((i) => i is Wallet) &&
+        !items.any((i) => i is Setting && i.id == 'ready' && i.value == '1')) {
+      items = [
+        for (final i in items)
+          if (i is! Setting || i.id != 'ready') i,
+        const Setting('ready', '1'),
+      ];
     }
     // Someone who is back knows the app.
     items = [

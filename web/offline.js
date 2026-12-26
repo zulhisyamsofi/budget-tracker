@@ -23,3 +23,17 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+// On the first visit, the page loads its files before this is ready to keep
+// them. It says which ones, so that the app opens offline from then on.
+self.addEventListener('message', (event) => {
+  if (!Array.isArray(event.data)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(saved);
+    await Promise.all(event.data.map(async (url) => {
+      if (!kept.includes(new URL(url).origin) || await cache.match(url)) return;
+      const response = await fetch(url);
+      if (response.ok) await cache.put(url, response);
+    }).map((done) => done.catch(() => {})));
+  })());
+});

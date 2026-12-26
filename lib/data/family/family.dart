@@ -196,6 +196,15 @@ class Family extends ChangeNotifier {
   Future<void> change({
     Iterable<Item> put = const [],
     Iterable<Item> remove = const [],
+  }) => _save(
+    rows: show(put: put, remove: remove),
+  );
+
+  /// Shows the change without saving it. The rows still have to go to [write],
+  /// or to [takeBack] when that fails.
+  List<FamilyRow> show({
+    Iterable<Item> put = const [],
+    Iterable<Item> remove = const [],
   }) {
     final rows = [
       for (final i in remove) FamilyRow(i, by: me!, dirty: true, gone: true),
@@ -211,7 +220,29 @@ class Family extends ChangeNotifier {
       _rows[_id(row.item)] = row;
     }
     _rebuild();
-    return _save(rows: rows);
+    return rows;
+  }
+
+  bool _current(FamilyRow row) => identical(_rows[_id(row.item)], row);
+
+  /// Saves what [show] gave, without what has changed again since then.
+  Future<void> write(List<FamilyRow> rows) =>
+      _store.writeFamily(rows: rows.where(_current).toList());
+
+  /// Puts back what is saved on this device. What the family already has stays.
+  Future<void> takeBack(List<FamilyRow> rows) async {
+    if (rows.isEmpty) return;
+    final saved = {for (final r in await _store.loadFamily()) _id(r.item): r};
+    for (final row in rows) {
+      if (!_current(row) || !row.dirty) continue;
+      final id = _id(row.item);
+      if (saved[id] case final last?) {
+        _rows[id] = last;
+      } else {
+        _rows.remove(id);
+      }
+    }
+    _rebuild();
   }
 
   // Sending and fetching.

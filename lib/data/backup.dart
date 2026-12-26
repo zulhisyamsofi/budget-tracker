@@ -76,8 +76,25 @@ List<Item> decodeBackup(String text) {
             has('debt', e.debt) &&
             has('jar', e.jar) &&
             has('wallet', e.to) &&
-            (e.kind == Kind.move) == (e.to != null),
+            _complete(e),
       );
   if (!ok) throw damaged;
   return items;
 }
+
+/// Whether [e] has what its kind needs. Without it, the money leaves the wallet
+/// and shows nowhere else. A wallet can stop being a pay later one, so an extra
+/// into any wallet is fine.
+bool _complete(Entry e) =>
+    switch (e.kind) {
+      Kind.spend => e.budget != null,
+      Kind.lend ||
+      Kind.borrow ||
+      Kind.paidBack ||
+      Kind.payBack => e.debt != null,
+      Kind.save || Kind.unsave => e.jar != null,
+      Kind.income || Kind.toFamily || Kind.fromFamily || Kind.move => true,
+    } &&
+    (e.kind == Kind.move
+        ? e.to != null && e.extra <= e.sen
+        : e.to == null && e.extra == 0);

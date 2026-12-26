@@ -528,7 +528,7 @@ class _ShellState extends State<Shell> {
           ink: ink,
           radius: 22,
           child: Container(
-            height: 44,
+            height: tapSize,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: child,
@@ -550,7 +550,7 @@ class _ShellState extends State<Shell> {
               : tr('People ({count})', {'count': family.asking.length}),
         ),
     ];
-    const last = 44.0;
+    const last = tapSize;
     void openHistory({String about = '', int back = 0, double talkAt = 0}) {
       scope.data.knows(Tip.history);
       scope.notice.clear();

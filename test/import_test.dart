@@ -253,6 +253,9 @@ void main() {
           '(8.10)',
           '−3',
           '1.0000000000001',
+          '1,234,567.80',
+          '1 234,50',
+          '.5',
         ])
           t: readCents(t),
       },
@@ -267,9 +270,17 @@ void main() {
         '(8.10)': -810,
         '−3': -300,
         '1.0000000000001': 100,
+        '1,234,567.80': 123456780,
+        '1 234,50': 123450,
+        '.5': 50,
       },
     );
-    for (final t in ['', 'abc', '-', '1/2']) {
+    for (final t in [
+      ...['', 'abc', '-', '1/2'],
+      // Not to be guessed at.
+      ...['-1,2,3', '1,23,4', '1234,567', '1.2.3', '1,234.56.7', '1 2 3'],
+      ...['1.234,567.80', '0,125', '1,2345'],
+    ]) {
       expect(readCents(t), isNull, reason: t);
     }
   });
@@ -290,7 +301,48 @@ void main() {
       DateTime(2026, 3, 1, 20, 5),
     );
     expect(at('31/02/2026'), isNull);
+    expect(at('2024-02-29T12:00:00Z'), isNotNull);
+    expect(at('2025-12-31T12:00:00+00:00'), isNotNull);
+    for (final day in [
+      '2025-02-29',
+      '2025-04-31',
+      '2025-00-10',
+      '2025-01-00',
+    ]) {
+      for (final time in [
+        '',
+        'T12:00:00Z',
+        'T12:00:00+00:00',
+        'T12:00:00+08:00',
+      ]) {
+        expect(at('$day$time'), isNull, reason: '$day$time');
+      }
+    }
+    expect(at('2025-01-10T25:00:00Z'), isNull);
+    expect(at('2025-01-10 10:75'), isNull);
     expect(at('soon'), isNull);
+  });
+
+  test('rows with a wrong amount or date are left out and counted', () {
+    final file = spendee.trimRight().split('\n');
+    final row = file[1];
+    String wrong(Pattern what, String into) {
+      final to = row.replaceFirst(what, into);
+      expect(to, isNot(row));
+      return to;
+    }
+
+    final fine = read(bytes(spendee)).records.length;
+    final old = read(
+      bytes(
+        [
+          ...file,
+          wrong(RegExp(r'\d{4}-\d\d-\d\d'), '2025-02-29'),
+          wrong(RegExp(r'"?-\d+(\.\d+)?"?'), '"-1,2,3"'),
+        ].join('\n'),
+      ),
+    );
+    expect((old.records.length, old.unread), (fine, 2));
   });
 
   test('Spendee', () {

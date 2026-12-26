@@ -784,10 +784,13 @@ class _ChatState extends State<_Chat> {
                   onTap: widget.onHistory,
                 ),
               ),
-            // On a small phone it only makes way for the keyboard.
-            if (screen.maxHeight >= _roomy ||
-                screen.maxHeight >= 300 && !_typing(context))
-              const _AllCategories(),
+            // On a small phone, or one on its side, it only makes way for the
+            // keyboard.
+            if (screen.maxHeight >= _roomy || !_typing(context))
+              Padding(
+                padding: EdgeInsets.only(top: screen.maxHeight < 300 ? 8 : 0),
+                child: const _AllCategories(),
+              ),
             Expanded(
               child: DayFloat(
                 child: _FadingTop(
@@ -1125,7 +1128,7 @@ class _AllCategories extends StatelessWidget {
       onTap: () => openSheet(context, const EveryBudgetSheet()),
       colour: Scope.of(context).palette.card,
       radius: 22,
-      padding: const EdgeInsets.fromLTRB(20, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
       child: Row(
         children: [
           Expanded(
@@ -1241,7 +1244,7 @@ class _ChatBarState extends State<_ChatBar> {
               child: TapRegion(
                 groupId: IphoneField,
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   child: ListenableBuilder(
                     listenable: _text,
                     builder: (context, _) {
@@ -1253,9 +1256,9 @@ class _ChatBarState extends State<_ChatBar> {
                         label: empty ? tr('Add with details') : tr('Send'),
                         colour: p.mine,
                         ink: p.onMine,
-                        radius: 23,
+                        radius: tapSize / 2,
                         child: SizedBox.square(
-                          dimension: 46,
+                          dimension: tapSize,
                           child: AnimatedSwitcher(
                             duration: Durations.short3,
                             transitionBuilder: (child, turn) =>

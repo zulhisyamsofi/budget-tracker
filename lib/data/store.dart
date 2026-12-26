@@ -45,6 +45,9 @@ class Store {
     }
   });
 
+  /// Everything that [act] writes is saved, or none of it.
+  Future<void> together(Future<void> Function() act) => _db.transaction(act);
+
   Future<List<FamilyRow>> loadFamily() async {
     final rows = await _db
         .customSelect(

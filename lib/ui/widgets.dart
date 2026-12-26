@@ -117,6 +117,9 @@ class BigButton extends StatelessWidget {
   }
 }
 
+/// Anything smaller is hard to hit with a finger.
+const tapSize = 48.0;
+
 /// Text that can be tapped.
 TextStyle linkStyle(Palette p) => TextStyle(
   color: p.link,
@@ -135,8 +138,18 @@ class LinkButton extends StatelessWidget {
     return Tap(
       onTap: onTap,
       radius: 14,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-      child: Text(text, style: linkStyle(p)),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: tapSize),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(text, style: linkStyle(p)),
+          ),
+        ),
+      ),
     );
   }
 }
