@@ -28,6 +28,7 @@ class IphoneField extends StatefulWidget {
     this.chat = false,
     this.search = false,
     this.pencil = false,
+    this.long = false,
     this.onDone,
   });
   final String label;
@@ -35,7 +36,7 @@ class IphoneField extends StatefulWidget {
   final TextEditingController controller;
   final Palette palette;
   final int maxLength;
-  final bool money, code, chat, search;
+  final bool money, code, chat, search, long;
 
   /// Keeps room for a pencil at the end.
   final bool pencil;
@@ -48,21 +49,24 @@ class _IphoneFieldState extends State<IphoneField> {
   static const _line = 30.0, _around = 34.0;
   final _events = <StreamSubscription<web.Event>>[];
   web.HTMLElement? _element;
-  double _height = _line + _around;
+  late double _height = _line * (widget.long ? 3 : 1) + _around;
+
+  /// Grows with its text, from the first number of lines to the second.
+  bool get _grows => widget.code || widget.long;
 
   /// Fingers that Flutter still believes are down.
   final _down = <int>{};
 
   // Both kinds of element have these, but share no type that does.
   String get _text => switch (_element) {
-    final web.HTMLTextAreaElement e when widget.code => e.value,
+    final web.HTMLTextAreaElement e when _grows => e.value,
     final e? => (e as web.HTMLInputElement).value,
     null => '',
   };
 
   set _text(String text) {
     if (_element case final e?) {
-      if (widget.code) {
+      if (_grows) {
         (e as web.HTMLTextAreaElement).value = text;
       } else {
         (e as web.HTMLInputElement).value = text;
@@ -116,7 +120,11 @@ class _IphoneFieldState extends State<IphoneField> {
   void _created(Object element) {
     final e = _element = element as web.HTMLElement;
     e
-      ..className = widget.chat || widget.search ? 'field chat' : 'field'
+      ..className = widget.chat || widget.search
+          ? 'field chat'
+          : widget.long
+          ? 'field long'
+          : 'field'
       ..setAttribute('aria-label', widget.label)
       ..setAttribute('placeholder', widget.hint ?? '')
       ..setAttribute('maxlength', '${widget.maxLength}')
@@ -125,7 +133,9 @@ class _IphoneFieldState extends State<IphoneField> {
       ..setAttribute('autocapitalize', widget.code ? 'characters' : 'sentences')
       ..setAttribute(
         'enterkeyhint',
-        widget.chat
+        widget.long
+            ? 'enter'
+            : widget.chat
             ? 'send'
             : widget.search
             ? 'search'
@@ -183,12 +193,15 @@ class _IphoneFieldState extends State<IphoneField> {
     _measure();
   }
 
-  /// A code field grows to three lines.
+  /// A code grows to three lines, a long text to six.
   void _measure() {
     final e = _element;
-    if (!widget.code || e == null || !mounted) return;
+    if (!_grows || e == null || !mounted) return;
     e.style.height = '0';
-    final lines = ((e.scrollHeight - _around) / _line).round().clamp(1, 3);
+    final lines = ((e.scrollHeight - _around) / _line).round().clamp(
+      widget.long ? 3 : 1,
+      widget.long ? 6 : 3,
+    );
     e.style.height = '100%';
     final height = lines * _line + _around;
     if (height != _height) setState(() => _height = height);
@@ -219,7 +232,7 @@ class _IphoneFieldState extends State<IphoneField> {
       groupId: IphoneField,
       onTapUpOutside: (_) => _element?.blur(),
       child: HtmlElementView.fromTagName(
-        tagName: widget.code ? 'textarea' : 'input',
+        tagName: _grows ? 'textarea' : 'input',
         onElementCreated: _created,
       ),
     ),

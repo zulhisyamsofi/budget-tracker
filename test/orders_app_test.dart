@@ -5,7 +5,6 @@ import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/language.dart';
 import 'package:budget_tracker/data/store.dart';
-import 'package:budget_tracker/ui/about.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/auto_backup.dart';
 import 'package:budget_tracker/ui/budget_sheets.dart';
@@ -16,6 +15,7 @@ import 'package:budget_tracker/ui/home.dart';
 import 'package:budget_tracker/ui/import.dart';
 import 'package:budget_tracker/ui/owed.dart';
 import 'package:budget_tracker/ui/questions.dart';
+import 'package:budget_tracker/ui/report_bug.dart';
 import 'package:budget_tracker/ui/savings.dart';
 import 'package:budget_tracker/ui/settings.dart';
 import 'package:budget_tracker/ui/wallets.dart';
@@ -211,7 +211,7 @@ void main() {
       ('I lost my phone', RestoreSheet),
       ('can I import from spendee?', ImportSheet),
       ('can I change the language?', LanguageSheet),
-      ('how do I report a bug?', AboutSheet),
+      ('how do I report a bug?', BugSheet),
     ]) {
       await say(tester, question);
       await tap(tester, 'Take me there');

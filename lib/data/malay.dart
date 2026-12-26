@@ -1039,6 +1039,35 @@ const malay = <String, String>{
   'Tell it what you spend. It tells you what’s left.':
       'Beritahu apa yang anda belanja. Terus nampak berapa lagi yang tinggal.',
   'Get started': 'Jom mula',
+  'If you report a bug': 'Jika anda melaporkan masalah',
+  'Report a bug': 'Lapor masalah',
+  'Say what went wrong': 'Beritahu apa yang tak kena',
+  'Wrong amount': 'Jumlah salah',
+  'Not working': 'Tak berfungsi',
+  'Chat misread me': 'Chat salah faham',
+  'Looks wrong': 'Nampak pelik',
+  'Closes or freezes': 'Tertutup sendiri',
+  'Something else': 'Lain-lain',
+  'What is it about?': 'Tentang apa?',
+  'What happened?': 'Apa yang berlaku?',
+  'What did you do, and what went wrong?':
+      'Apa yang anda buat, dan apa yang tak kena?',
+  'Screenshot, if you have one': 'Tangkapan skrin, jika ada',
+  'Add a screenshot': 'Tambah tangkapan skrin',
+  'Your screenshot': 'Tangkapan skrin anda',
+  'Check that it shows nothing private.':
+      'Pastikan tiada maklumat peribadi di dalamnya.',
+  'Remove the screenshot': 'Buang tangkapan skrin',
+  'This picture could not be read.': 'Gambar ini tidak dapat dibaca.',
+  'What you wrote, your screenshot, app version, language, layout and kind of phone go to Google Firebase. They are not locked, but only the developer can read them, until they are deleted.':
+      'Apa yang anda tulis, tangkapan skrin, versi aplikasi, bahasa, susun atur dan jenis telefon anda dihantar ke Google Firebase. Ia tidak dikunci, tetapi hanya pembangun boleh membacanya, sehingga ia dipadam.',
+  'This goes only to the developer, with your app version, kind of phone, language and layout.':
+      'Ini dihantar kepada pembangun sahaja, bersama versi aplikasi, jenis telefon, bahasa dan susun atur anda.',
+  'That did not get through. Check your connection, or try again later.':
+      'Laporan tidak dapat dihantar. Semak sambungan anda, atau cuba lagi nanti.',
+  'Thank you!': 'Terima kasih!',
+  'Sending…': 'Menghantar…',
+  'Your report has arrived.': 'Laporan anda telah diterima.',
   'Help': 'Bantuan',
   'Show me around': 'Tunjuk cara guna',
   'Practise with pretend money': 'Cuba dengan duit olok-olok',
@@ -1368,8 +1397,8 @@ const malay = <String, String>{
       'Type je beli apa dan berapa, macam “Nasi lemak 8”. Banyak sekali gus pun boleh: “Nasi lemak 8, petrol 50”.',
   'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself.':
       'Kat Android, ada nota kat atas bila keluar version baru. Kat web, dia update sendiri.',
-  'Sorry about that if something broke! You can write to the developer on GitHub. The address is under “About this app”, at the end of Privacy.':
-      'Sorry kalau ada yang rosak! Boleh tulis kat developer di GitHub. Alamat dia ada kat “Tentang aplikasi ini”, hujung bahagian Privasi.',
+  'Sorry if something broke! Write it down in “Report a bug” in Settings, with a screenshot if you have one. It goes straight to the developer.':
+      'Sorry kalau ada yang rosak! Tulis je kat “Lapor masalah” dalam Tetapan, dengan screenshot kalau ada. Terus sampai kat developer.',
   'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings.':
       'Rekod duduk dalam phone ni je. Naik online kalau on backup atau Keluarga, dan tu pun dikunci dulu. Ada juga analitik tanpa nama, boleh off kat Tetapan.',
   'Yes, I work without internet. Only Family and Automatic backup wait until you’re online again.':

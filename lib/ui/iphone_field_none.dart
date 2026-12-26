@@ -17,6 +17,7 @@ class IphoneField extends StatelessWidget {
     this.chat = false,
     this.search = false,
     this.pencil = false,
+    this.long = false,
     this.onDone,
   });
   final String label;
@@ -24,7 +25,7 @@ class IphoneField extends StatelessWidget {
   final TextEditingController controller;
   final Palette palette;
   final int maxLength;
-  final bool money, code, chat, search;
+  final bool money, code, chat, search, long;
 
   /// Keeps room for a pencil at the end.
   final bool pencil;

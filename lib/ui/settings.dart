@@ -9,6 +9,7 @@ import 'auto_backup.dart';
 import 'import.dart';
 import 'motion.dart';
 import 'palette.dart';
+import 'report_bug.dart';
 import 'scope.dart';
 import 'tour.dart';
 import 'usage.dart';
@@ -121,6 +122,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           sub: tr('Practise with pretend money'),
           icon: Icons.chevron_right_rounded,
           onTap: () => showAround(context),
+        ),
+        const SizedBox(height: 8),
+        RowCard(
+          tr('Report a bug'),
+          sub: tr('Say what went wrong'),
+          icon: Icons.chevron_right_rounded,
+          onTap: () => openSheet(context, const BugSheet()),
         ),
         _Heading(tr('About')),
         RowCard(

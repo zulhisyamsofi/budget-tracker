@@ -36,6 +36,15 @@ class BackupFiles {
         : [for (final file in result.files) file.bytes!];
   }
 
+  /// A picture from the phone. Null when the person cancels.
+  Future<Uint8List?> readPicture() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    return result?.files.single.bytes!;
+  }
+
   /// False when the person cancels.
   Future<bool> write(String name, String text) async {
     final path = await FilePicker.platform.saveFile(

@@ -17,6 +17,7 @@ enum Spot {
   tour,
   about,
   questions,
+  bug,
 }
 
 /// A question about the app that the chat can answer. [name] is saved.
@@ -261,7 +262,7 @@ enum Guide {
   report([
     r'bugs?|problems?|report\w*|feedback|contact|support|not working|doesn.?t work|crash\w*|developer|suggest\w*|'
         r'(?:made|make|built|created|develops?) (?:this|the|it|you)|masalah|lapor\w*|cadangan|siapa buat',
-  ], go: Spot.about),
+  ], go: Spot.bug),
   safe([
     r'safe|secure|private|privacy|stored?|stores|saved online|server|cloud|hack\w*|who can see|see my|'
         r'track me|(?:my |the )(?:data|information)|encrypt\w*|selamat|privasi|data (?:saya|aku)',
@@ -763,7 +764,7 @@ extension GuideWords on Guide {
       'On Android, a note at the top tells you when there’s a new version. On the web, it updates by itself.',
     ),
     Guide.report => tr(
-      'Sorry about that if something broke! You can write to the developer on GitHub. The address is under “About this app”, at the end of Privacy.',
+      'Sorry if something broke! Write it down in “Report a bug” in Settings, with a screenshot if you have one. It goes straight to the developer.',
     ),
     Guide.safe => tr(
       'Your records stay on this phone. They only go online if you turn on backup or Family, and then they’re locked first. I also send anonymous analytics, which you can turn off in Settings.',

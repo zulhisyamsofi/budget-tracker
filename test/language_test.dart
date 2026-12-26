@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:budget_tracker/data/bug_report.dart';
 import 'package:budget_tracker/data/book.dart';
 import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
@@ -74,6 +75,7 @@ void main() {
     for (final (_, name) in emojiGroups) name,
     for (final look in looks.values) look.name,
     copyright,
+    ...bugKinds,
     for (final note in [...disclaimer, ...privacy, ...rights]) ...[
       note.title,
       note.text,

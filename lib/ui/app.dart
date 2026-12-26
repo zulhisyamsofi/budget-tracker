@@ -32,6 +32,7 @@ import 'notice.dart';
 import 'owed.dart';
 import 'palette.dart';
 import 'questions.dart';
+import 'report_bug.dart';
 import 'savings.dart';
 import 'scope.dart';
 import 'settings.dart';
@@ -467,6 +468,8 @@ class _ShellState extends State<Shell> {
         showAround(context);
       case Spot.about:
         sheet(const AboutSheet());
+      case Spot.bug:
+        sheet(const BugSheet());
       case Spot.questions:
         unawaited(_questions(openHistory));
     }

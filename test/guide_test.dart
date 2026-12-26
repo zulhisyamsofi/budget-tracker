@@ -605,7 +605,7 @@ void main() {
           ...['Invite someone', 'Start a family', 'All categories'],
           ...['Add a category', 'Edit all budgets', 'Take money out'],
           ...['Edit goal', 'Pour money in', 'Debt paid', 'See another day'],
-          ...['Move money', 'About this app', 'Import from another app'],
+          ...['Move money', 'Report a bug', 'Import from another app'],
         ])
           tr(label, const {}, l),
         'Import dari aplikasi lain',
