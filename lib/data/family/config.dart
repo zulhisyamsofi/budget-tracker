@@ -18,3 +18,12 @@ const serviceConfig = ServiceConfig(
   project: 'budget-tracaker-495ca',
   apiKey: 'AIzaSyBKjL-ecOfk2f0zcyAH96ZQSx2W-MjZ79A',
 );
+
+/// A separate Firebase project that holds only the usage counts and bug
+/// reports. Keeping them apart from family sharing and backups means a flood of
+/// them cannot use up the daily quota those need. Like the key above, these are
+/// not secrets. See web/admin and firebase/firestore.stats.rules.
+const usageConfig = ServiceConfig(
+  project: 'budget-tracker-stats',
+  apiKey: 'AIzaSyBvMZ4V_VDj6vPTuLXvOsel2DQTZ8apXVo',
+);

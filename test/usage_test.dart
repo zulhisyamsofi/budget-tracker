@@ -189,7 +189,7 @@ void main() {
   });
 
   test('a build for trying things out never counts', () async {
-    final u = usage(serviceConfig);
+    final u = usage(usageConfig);
     await u.load();
     await u.check();
     expect(u.available, isFalse);
@@ -219,6 +219,7 @@ void main() {
         data = Controller(
           store,
           config: config,
+          analyticsConfig: config,
           clock: () => now,
           client: MockClient((r) async {
             bodies.add(r.body);

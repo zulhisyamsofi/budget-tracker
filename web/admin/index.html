@@ -63,7 +63,7 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 <div id="page" hidden>
 <header><div class="in">
 <div class="bar"><b>Budget Tracker admin</b><div class="tools"><div class="pick" role="group" aria-label="Period"><button id="p7" data-n="7">7 days</button><button id="p30" data-n="30">30 days</button><button id="p90" data-n="90">90 days</button></div><button id="out">Sign out</button></div></div>
-<h1 id="head"></h1><dl class="key" id="key"></dl>
+<h1 id="head"></h1><p id="cap" hidden style="color:#FFD84A;font-weight:600;margin:-8px 0 18px"></p><p id="stats" hidden style="color:#FFD84A;font-weight:600;margin:-8px 0 18px"><span id="statsSay"></span> <button id="signIn2" class="link" hidden>Sign in to usage stats</button></p><dl class="key" id="key"></dl>
 <div id="days" role="group" aria-label="Phones that opened the app, per day"></div>
 <div class="ends"><span id="from"></span><span id="say" aria-live="polite"></span><span>Today</span></div>
 </div></header>
@@ -84,9 +84,18 @@ table{border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const FB='https://www.gstatic.com/firebasejs/13.5.1/';
 const config={projectId:'budget-tracaker-495ca',authDomain:'budget-tracaker-495ca.firebaseapp.com',apiKey:'AIzaSyBKjL-ecOfk2f0zcyAH96ZQSx2W-MjZ79A'};
+// The separate project that holds the usage counts and bug reports (see
+// firebase/firestore.stats.rules). Older app versions still write to the main
+// project above, so this page reads both.
+const statsConfig={projectId:'budget-tracker-stats',authDomain:'budget-tracker-stats.firebaseapp.com',apiKey:'AIzaSyBvMZ4V_VDj6vPTuLXvOsel2DQTZ8apXVo'};
 const kinds={android:'Android',iphone:'iPhone',web:'Other browser'};
 const versions=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
 let phones=[],families=[],downloads=null,LATEST='',N=30;
+// The most rows this page loads at once, so a flood of usage records can't run
+// up the daily read quota (which family sync shares) or make the page slow.
+// Well above today's real use; raise it, or switch to a daily summary, if the
+// real count ever nears it. When it is reached the page says so, below.
+const CAP=2000;
 const now=new Date(),noon=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
 const ago=key=>{const n=Math.round((noon-Date.parse(key+'T00:00:00Z'))/864e5);return n===-1?0:n}; // A phone further east may be a day ahead.
 const day=n=>new Date(noon-n*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -155,32 +164,78 @@ try{
  const [{initializeApp},A,F]=await Promise.all(['app','auth','firestore-lite'].map(x=>import(`${FB}firebase-${x}.js`)));
  // For trying it out: ?emulator uses the local Firebase, and never the real one.
  const local=location.hostname==='127.0.0.1'&&location.search==='?emulator';
+ // Two projects: the main one (families, backups, and older versions' counts
+ // and reports) and the stats one (newer versions' counts and reports).
  const app=initializeApp(local?{...config,projectId:'demo-budget'}:config),auth=A.getAuth(app),db=F.getFirestore(app);
- if(local){A.connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(db,'127.0.0.1',8085)}
+ const app2=initializeApp(local?{...statsConfig,projectId:'demo-budget'}:statsConfig,'stats'),auth2=A.getAuth(app2),db2=F.getFirestore(app2);
+ if(local){for(const[a,d]of[[auth,db],[auth2,db2]]){A.connectAuthEmulator(a,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(d,'127.0.0.1',8085)}}
+ // Each project is signed into on its own, with its own Google button, so no
+ // credential is shared between them (that would need an external-client-ID
+ // safelist in the console, which is easy to get wrong and fails silently).
  $('signIn').onclick=async()=>{
   try{await A.signInWithPopup(auth,new A.GoogleAuthProvider())}
   catch(e){if(!/popup-closed|cancelled-popup/.test(e.code))door('Sign-in did not work',`${e.code||e}`,'signIn')}
  };
- $('out').onclick=$('leave').onclick=()=>A.signOut(auth);
- async function show(user){
-  door('Budget Tracker admin','Reading the counts…');
-  let docs,fams,bugs;
-  try{[bugs,docs,fams,downloads]=await Promise.all([F.getDocs(F.collection(db,'reports')).then(d=>d.docs,()=>null),F.getDocs(F.collection(db,'phones')),F.getDocs(F.collection(db,'families')),github()])}
-  catch(e){
-   if(auth.currentUser!==user)return;
-   if(e.code==='permission-denied')door('This account has no access',`To let it in, add a document to “admins” in the Firebase console, with this as its ID:\n\n${user.uid}`,'retry','leave');
-   else door('The counts could not be read',`${e.code||e}`,'retry','leave');
-   return;
+ $('signIn2').onclick=async()=>{
+  try{await A.signInWithPopup(auth2,new A.GoogleAuthProvider())}
+  catch(e){if(!/popup-closed|cancelled-popup/.test(e.code)){$('statsSay').textContent=`The usage-stats sign-in did not work (${e.code||e}).`;$('stats').hidden=false}}
+ };
+ $('out').onclick=$('leave').onclick=()=>{A.signOut(auth);A.signOut(auth2).catch(()=>{})};
+ const phoneQ=d=>F.getDocs(F.query(F.collection(d,'phones'),F.orderBy('t','desc'),F.limit(CAP)));
+ const got=p=>p.then(s=>({docs:s.docs}),e=>({err:e}));
+ // The privacy note says usage records go after a year. Clear a bounded batch
+ // of the oldest from a project on each visit.
+ const clean=d=>{const year=F.Timestamp.fromMillis(Date.now()-365*864e5);F.getDocs(F.query(F.collection(d,'phones'),F.where('t','<',year),F.orderBy('t'),F.limit(500))).then(s=>s.docs.forEach(x=>F.deleteDoc(x.ref).catch(()=>{}))).catch(()=>{})};
+ // Always say, on the page, where the stats project stands, so a missing
+ // sign-in or a missing admin never passes as an empty but healthy dashboard.
+ function statsNote(u2,ph2){
+  const say=$('statsSay');$('signIn2').hidden=true;
+  if(!u2){say.textContent='Usage counts and bug reports from the new (stats) project are not loaded. Sign in to it to include them:';$('signIn2').hidden=false;$('stats').hidden=false;return}
+  if(ph2.err){
+   if(ph2.err.code==='permission-denied')say.textContent=`This Google account is not an admin on the usage-stats project (budget-tracker-stats). Add this id to its “admins” collection, then reload: ${u2.uid}`;
+   else say.textContent=`The usage-stats project could not be read (${ph2.err.code||ph2.err}). Reload to try again.`;
+   $('stats').hidden=false;return;
   }
-  if(auth.currentUser!==user)return;
-  const old=docs.docs.filter(d=>d.data().t.toMillis()<Date.now()-365*864e5);
-  phones=docs.docs.filter(d=>!old.includes(d)).map(d=>{const x=d.data();return{...x,malay:x.language==='ms',since:ago(x.since),days:x.days.split(',').map(ago)}});
-  families=fams.docs.map(d=>d.data().t.toMillis());
-  LATEST=[...phones.map(p=>p.version),...(downloads||[]).slice(0,1).map(d=>d[0])].sort(versions).at(-1)||'';
-  $('door').hidden=true;$('page').hidden=false;draw();drawRest();drawBugs(bugs,F.deleteDoc);
-  // The privacy note says that these go after a year.
-  for(const d of old)F.deleteDoc(d.ref).catch(()=>{});
+  $('stats').hidden=true; // signed in and read fine
  }
- A.onAuthStateChanged(auth,user=>user?show(user):door('Budget Tracker admin','Only the developer can open this page.','signIn'));
+ let loading=false,again=false;
+ async function load(){
+  const user=auth.currentUser;if(!user)return;
+  if(loading){again=true;return}
+  loading=true;
+  try{
+   const u2=auth2.currentUser,out={err:{code:'signed-out'}};
+   const [r1,ph1,famR,dl,r2,ph2]=await Promise.all([
+    got(F.getDocs(F.collection(db,'reports'))),
+    got(phoneQ(db)),
+    got(F.getDocs(F.query(F.collection(db,'families'),F.orderBy('t','desc'),F.limit(CAP)))),
+    github(),
+    u2?got(F.getDocs(F.collection(db2,'reports'))):out,
+    u2?got(phoneQ(db2)):out,
+   ]);
+   if(auth.currentUser!==user)return;
+   // The main project is required; without it there is nothing to show.
+   if(ph1.err){if(ph1.err.code==='permission-denied')door('This account has no access',`To let it in, add a document to “admins” in this project’s Firebase console, with this as its ID:\n\n${user.uid}`,'retry','leave');else door('The counts could not be read',`${ph1.err.code||ph1.err}`,'retry','leave');return}
+   downloads=dl;
+   // One record per device, and a device keeps its id across versions, so prefer
+   // the stats project's newer copy and never count a device twice.
+   const byId=new Map();(ph1.docs||[]).forEach(d=>byId.set(d.id,d));(ph2.docs||[]).forEach(d=>byId.set(d.id,d));
+   phones=[...byId.values()].map(d=>{const x=d.data();return{...x,malay:x.language==='ms',since:ago(x.since),days:x.days.split(',').map(ago)}});
+   families=(famR.docs||[]).map(d=>d.data().t.toMillis());
+   const r1d=r1.err?null:r1.docs,r2ok=!r2.err;
+   const bugs=(r1d===null&&!r2ok)?null:[...(r1d||[]),...(r2.docs||[])];
+   const capped=(ph1.docs&&ph1.docs.length>=CAP)||(ph2.docs&&ph2.docs.length>=CAP)||(famR.docs&&famR.docs.length>=CAP);
+   $('cap').hidden=!capped;
+   if(capped)$('cap').textContent=`Showing the ${CAP.toLocaleString()} most recent of each. There are more, so the counts below are a floor, not the full total.`;
+   statsNote(u2,ph2);
+   LATEST=[...phones.map(p=>p.version),...(downloads||[]).slice(0,1).map(d=>d[0])].sort(versions).at(-1)||'';
+   $('door').hidden=true;$('page').hidden=false;draw();drawRest();drawBugs(bugs,F.deleteDoc);
+   clean(db);if(u2&&!ph2.err)clean(db2);
+  }finally{loading=false;if(again){again=false;load()}}
+ }
+ A.onAuthStateChanged(auth,user=>user?load():door('Budget Tracker admin','Only the developer can open this page.','signIn'));
+ // The stats project keeps its own sign-in; re-read when it changes, but only
+ // once the main project is in (its sign-in drives the page).
+ A.onAuthStateChanged(auth2,()=>{if(auth.currentUser)load()});
 }catch(e){door('The page could not load','Check your connection and try again.','retry')}
 </script></body></html>

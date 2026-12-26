@@ -32,6 +32,9 @@ class Controller extends ChangeNotifier {
     this._store, {
     DateTime Function()? clock,
     ServiceConfig config = serviceConfig,
+    // Usage counts and bug reports go to their own project, kept apart from
+    // family sharing and backups above.
+    ServiceConfig analyticsConfig = usageConfig,
     http.Client? client,
   }) : _clock = clock ?? DateTime.now {
     final service = Service(
@@ -49,10 +52,10 @@ class Controller extends ChangeNotifier {
     )..addListener(_backupChanged);
     updates = Updates(client: client, clock: clock)
       ..addListener(notifyListeners);
-    bugs = BugBox(config, client: client);
+    bugs = BugBox(analyticsConfig, client: client);
     usage = Usage(
       _store,
-      config,
+      analyticsConfig,
       client: client,
       now: _clock,
       ready: () => ready,

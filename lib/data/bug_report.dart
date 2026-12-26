@@ -66,7 +66,7 @@ class BugBox {
   /// Builds for trying things out never send to the real one.
   bool get available =>
       _config.ready &&
-      (kReleaseMode || _config.project != serviceConfig.project);
+      (kReleaseMode || _config.project != usageConfig.project);
 
   /// False when it did not get through.
   Future<bool> put(BugReport report, [Uint8List? picture]) async {

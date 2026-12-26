@@ -122,6 +122,7 @@ void main() {
       final data = Controller(
         Store(NativeDatabase.memory()),
         config: config,
+        analyticsConfig: config,
         clock: () => DateTime(2026, 12, 23, 14),
         client: MockClient((request) async {
           if (!request.body.contains('/reports/')) {

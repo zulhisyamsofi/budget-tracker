@@ -49,7 +49,7 @@ class Usage extends ChangeNotifier {
   /// Builds for trying things out never count in the real numbers.
   bool get available =>
       _config.ready &&
-      (kReleaseMode || _config.project != serviceConfig.project);
+      (kReleaseMode || _config.project != usageConfig.project);
 
   bool get on => available && _state['off'] != true;
 
