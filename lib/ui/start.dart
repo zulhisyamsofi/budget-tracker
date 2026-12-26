@@ -82,7 +82,6 @@ class _StartScreenState extends State<StartScreen> {
         ),
         const SizedBox(height: 8),
         const Expanded(child: HelloTalk()),
-        const SizedBox(height: 28),
         Text(tr('Your budget, as easy as chatting'), style: big(42)),
         const SizedBox(height: 12),
         Quiet(

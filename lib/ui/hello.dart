@@ -186,11 +186,12 @@ class _HelloTalkState extends State<HelloTalk> {
             child: Stack(
               children: [
                 // What a small phone keeps free for it.
-                const SizedBox(height: 120, width: double.infinity),
+                const SizedBox(height: 148, width: double.infinity),
                 Positioned(
                   left: 0,
                   right: 0,
-                  bottom: 0,
+                  // Room to spring up from.
+                  bottom: 28,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
