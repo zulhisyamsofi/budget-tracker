@@ -4,6 +4,8 @@ import '../data/colours.dart';
 import '../data/language.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
+import '../data/tour.dart';
+import 'aim.dart';
 import 'about.dart';
 import 'auto_backup.dart';
 import 'import.dart';
@@ -50,92 +52,124 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     }
-    final data = Scope.of(context).data;
+    final scope = Scope.of(context);
+    final data = scope.data;
     final s = data.settings;
     return Screen(
       children: [
         Text(tr('Settings'), style: big(34)),
         const SizedBox(height: 16),
-        RowCard(
-          tr('Appearance'),
-          sub: [
-            tr((looks[s['colour']] ?? looks[defaultLook]!).name),
-            tr(modes[s['mode']] ?? tr('Auto')).toLowerCase(),
-            s['layout'] == 'grid' ? tr('Grid') : tr('Chat'),
-          ].join(', '),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => setState(() => _appearance = true),
+        Aimed(
+          Aim.appearance,
+          child: RowCard(
+            tr('Appearance'),
+            sub: [
+              tr((looks[s['colour']] ?? looks[defaultLook]!).name),
+              tr(modes[s['mode']] ?? tr('Auto')).toLowerCase(),
+              s['layout'] == 'grid' ? tr('Grid') : tr('Chat'),
+            ].join(', '),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => setState(() => _appearance = true),
+          ),
         ),
         const SizedBox(height: 8),
-        RowCard(
-          tr('Language'),
-          sub: language.title,
-          icon: Icons.translate_rounded,
-          onTap: () => openSheet(context, const LanguageSheet()),
+        Aimed(
+          Aim.language,
+          child: RowCard(
+            tr('Language'),
+            sub: language.title,
+            icon: Icons.translate_rounded,
+            onTap: () => openSheet(context, const LanguageSheet()),
+          ),
         ),
-        if (data.family.available && !data.familySpace) ...[
+        if (scope.walk?.family ??
+            data.family.available && !data.familySpace) ...[
           const SizedBox(height: 8),
-          RowCard(
-            data.family.inside
-                ? tr('Family budget')
-                : tr('Share with your family'),
-            sub: data.family.inside
-                ? tr('Open the family side')
-                : tr('One budget for all of you'),
-            icon: Icons.chevron_right_rounded,
-            onTap: widget.onFamily,
+          Aimed(
+            Aim.family,
+            child: RowCard(
+              data.family.inside
+                  ? tr('Family budget')
+                  : tr('Share with your family'),
+              sub: data.family.inside
+                  ? tr('Open the family side')
+                  : tr('One budget for all of you'),
+              icon: Icons.chevron_right_rounded,
+              onTap: widget.onFamily,
+            ),
           ),
         ],
         _Heading(tr('Backup')),
-        RowCard(
-          tr('Automatic backup'),
-          sub: backupStatus(data),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => openBackup(context),
+        Aimed(
+          Aim.backup,
+          child: RowCard(
+            tr('Automatic backup'),
+            sub: backupStatus(data),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openBackup(context),
+          ),
         ),
         const SizedBox(height: 8),
-        RowCard(
-          tr('Restore a backup'),
-          sub: tr('With your backup code or a file'),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => openSheet(context, const RestoreSheet()),
+        Aimed(
+          Aim.restore,
+          child: RowCard(
+            tr('Restore a backup'),
+            sub: tr('With your backup code or a file'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const RestoreSheet()),
+          ),
         ),
         const SizedBox(height: 8),
-        RowCard(
-          tr('Import from another app (Beta)'),
-          sub: data.shared
-              ? tr('Into your personal side')
-              : tr('Spendee or Money Manager'),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => openSheet(context, const ImportSheet()),
+        Aimed(
+          Aim.import,
+          child: RowCard(
+            tr('Import from another app (Beta)'),
+            sub: data.shared
+                ? tr('Into your personal side')
+                : tr('Spendee or Money Manager'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const ImportSheet()),
+          ),
         ),
         _Heading(tr('Help')),
-        RowCard(
-          tr('Questions and answers'),
-          sub: tr('How everything works'),
-          icon: Icons.chevron_right_rounded,
-          onTap: widget.onQuestions,
+        Aimed(
+          Aim.questions,
+          child: RowCard(
+            tr('Questions and answers'),
+            sub: tr('How everything works'),
+            icon: Icons.chevron_right_rounded,
+            onTap: widget.onQuestions,
+          ),
         ),
         const SizedBox(height: 8),
-        RowCard(
-          tr('Show me around'),
-          sub: tr('Practise with pretend money'),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => showAround(context),
+        Aimed(
+          Aim.again,
+          child: RowCard(
+            tr('Show me around'),
+            sub: tr('Every button, with pretend money'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => showAround(context),
+          ),
         ),
         const SizedBox(height: 8),
-        RowCard(
-          tr('Report a bug'),
-          sub: tr('Say what went wrong'),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => openSheet(context, const BugSheet()),
+        Aimed(
+          Aim.bug,
+          child: RowCard(
+            tr('Report a bug'),
+            sub: tr('Say what went wrong'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const BugSheet()),
+          ),
         ),
         _Heading(tr('About')),
-        RowCard(
-          tr('About this app'),
-          sub: tr('Privacy, disclaimer and copyright'),
-          icon: Icons.chevron_right_rounded,
-          onTap: () => openSheet(context, const AboutSheet()),
+        Aimed(
+          Aim.about,
+          child: RowCard(
+            tr('About this app'),
+            sub: tr('Privacy, disclaimer and copyright'),
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const AboutSheet()),
+          ),
         ),
         if (data.usage.available) ...[
           const SizedBox(height: 8),
@@ -150,34 +184,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
         const SizedBox(height: 16),
         Center(
-          child: LinkButton(
-            tr('Erase everything'),
-            onTap: () => confirm(
-              context,
-              title: tr('Erase everything?'),
-              text: [
-                tr(
-                  'All wallets, spending, debts and savings on this device will be gone.',
-                ),
-                data.backup.on
-                    ? tr(
-                        'Your online copy stays, and your backup code can bring it back.',
-                      )
-                    : tr('This cannot be undone.'),
-                if (data.family.inside)
-                  data.family.owner
+          child: Aimed(
+            Aim.erase,
+            child: LinkButton(
+              tr('Erase everything'),
+              onTap: () => confirm(
+                context,
+                title: tr('Erase everything?'),
+                text: [
+                  tr(
+                    'All wallets, spending, debts and savings on this device will be gone.',
+                  ),
+                  data.backup.on
                       ? tr(
-                          'To come back to your family, you will need your recovery code or another owner.',
+                          'Your online copy stays, and your backup code can bring it back.',
                         )
-                      : tr(
-                          'To come back to your family, you will need an owner.',
-                        ),
-              ].join(' '),
-              button: tr('Erase'),
-              onYes: () async {
-                await data.eraseAll();
-                return null;
-              },
+                      : tr('This cannot be undone.'),
+                  if (data.family.inside)
+                    data.family.owner
+                        ? tr(
+                            'To come back to your family, you will need your recovery code or another owner.',
+                          )
+                        : tr(
+                            'To come back to your family, you will need an owner.',
+                          ),
+                ].join(' '),
+                button: tr('Erase'),
+                onYes: () async {
+                  await data.eraseAll();
+                  return null;
+                },
+              ),
             ),
           ),
         ),

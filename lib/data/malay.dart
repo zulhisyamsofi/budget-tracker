@@ -1008,31 +1008,14 @@ const malay = <String, String>{
   'Other': 'Lain-lain',
   'Step {step} of {of}': 'Langkah {step} daripada {of}',
   'You’re all set! 🎉': 'Dah siap! 🎉',
-  'Your family budget is ready. Let’s write down your first spend together. It takes a few seconds.':
-      'Bajet keluarga anda dah sedia. Jom catat belanja pertama anda sama-sama. Beberapa saat je.',
-  'Your budget is ready. Let’s write down your first spend together. It takes a few seconds.':
-      'Bajet anda dah sedia. Jom catat belanja pertama anda sama-sama. Beberapa saat je.',
-  'Add my first spend': 'Tambah belanja pertama',
   'Skip, I’ll look around myself': 'Langkau, saya tengok sendiri',
-  'Just practice': 'Latihan sahaja',
-  'Pretend money. Nothing is saved.': 'Duit olok-olok. Tiada apa disimpan.',
   'Lunch': 'Lunch',
   'Petrol': 'Petrol',
   'Salary': 'Gaji',
   'How much is left for food?': 'Berapa baki makan?',
   'Save 200 for Japan': 'Simpan 200 untuk Japan',
   'Can I afford a movie for 40?': 'Boleh afford movie 40?',
-  'Hi! Tell me what you spend, like texting a friend.':
-      'Hai! Spend apa-apa, bagitahu je, macam text kawan.',
-  'Try it. What it was, then the price.':
-      'Cuba try. Tulis beli apa, lepas tu harga.',
-  'What was your last one? Type what it was, then the price, like “Lunch 18”.':
-      'Last sekali spend apa? Type beli apa, lepas tu harga, macam “Nasi lemak 8”.',
   'Send “{text}”': 'Hantar “{text}”',
-  'That’s all there is to it! Set a budget whenever you like, and I’ll tell you what’s left.':
-      'Tu je, senang kan! Nanti set bajet bila-bila pun boleh, baru nampak tinggal berapa.',
-  'That’s all there is to it! Every time you spend, I’ll tell you what’s left.':
-      'Tu je, senang kan! Lepas ni setiap kali spend, terus nampak tinggal berapa.',
   'Got it': 'Okey, faham',
   'Skip': 'Langkau',
   'Your budget, as easy as chatting': 'Urus bajet, semudah berbual',
@@ -1070,7 +1053,6 @@ const malay = <String, String>{
   'Your report has arrived.': 'Laporan anda telah diterima.',
   'Help': 'Bantuan',
   'Show me around': 'Tunjuk cara guna',
-  'Practise with pretend money': 'Cuba dengan duit olok-olok',
   'E-wallet': 'E-wallet',
   'What you carry with you': 'Yang ada dalam poket',
   'SPayLater, credit card…': 'SPayLater, kad kredit…',
@@ -1413,8 +1395,8 @@ const malay = <String, String>{
   'Take me there': 'Jom ke sana',
   'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” in the chat.':
       'Yang tu paling bawah kat Tetapan: “Padam semua”. Kalau nak buang satu je, type “Padam nasi lemak” kat chat.',
-  'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?':
-      'Type je apa yang spend, macam “Nasi lemak 8”, nanti aku kira. Nak cuba dengan duit olok-olok dulu?',
+  'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want me to show you every button?':
+      'Type je apa yang spend, macam “Nasi lemak 8”, nanti aku kira. Nak aku tunjuk setiap butang?',
   'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.':
       'Aku budget buddy kau! Takde AI, takde orang menaip pun. Semua jalan dalam phone ni, so aku tahu pasal bajet je.',
   'Not yet, I can only read what you type. “Lunch 18” is pretty quick though!':
@@ -1607,4 +1589,167 @@ const malay = <String, String>{
   'Owed and pay later': 'Hutang dan pay later',
   'Backup and moving': 'Sandaran dan pindah',
   'The app': 'Aplikasi ini',
+
+  // The walkthrough.
+  'Your family budget is ready. Want a quick look at every button first?':
+      'Bajet keluarga anda dah sedia. Nak tengok setiap butang sekejap dulu?',
+  'Your budget is ready. Want a quick look at every button first?':
+      'Bajet anda dah sedia. Nak tengok setiap butang sekejap dulu?',
+  'Every button, with pretend money': 'Setiap butang, dengan duit olok-olok',
+  'Let me show you around': 'Jom, saya tunjukkan',
+  'Every button, one at a time. The money is pretend, so nothing here is saved.':
+      'Setiap butang, satu demi satu. Duit ini olok-olok, jadi tiada apa yang disimpan.',
+  'Write what you spend': 'Tulis apa yang anda belanja',
+  'Type it like a message: what it was, the price and the wallet. Let’s send one.':
+      'Taip macam mesej: apa yang dibeli, harga dan dompet. Jom hantar satu.',
+  'Eat 20 Maybank': 'Makan 20 Maybank',
+  'I read all three': 'Ketiga-tiganya difahami',
+  '“Eat” is what you bought, 20 the price, Maybank the wallet. No wallet? I’ll use your last one.':
+      '“Makan” apa yang dibeli, 20 harganya, Maybank dompetnya. Tiada dompet? Yang terakhir digunakan.',
+  'See what’s left': 'Tengok baki',
+  'I pick the category and tell you what’s left in it. Tap the answer to see what you spent there.':
+      'Kategori dipilih sendiri dan bakinya ditunjukkan. Ketik jawapan untuk lihat belanja dalam kategori itu.',
+  'Tap here and pick another one. I’ll remember it for next time.':
+      'Ketik di sini dan pilih yang lain. Lain kali, pilihan anda akan diingat.',
+  'Wrong wallet?': 'Salah dompet?',
+  'Maybank and Maybank CC are easy to mix up. If the wrong one is picked, just say so.':
+      'Maybank dan Maybank CC senang tertukar. Kalau dompet yang dipilih salah, beritahu sahaja.',
+  'It was Maybank CC': 'Guna Maybank CC',
+  'All fixed': 'Dah dibetulkan',
+  'Maybank has its RM 20 back, and it’s on Maybank CC now.':
+      'RM 20 sudah kembali ke Maybank, dan kini dikira pada Maybank CC.',
+  'Or change it yourself': 'Atau tukar sendiri',
+  'Tap any message you sent to open it.':
+      'Ketik mana-mana mesej anda untuk membukanya.',
+  'Open it': 'Buka',
+  'Pick the right wallet': 'Pilih dompet yang betul',
+  'Tap the wallet you paid with, then Save. The name, price, category and day change here too.':
+      'Ketik dompet yang anda guna, kemudian Simpan. Nama, harga, kategori dan hari pun boleh ditukar di sini.',
+  'Didn’t buy it?': 'Tak jadi beli?',
+  'This takes the whole record out.': 'Ini membuang rekod itu sepenuhnya.',
+  'Or type it': 'Atau taip sahaja',
+  '“Undo” takes back the last thing. “Change it to 25” and “Delete eat” work too.':
+      '“Undo” membatalkan perkara terakhir. “Tukar jadi 25” dan “Padam makan” pun boleh.',
+  'Ask me things': 'Tanya apa sahaja',
+  'You can ask about your money any time.':
+      'Anda boleh tanya tentang duit anda bila-bila masa.',
+  'There you go': 'Itu dia',
+  'Try “Can I afford a movie for 40?” or “What can you do?” later.':
+      'Nanti cuba “Boleh afford movie 40?” atau “Boleh buat apa?”.',
+  'Not only spending': 'Bukan belanja sahaja',
+  '“Salary 5000”, “Lent Ali 50” and “Save 200 for Japan” go in the same way.':
+      '“Gaji 5000”, “Pinjamkan Ali 50” dan “Simpan 200 untuk Japan” ditulis dengan cara yang sama.',
+  'Rather fill in a form?': 'Lebih suka isi borang?',
+  'This button opens one, with every detail to pick by hand.':
+      'Butang ini membukanya, dan setiap butiran boleh dipilih sendiri.',
+  'What you can still spend': 'Baki yang boleh dibelanjakan',
+  'All your budgets together, for this month. Tap it to look back at what you spent.':
+      'Semua bajet anda untuk bulan ini. Ketik untuk lihat semula belanja anda.',
+  'All your categories': 'Semua kategori anda',
+  'See what’s left in each of them.': 'Lihat baki setiap satu.',
+  'Tap a category to choose how much it gets each month. Its name and colour change there too.':
+      'Ketik satu kategori untuk tetapkan jumlahnya setiap bulan. Nama dan warnanya pun ditukar di situ.',
+  'Make your own': 'Buat kategori sendiri',
+  'For anything that doesn’t fit, such as Pets.':
+      'Untuk apa-apa yang tak sesuai dengan yang lain, contohnya Kucing.',
+  'Where your money is. Every message in Chat keeps this up to date.':
+      'Di sinilah duit anda. Setiap mesej dalam Sembang mengemas kininya.',
+  'Everything you have': 'Semua yang anda ada',
+  'All your wallets together, without what you owe on pay later.':
+      'Jumlah semua dompet anda, tanpa hutang paylater.',
+  'Someone looking?': 'Ada orang tengok?',
+  'This hides every amount. Tap it again to show them.':
+      'Ini menyembunyikan semua jumlah. Ketik lagi untuk tunjukkan semula.',
+  'Look up how much you had on any day before.':
+      'Semak berapa duit anda pada mana-mana hari sebelum ini.',
+  'Change a wallet': 'Tukar dompet',
+  'Tap one to change its name or put its amount right. The app can’t see your bank, so check it now and then.':
+      'Ketik satu untuk tukar nama atau betulkan jumlahnya. Aplikasi ini tak dapat lihat bank anda, jadi semaklah sekali-sekala.',
+  'Cards and pay later': 'Kad dan paylater',
+  'These show what you owe. Give yours a name you can’t mix up, such as “Visa” in place of “Maybank CC”.':
+      'Ini menunjukkan hutang anda. Beri nama yang tak mudah tertukar, contohnya “Visa” dan bukan “Maybank CC”.',
+  'For another bank, an e-wallet, a card or cash.':
+      'Untuk bank lain, e-dompet, kad atau tunai.',
+  'From one wallet to another, such as cash you took out. It doesn’t count as spending.':
+      'Dari satu dompet ke dompet lain, contohnya tunai yang dikeluarkan. Ia tidak dikira sebagai belanja.',
+  'For your salary, or anything else you get.':
+      'Untuk gaji, atau apa-apa duit lain yang masuk.',
+  'Money you lent or borrowed, so nobody forgets.':
+      'Duit yang dipinjamkan atau dipinjam, supaya tiada siapa lupa.',
+  'Both ways': 'Dua hala',
+  'What others owe you, and what you owe. Pay later counts too.':
+      'Hutang orang kepada anda, dan hutang anda. Paylater pun dikira.',
+  'Paid back?': 'Dah dibayar?',
+  'Tap this button when it is, all of it or a part.':
+      'Ketik butang ini bila dah dibayar, semua atau sebahagian.',
+  'Write down who it is, how much, and who owes who.':
+      'Tulis siapa, berapa, dan siapa yang berhutang.',
+  'Save for something': 'Menabung untuk sesuatu',
+  'Each goal has its own jar. Money in it is set aside, not spent.':
+      'Setiap matlamat ada tabungnya sendiri. Duit di dalamnya diasingkan, bukan dibelanjakan.',
+  'Fill the jar': 'Isi tabung',
+  'Put money in from any wallet, whenever you can.':
+      'Masukkan duit dari mana-mana dompet, bila-bila anda mampu.',
+  'Need it back?': 'Perlukannya semula?',
+  'This puts money back into a wallet.':
+      'Ini memulangkan duit ke dalam dompet.',
+  'Change the goal': 'Tukar matlamat',
+  'Its name, or how much you need.': 'Namanya, atau jumlah yang diperlukan.',
+  'One more goal?': 'Ada matlamat lain?',
+  'Have as many jars as you like.':
+      'Buat seberapa banyak tabung yang anda mahu.',
+  'Everything else': 'Yang selebihnya',
+  'This button opens Settings.': 'Butang ini membuka Tetapan.',
+  'Make it yours': 'Ikut cita rasa anda',
+  'Pick your colours, light or dark, and whether you start with the chat or with your budgets.':
+      'Pilih warna, cerah atau gelap, dan sama ada bermula dengan sembang atau bajet anda.',
+  'Your language': 'Bahasa anda',
+  'Switch between English and Malay.':
+      'Tukar antara bahasa Inggeris dan Melayu.',
+  'Plan one budget together. Your own wallets stay private.':
+      'Rancang satu bajet bersama. Dompet anda sendiri kekal peribadi.',
+  'Keep it safe': 'Simpan dengan selamat',
+  'This keeps a locked copy of your records online, in case you lose your phone.':
+      'Ini menyimpan salinan berkunci rekod anda dalam talian, sekiranya telefon anda hilang.',
+  'New phone?': 'Telefon baharu?',
+  'Bring your records back here.': 'Dapatkan semula rekod anda di sini.',
+  'Used another app?': 'Pernah guna aplikasi lain?',
+  'Bring your records over from Spendee or Money Manager.':
+      'Bawa masuk rekod anda dari Spendee atau Money Manager.',
+  'Any questions?': 'Ada soalan?',
+  'The answers are here. You can also just ask in Chat.':
+      'Jawapannya ada di sini. Anda juga boleh terus tanya dalam Sembang.',
+  'See this again': 'Tengok lagi',
+  'Play this from here any time. Or type “Show me around” in Chat.':
+      'Main semula dari sini bila-bila masa. Atau taip “Tunjuk cara guna” dalam Sembang.',
+  'Something broken?': 'Ada yang rosak?',
+  'Tell us what went wrong.': 'Beritahu kami apa yang tak kena.',
+  'The small print': 'Maklumat lanjut',
+  'Your privacy, the disclaimer and the copyright.':
+      'Privasi anda, penafian dan hak cipta.',
+  'That’s everything!': 'Itu sahaja!',
+  'Now it’s your turn. What was the last thing you bought?':
+      'Sekarang giliran anda. Apa benda terakhir yang anda beli?',
+  'Your own records are just as you left them.':
+      'Rekod anda sendiri kekal seperti tadi.',
+  'Let’s go': 'Jom',
+  '{name}, {step} of {of}': '{name}, {step} daripada {of}',
+  'Skip the rest?': 'Langkau yang selebihnya?',
+  'You can play this again any time. It’s in Settings, under “Show me around”.':
+      'Anda boleh main semula bila-bila masa. Ia ada dalam Tetapan, di bawah “Tunjuk cara guna”.',
+  'Skip everything': 'Langkau semua',
+  'Go on with {name}': 'Terus ke {name}',
+  'Keep going': 'Teruskan',
+  'Whenever you want it': 'Bila-bila anda mahu',
+  'You can play the walkthrough any time. It’s in Settings, under “Show me around”. Or just type that in Chat.':
+      'Anda boleh main panduan ini bila-bila masa. Ia ada dalam Tetapan, di bawah “Tunjuk cara guna”. Atau taip sahaja dalam Sembang.',
+  'Set them all at once': 'Tetapkan semua sekali',
+  'One list with every budget, and what they add up to.':
+      'Satu senarai dengan setiap bajet, dan jumlah semuanya.',
+  'Paying your card?': 'Nak bayar kad?',
+  'This takes it from another wallet, and you owe that much less.':
+      'Ini mengambil duit dari dompet lain, dan hutang anda berkurang sebanyak itu.',
+  'Start over': 'Mula semula',
+  'This clears the whole app. It asks you first, so a slip does no harm.':
+      'Ini mengosongkan seluruh aplikasi. Anda akan ditanya dahulu, jadi tersilap ketik tidak mengapa.',
 };

@@ -18,6 +18,7 @@ import '../data/recap.dart';
 import '../data/tips.dart';
 import '../data/tour.dart';
 import 'about.dart';
+import 'aim.dart';
 import 'auto_backup.dart';
 import 'backup_files.dart';
 import 'budget_sheets.dart';
@@ -60,6 +61,9 @@ class BudgetApp extends StatefulWidget {
 
 class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   final _notice = Notice();
+
+  /// Shows where the walkthrough is, once it was skipped.
+  final _pointer = Pointer();
   Timer? _timer, _midnight;
   var _ticks = 0;
   var _away = false;
@@ -199,27 +203,54 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
                       statusBarColor: Colors.transparent,
                       systemNavigationBarColor: p.back,
                     ),
-            child: Scaffold(
-              body: SafeArea(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: DefaultTextStyle.merge(
-                      style: TextStyle(fontSize: 16, color: p.ink),
-                      child: !data.ready
-                          ? const StartScreen()
-                          : data.justSetUp
-                          ? const ReadyScreen()
-                          : const Shell(),
+            child: AppPage(
+              over: data.ready && data.tourHint ? TourHint(_pointer) : null,
+              child: !data.ready
+                  ? const StartScreen()
+                  : data.justSetUp
+                  ? const ReadyScreen()
+                  : Pointing(_pointer, child: const Shell()),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// The frame around every page. [over] covers the whole screen.
+class AppPage extends StatelessWidget {
+  const AppPage({super.key, required this.child, this.over});
+  final Widget child;
+  final Widget? over;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(
+      children: [
+        // Out of reach under what is over it.
+        ExcludeSemantics(
+          excluding: over != null,
+          child: ExcludeFocus(
+            excluding: over != null,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Scope.of(context).palette.ink,
                     ),
+                    child: child,
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );
-    },
+        if (over case final over?) Positioned.fill(child: over),
+      ],
+    ),
   );
 }
 
@@ -389,6 +420,12 @@ class _ShellState extends State<Shell> {
   final _draft = TextEditingController();
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Pointer.of(context)?.go = _go;
+  }
+
+  @override
   void dispose() {
     _draft.dispose();
     super.dispose();
@@ -521,17 +558,26 @@ class _ShellState extends State<Shell> {
       final on = tab == showTab;
       return TurningColour(
         on ? p.back : p.ink,
-        builder: (ink) => Tap(
-          onTap: () => _go(tab),
-          selected: on,
-          label: label,
-          ink: ink,
-          radius: 22,
-          child: Container(
-            height: tapSize,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: child,
+        builder: (ink) => Aimed(
+          switch (tab) {
+            Tabs.wallets => Aim.wallets,
+            Tabs.owed => Aim.owed,
+            Tabs.savings => Aim.savings,
+            Tabs.settings => Aim.settings,
+            _ => null,
+          },
+          child: Tap(
+            onTap: () => _go(tab),
+            selected: on,
+            label: label,
+            ink: ink,
+            radius: 22,
+            child: Container(
+              height: tapSize,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: child,
+            ),
           ),
         ),
       );

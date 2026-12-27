@@ -7,6 +7,8 @@ import '../data/book.dart';
 import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
+import '../data/tour.dart';
+import 'aim.dart';
 import 'budget_sheets.dart';
 import 'home.dart' show shortList;
 import 'money_sheet.dart';
@@ -64,26 +66,32 @@ class _OwedScreenState extends State<OwedScreen> {
         if (_last.containsKey(d.id) || _leaving.containsKey(d.id)) d,
     ];
     return Screen(
-      bottom: BigButton(
-        tr('Add a debt'),
-        onTap: () => openSheet(context, const DebtSheet()),
+      bottom: Aimed(
+        Aim.addDebt,
+        child: BigButton(
+          tr('Add a debt'),
+          onTap: () => openSheet(context, const DebtSheet()),
+        ),
       ),
       children: [
         Text(tr('Who owes who'), style: big(34)),
         const SizedBox(height: 16),
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Total(tr('Owed to you'), rm(book.owedTotal(toMe: true))),
-            ),
-            Expanded(
-              child: Total(
-                tr('You owe'),
-                rm(book.owedTotal(toMe: false) + book.owedLater),
+        Aimed(
+          Aim.bothSides,
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Total(tr('Owed to you'), rm(book.owedTotal(toMe: true))),
               ),
-            ),
-          ],
+              Expanded(
+                child: Total(
+                  tr('You owe'),
+                  rm(book.owedTotal(toMe: false) + book.owedLater),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
         if (debts.isEmpty)
@@ -287,52 +295,57 @@ class _Debt extends StatelessWidget {
                 ],
               ),
             ),
-            Tap(
-              colour: ink,
-              ink: colour,
-              radius: 23,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              onTap: () => openSheet(
-                context,
-                later != null
-                    ? PayBillSheet(later)
-                    : MoneySheet(
-                        title: toMe
-                            ? tr('{person} paid you back', {
-                                'person': debt.person,
-                              })
-                            : tr('You paid {person}', {'person': debt.person}),
-                        amountLabel: tr('How much of the {money}?', {
-                          'money': rm(owed),
-                        }),
-                        walletLabel: toMe
-                            ? tr('Into which wallet?')
-                            : tr('Paid from'),
-                        button: tr('Debt paid'),
-                        start: owed,
-                        max: owed,
-                        onSave: (sen, wallet) => (
-                          undo: scope.data.payDebt(debt, sen, wallet),
-                          text: sen == owed
-                              ? tr('Settled with {person}', {
+            Aimed(
+              later == null ? Aim.debt : Aim.bill,
+              child: Tap(
+                colour: ink,
+                ink: colour,
+                radius: 23,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                onTap: () => openSheet(
+                  context,
+                  later != null
+                      ? PayBillSheet(later)
+                      : MoneySheet(
+                          title: toMe
+                              ? tr('{person} paid you back', {
                                   'person': debt.person,
                                 })
-                              : tr('{money} still to go', {
-                                  'money': rm(owed - sen),
+                              : tr('You paid {person}', {
+                                  'person': debt.person,
                                 }),
+                          amountLabel: tr('How much of the {money}?', {
+                            'money': rm(owed),
+                          }),
+                          walletLabel: toMe
+                              ? tr('Into which wallet?')
+                              : tr('Paid from'),
+                          button: tr('Debt paid'),
+                          start: owed,
+                          max: owed,
+                          onSave: (sen, wallet) => (
+                            undo: scope.data.payDebt(debt, sen, wallet),
+                            text: sen == owed
+                                ? tr('Settled with {person}', {
+                                    'person': debt.person,
+                                  })
+                                : tr('{money} still to go', {
+                                    'money': rm(owed - sen),
+                                  }),
+                          ),
                         ),
-                      ),
-              ),
-              child: Text(
-                settled
-                    ? ''
-                    : later != null
-                    ? tr('Pay bill')
-                    : tr('Debt paid'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                ),
+                child: Text(
+                  settled
+                      ? ''
+                      : later != null
+                      ? tr('Pay bill')
+                      : tr('Debt paid'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),

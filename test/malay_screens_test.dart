@@ -125,6 +125,8 @@ void main() {
       await tap('Langkau dulu');
       await shot('02b-ready');
       await tap('Langkau, saya tengok sendiri');
+      await shot('02c-again');
+      await tap(tr('Got it'));
       expect(find.textContaining('Spend apa hari ni'), findsOneWidget);
       await shot('03-empty');
       await look('Tetapkan bajet anda', '04-budgets');

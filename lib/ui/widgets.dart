@@ -397,7 +397,9 @@ class Field extends StatelessWidget {
     // Next to the text and not a button: the whole field takes the tap.
     final pencil = Icon(Icons.edit_rounded, size: 20, color: p.quiet);
     // No autofocus here: iOS shows no keyboard until the person taps.
-    if (onIphoneWeb) {
+    // In the walkthrough nothing is typed, and a real input would lie over the
+    // card.
+    if (onIphoneWeb && Scope.of(context).walk == null) {
       final field = IphoneField(
         label: label,
         controller: controller,
@@ -694,6 +696,8 @@ class Screen extends StatelessWidget {
       Expanded(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          // The walkthrough has to find what is further down.
+          cacheExtent: Scope.of(context).walk == null ? null : 5000,
           children: children,
         ),
       ),

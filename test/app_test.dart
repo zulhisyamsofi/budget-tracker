@@ -250,6 +250,7 @@ void main() {
     await tap(tester, 'Next');
     expect(data.book.allWallets, 105000);
     await tap(tester, 'Skip, I’ll look around myself');
+    await tap(tester, 'Got it');
     await shot(tester, '03-empty');
     await tester.enterText(find.byType(TextField), 'My cat is asleep');
     await tester.pumpAndSettle();
@@ -377,6 +378,7 @@ void main() {
     await tap(tester, 'Just me');
     await tap(tester, 'Skip for now');
     await tap(tester, 'Skip, I’ll look around myself');
+    await tap(tester, 'Got it');
     Future<void> say(String text) async {
       await tester.enterText(find.byType(TextField), text);
       await tester.pumpAndSettle();

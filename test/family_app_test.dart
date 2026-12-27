@@ -580,13 +580,18 @@ void main() {
     await tap(tester, 'I have written it down');
     expect(find.textContaining('Your family budget is ready'), findsOneWidget);
     await shot(tester, '46-family-all-set');
-    await tap(tester, 'Add my first spend');
-    expect(find.textContaining('What was your last one?'), findsOneWidget);
+    // The walkthrough has its own pretend money, also from here.
+    await tap(tester, 'Show me around');
+    expect(find.text('Let me show you around'), findsOneWidget);
+    await tap(tester, 'Skip');
+    await tap(tester, 'Skip everything');
+    expect(data.familySpace, isTrue);
+    expect(data.book.entries, isEmpty);
     await type(tester, 0, 'Groceries 50');
     await tap(tester, find.bySemanticsLabel('Send'));
     expect(find.text('Set a budget'), findsOneWidget);
     await tap(tester, 'Not now');
-    expect(find.text('Got it'), findsOneWidget);
+    expect(data.book.entries.single.sen, 5000);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });

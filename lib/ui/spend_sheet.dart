@@ -5,6 +5,8 @@ import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/spend_parser.dart';
+import '../data/tour.dart';
+import 'aim.dart';
 import 'budget_sheets.dart';
 import 'home.dart';
 import 'scope.dart';
@@ -216,12 +218,15 @@ class _SpendSheetState extends State<SpendSheet> {
             ),
           ),
         if (edit == null || paidFrom != null)
-          Labelled(
-            tr('Paid from'),
-            Chips(
-              {for (final w in data.wallets) w.id: w.name},
-              wallet.id,
-              (id) => setState(() => _wallet = id),
+          Aimed(
+            Aim.paidFrom,
+            child: Labelled(
+              tr('Paid from'),
+              Chips(
+                {for (final w in data.wallets) w.id: w.name},
+                wallet.id,
+                (id) => setState(() => _wallet = id),
+              ),
             ),
           ),
         Labelled(
@@ -261,13 +266,16 @@ class _SpendSheetState extends State<SpendSheet> {
         ),
         if (widget.edit case final entry?)
           Center(
-            child: LinkButton(
-              tr('Remove it'),
-              onTap: () {
-                final undo = data.removeEntry(entry);
-                Navigator.pop(context);
-                scope.notice.show(tr('Removed'), undo);
-              },
+            child: Aimed(
+              Aim.remove,
+              child: LinkButton(
+                tr('Remove it'),
+                onTap: () {
+                  final undo = data.removeEntry(entry);
+                  Navigator.pop(context);
+                  scope.notice.show(tr('Removed'), undo);
+                },
+              ),
             ),
           ),
       ],

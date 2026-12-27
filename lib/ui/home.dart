@@ -22,6 +22,7 @@ import '../data/recap.dart';
 import '../data/replies.dart';
 import '../data/tips.dart';
 import '../data/tour.dart';
+import 'aim.dart';
 import 'auto_backup.dart';
 import 'bills.dart';
 import 'budget_sheets.dart';
@@ -42,7 +43,6 @@ import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
 import 'tips.dart';
-import 'tour.dart';
 import 'wallets.dart';
 import 'widgets.dart';
 import 'win.dart';
@@ -110,11 +110,14 @@ class EveryBudgetSheet extends StatelessWidget {
       Wrap(
         spacing: 24,
         children: [
-          LinkButton(
-            tr('Edit all budgets'),
-            onTap: () => openSheet(context, const AllBudgetsSheet()),
+          Aimed(
+            Aim.allBudgets,
+            child: LinkButton(
+              tr('Edit all budgets'),
+              onTap: () => openSheet(context, const AllBudgetsSheet()),
+            ),
           ),
-          const AddCategory(),
+          const Aimed(Aim.addCategory, child: AddCategory()),
         ],
       ),
     ],
@@ -147,46 +150,49 @@ class BudgetTiles extends StatelessWidget {
           for (final b in budgets)
             SizedBox(
               width: (box.maxWidth - 12.01) / 3,
-              child: Tap(
-                onTap: () => openSheet(context, BudgetSheet(b)),
-                colour: solid(colours[b.id]!),
-                ink: rowInk,
-                radius: 16,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // A little smaller before it is cut off.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: (box.maxWidth / 3 - 28) * 1.3,
-                        ),
-                        child: Words(
-                          b.name,
-                          lines: 1,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+              child: Aimed(
+                b == budgets.first ? Aim.budget : null,
+                child: Tap(
+                  onTap: () => openSheet(context, BudgetSheet(b)),
+                  colour: solid(colours[b.id]!),
+                  ink: rowInk,
+                  radius: 16,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // A little smaller before it is cut off.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: (box.maxWidth / 3 - 28) * 1.3,
+                          ),
+                          child: Words(
+                            b.name,
+                            lines: 1,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        leftText(book, b, scope.data.month),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          leftText(book, b, scope.data.month),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -422,6 +428,12 @@ class _ChatState extends State<_Chat> {
   ({Sent sent, bool joins})? _flying;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Pointer.of(context)?.send = _try;
+  }
+
+  @override
   void dispose() {
     _scroll.dispose();
     super.dispose();
@@ -603,16 +615,8 @@ class _ChatState extends State<_Chat> {
     final today = scope.data.now;
     final head = headline(book, today);
     final entries = book.entries.reversed.toList();
-    final tour = scope.data.tourStep(
-      asksForBudget:
-          entries.isNotEmpty && scope.data.asksForBudget(entries.first),
-    );
-    // Everything else waits for the guide to end.
-    final bills = tour == null
-        ? scope.data.billsToPay
-        : const <({Bill bill, int sen})>[];
+    final bills = scope.data.billsToPay;
     final askBackup =
-        tour == null &&
         scope.data.asksForBackup &&
         bills.isEmpty &&
         scope.data.newRecap == null &&
@@ -621,26 +625,24 @@ class _ChatState extends State<_Chat> {
     // The bills, the month and the backup come before last week.
     // One question at a time.
     final idea =
-        tour != null ||
-            entries.isEmpty ||
+        entries.isEmpty ||
             bills.isNotEmpty ||
             askBackup ||
             scope.data.newRecap != null ||
-            scope.leavePractice != null
+            scope.walk != null
         ? null
         : scope.data.ideaFor(entries.first);
     final tip =
-        tour != null ||
-            entries.isEmpty ||
+        entries.isEmpty ||
             bills.isNotEmpty ||
             askBackup ||
             scope.data.newRecap != null ||
             scope.data.asksForBudget(entries.first) ||
-            scope.leavePractice != null
+            scope.walk != null
         ? null
         : scope.data.tipFor(entries.first);
     final win =
-        tour == null &&
+        scope.walk == null &&
             idea == null &&
             tip == null &&
             bills.isEmpty &&
@@ -763,25 +765,31 @@ class _ChatState extends State<_Chat> {
             if (screen.maxHeight >= 300)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                child: _BigNumber(
-                  head.sen,
-                  46,
-                  Text.rich(
-                    TextSpan(
-                      text: '${head.over}\n',
-                      children: [
-                        // It looks like a link, so people find the history.
-                        TextSpan(
-                          text: head.under,
-                          style: linkStyle(scope.palette),
-                        ),
-                      ],
+                child: Aimed(
+                  Aim.number,
+                  child: _BigNumber(
+                    head.sen,
+                    46,
+                    Text.rich(
+                      TextSpan(
+                        text: '${head.over}\n',
+                        children: [
+                          // It looks like a link, so people find the history.
+                          TextSpan(
+                            text: head.under,
+                            style: linkStyle(scope.palette),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: scope.palette.quiet,
+                      ),
                     ),
-                    textAlign: TextAlign.end,
-                    style: TextStyle(fontSize: 15, color: scope.palette.quiet),
+                    beside: true,
+                    onTap: widget.onHistory,
                   ),
-                  beside: true,
-                  onTap: widget.onHistory,
                 ),
               ),
             // On a small phone, or one on its side, it only makes way for the
@@ -818,9 +826,7 @@ class _ChatState extends State<_Chat> {
                             // From before the first record, or without any.
                             if (entries.isEmpty)
                               ...since(under[''], '', low: low),
-                            if (tour != null && !waits && !asks)
-                              TourView(tour, key: ValueKey(tour), onTry: _try)
-                            else if (entries.isEmpty && !waits && !asks)
+                            if (entries.isEmpty && !waits && !asks)
                               Bubble(
                                 mine: false,
                                 title: tr('Tell me what you spend'),
@@ -860,8 +866,7 @@ class _ChatState extends State<_Chat> {
                                     )
                                   : const SizedBox(width: double.infinity),
                             ),
-                            if (tour == null &&
-                                idea == null &&
+                            if (idea == null &&
                                 tip == null &&
                                 book.planned.isEmpty &&
                                 !waits &&
@@ -960,6 +965,7 @@ class _ChatState extends State<_Chat> {
                                 arrival,
                                 offer: _offers[entry.id],
                                 guessed: guessed == entry.id,
+                                newest: i == 1,
                                 onCategory: _openCategory,
                               ),
                             ),
@@ -973,7 +979,10 @@ class _ChatState extends State<_Chat> {
                 ),
               ),
             ),
-            _ChatBar(widget.draft, key: _bar, onSend: _send),
+            Aimed(
+              Aim.bar,
+              child: _ChatBar(widget.draft, key: _bar, onSend: _send),
+            ),
           ],
         );
       },
@@ -1077,21 +1086,24 @@ class _NoteView extends StatelessWidget {
                 children: [
                   Semantics(
                     liveRegion: true,
-                    child: Bubble(
-                      mine: false,
-                      text: note.wallets && data.hidden
-                          ? note.reply.replaceAll(
-                              RegExp(r'RM [\d,.]*\d'),
-                              'RM $covered',
-                            )
-                          : note.reply,
-                      onTap: switch (data.categoryOf(note)) {
-                        final about? => () => onCategory(
-                          about.budget,
-                          about.month,
-                        ),
-                        null => null,
-                      },
+                    child: Aimed(
+                      newest ? Aim.answer : null,
+                      child: Bubble(
+                        mine: false,
+                        text: note.wallets && data.hidden
+                            ? note.reply.replaceAll(
+                                RegExp(r'RM [\d,.]*\d'),
+                                'RM $covered',
+                              )
+                            : note.reply,
+                        onTap: switch (data.categoryOf(note)) {
+                          final about? => () => onCategory(
+                            about.budget,
+                            about.month,
+                          ),
+                          null => null,
+                        },
+                      ),
                     ),
                   ),
                   if (choices.isNotEmpty)
@@ -1124,21 +1136,24 @@ class _AllCategories extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 18),
-    child: Tap(
-      onTap: () => openSheet(context, const EveryBudgetSheet()),
-      colour: Scope.of(context).palette.card,
-      radius: 22,
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              tr('All categories'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    child: Aimed(
+      Aim.categories,
+      child: Tap(
+        onTap: () => openSheet(context, const EveryBudgetSheet()),
+        colour: Scope.of(context).palette.card,
+        radius: 22,
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr('All categories'),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
             ),
-          ),
-          Icon(Icons.chevron_right_rounded),
-        ],
+            Icon(Icons.chevron_right_rounded),
+          ],
+        ),
       ),
     ),
   );
@@ -1249,26 +1264,29 @@ class _ChatBarState extends State<_ChatBar> {
                     listenable: _text,
                     builder: (context, _) {
                       final empty = _text.text.trim().isEmpty;
-                      return Tap(
-                        onTap: empty
-                            ? () => openSheet(context, const SpendSheet())
-                            : _send,
-                        label: empty ? tr('Add with details') : tr('Send'),
-                        colour: p.mine,
-                        ink: p.onMine,
-                        radius: tapSize / 2,
-                        child: SizedBox.square(
-                          dimension: tapSize,
-                          child: AnimatedSwitcher(
-                            duration: Durations.short3,
-                            transitionBuilder: (child, turn) =>
-                                ScaleTransition(scale: turn, child: child),
-                            child: Icon(
-                              empty
-                                  ? Icons.add_rounded
-                                  : Icons.arrow_upward_rounded,
-                              key: ValueKey(empty),
-                              size: 28,
+                      return Aimed(
+                        Aim.plus,
+                        child: Tap(
+                          onTap: empty
+                              ? () => openSheet(context, const SpendSheet())
+                              : _send,
+                          label: empty ? tr('Add with details') : tr('Send'),
+                          colour: p.mine,
+                          ink: p.onMine,
+                          radius: tapSize / 2,
+                          child: SizedBox.square(
+                            dimension: tapSize,
+                            child: AnimatedSwitcher(
+                              duration: Durations.short3,
+                              transitionBuilder: (child, turn) =>
+                                  ScaleTransition(scale: turn, child: child),
+                              child: Icon(
+                                empty
+                                    ? Icons.add_rounded
+                                    : Icons.arrow_upward_rounded,
+                                key: ValueKey(empty),
+                                size: 28,
+                              ),
                             ),
                           ),
                         ),
@@ -1829,7 +1847,11 @@ class Bubble extends StatelessWidget {
     this.onHold,
     this.place,
     this.beside,
+    this.aim,
   });
+
+  /// For the walkthrough.
+  final Aim? aim;
   final bool mine;
 
   /// Written by another member of the family.
@@ -1862,86 +1884,89 @@ class Bubble extends StatelessWidget {
     final bubble = ConstrainedBox(
       key: place,
       constraints: const BoxConstraints(maxWidth: 310),
-      child: Tap(
-        onTap: onTap,
-        onHold: onHold,
-        colour: mine
-            ? p.mine
-            : other
-            ? p.card
-            : p.theirs,
-        ink: mine
-            ? p.onMine
-            : other
-            ? p.ink
-            : p.onTheirs,
-        corners: BorderRadius.only(
-          topLeft: round,
-          topRight: round,
-          bottomLeft: mine ? round : sharp,
-          bottomRight: mine ? sharp : round,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: value == null
-              ? CrossAxisAlignment.end
-              : time == null
-              ? CrossAxisAlignment.center
-              // The name stays in place when an answer adds a line under it.
-              : CrossAxisAlignment.start,
-          children: [
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (title != null)
-                    Words(
-                      title!,
-                      style: TextStyle(
-                        fontSize: mine || other ? 18 : 14,
-                        fontWeight: FontWeight.w600,
+      child: Aimed(
+        aim,
+        child: Tap(
+          onTap: onTap,
+          onHold: onHold,
+          colour: mine
+              ? p.mine
+              : other
+              ? p.card
+              : p.theirs,
+          ink: mine
+              ? p.onMine
+              : other
+              ? p.ink
+              : p.onTheirs,
+          corners: BorderRadius.only(
+            topLeft: round,
+            topRight: round,
+            bottomLeft: mine ? round : sharp,
+            bottomRight: mine ? sharp : round,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: value == null
+                ? CrossAxisAlignment.end
+                : time == null
+                ? CrossAxisAlignment.center
+                // The name stays in place when an answer adds a line under it.
+                : CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null)
+                      Words(
+                        title!,
+                        style: TextStyle(
+                          fontSize: mine || other ? 18 : 14,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  if (text != null)
-                    Words(
-                      text!,
-                      inks: mine || other
-                          ? const {}
-                          : categoryInks(switch (Scope.of(
-                              context,
-                            ).data.book.budgets) {
-                              // The first screen shows examples.
-                              [] => [
-                                for (final b in starterBudgets.entries)
-                                  Budget(b.key, name: b.value),
-                              ],
-                              final own => own,
-                            }, p.theirs),
-                      style: mine || other
-                          ? const TextStyle(fontSize: 14)
-                          : TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                    ),
-                ],
+                    if (text != null)
+                      Words(
+                        text!,
+                        inks: mine || other
+                            ? const {}
+                            : categoryInks(switch (Scope.of(
+                                context,
+                              ).data.book.budgets) {
+                                // The first screen shows examples.
+                                [] => [
+                                  for (final b in starterBudgets.entries)
+                                    Budget(b.key, name: b.value),
+                                ],
+                                final own => own,
+                              }, p.theirs),
+                        style: mine || other
+                            ? const TextStyle(fontSize: 14)
+                            : TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                              ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (value != null) ...[
-              const SizedBox(width: 20),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(value!, style: big(24)),
-                  ?sent,
-                ],
-              ),
-            ] else if (sent != null) ...[
-              const SizedBox(width: 12),
-              sent,
+              if (value != null) ...[
+                const SizedBox(width: 20),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(value!, style: big(24)),
+                    ?sent,
+                  ],
+                ),
+              ] else if (sent != null) ...[
+                const SizedBox(width: 12),
+                sent,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1966,8 +1991,12 @@ class _EntryView extends StatefulWidget {
     this.arrival, {
     this.offer,
     required this.guessed,
+    required this.newest,
     required this.onCategory,
   });
+
+  /// The last record in the talk.
+  final bool newest;
 
   /// Opens the history of a category in a month.
   final void Function(String budget, String month) onCategory;
@@ -2079,7 +2108,9 @@ class _EntryViewState extends State<_EntryView> {
       VoidCallback? onTap,
       VoidCallback? onHold,
       Widget? beside,
+      Aim? aim,
     }) => Bubble(
+      aim: aim,
       place: place,
       beside: beside,
       onTap: onTap,
@@ -2162,6 +2193,7 @@ class _EntryViewState extends State<_EntryView> {
                     beside: other == null
                         ? EditPencil(widget.offer, onTap: open)
                         : null,
+                    aim: widget.newest ? Aim.message : null,
                   ),
                 ),
               ),
@@ -2209,22 +2241,30 @@ class _EntryViewState extends State<_EntryView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
-                  Bubble(
-                    mine: false,
-                    text:
-                        replyTo(book, budget, entry).text +
-                        owedReply(scope.data.personal, entry, wallet),
-                    // It tells what is left in the category, so that opens.
-                    onTap: () =>
-                        widget.onCategory(budget.id, entry.day.substring(0, 7)),
-                    onHold: other == null ? open : null,
+                  Aimed(
+                    widget.newest ? Aim.reply : null,
+                    child: Bubble(
+                      mine: false,
+                      text:
+                          replyTo(book, budget, entry).text +
+                          owedReply(scope.data.personal, entry, wallet),
+                      // It tells what is left in the category, so that opens.
+                      onTap: () => widget.onCategory(
+                        budget.id,
+                        entry.day.substring(0, 7),
+                      ),
+                      onHold: other == null ? open : null,
+                    ),
                   ),
                   if (widget.guessed)
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: LinkButton(
-                        tr('Wrong category?'),
-                        onTap: () => scope.data.askToFix(entry),
+                      child: Aimed(
+                        widget.newest ? Aim.wrongCategory : null,
+                        child: LinkButton(
+                          tr('Wrong category?'),
+                          onTap: () => scope.data.askToFix(entry),
+                        ),
                       ),
                     ),
                   // Not above an answer that came after it.

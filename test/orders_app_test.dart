@@ -412,25 +412,6 @@ void main() {
     expect(find.text('Yesterday'), findsOneWidget);
   });
 
-  testWidgets('in the guide for new people', (tester) async {
-    await open(tester, settings: {'tour': 'chat'});
-    expect(find.textContaining('What was your last one?'), findsOneWidget);
-    await say(tester, 'hello');
-    expect(find.textContaining('What did you spend today?'), findsOneWidget);
-    expect(find.textContaining('What was your last one?'), findsNothing);
-    await shot(tester, 'guide-1-hello');
-    await say(tester, 'Lunch 18');
-    expect(find.textContaining('That’s all there is to it!'), findsOneWidget);
-    expect(data.book.entries.single.sen, 1800);
-    await say(tester, 'undo');
-    expect(find.textContaining('That’s all there is to it!'), findsNothing);
-    expect(find.text('Bring it back'), findsOneWidget);
-    await shot(tester, 'guide-2-undo');
-    await say(tester, 'Dinner 20');
-    expect(find.textContaining('That’s all there is to it!'), findsOneWidget);
-    await shot(tester, 'guide-3-end');
-  });
-
   testWidgets('an idea makes way for an answer', (tester) async {
     await open(tester);
     await say(tester, 'Petrol 10');

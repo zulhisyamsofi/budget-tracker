@@ -394,7 +394,10 @@ final _bare = {
   Guide.newPhone: _re(
     r'^(?:i )?(?:lost|forgot|lupa|hilang) (?:my |the )?(?:backup )?(?:code|kod)$|^restore(?: my (?:data|records))?$',
   ),
-  Guide.tour: _re(r'^(?:tutorial|guide|show me around|walkthrough)$'),
+  Guide.tour: _re(
+    r'^(?:(?:please |can you )?(?:play |replay |show )?(?:me )?(?:the )?(?:tutorial|guide|walk ?through)(?: again)?|'
+    r'(?:please |can you )?show me around(?: again)?|tunjuk(?:kan)? cara guna(?: lagi| semula)?)$',
+  ),
 };
 
 /// The question about the app in [said]. Null when it is none.
@@ -668,7 +671,7 @@ extension GuideWords on Guide {
       'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” in the chat.',
     ),
     Guide.tour => tr(
-      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want to practise with pretend money first?',
+      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want me to show you every button?',
     ),
     Guide.who => tr(
       'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.',
