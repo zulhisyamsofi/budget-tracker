@@ -671,7 +671,7 @@ extension GuideWords on Guide {
       'That’s at the very bottom of Settings: “Erase everything”. To remove just one, type “Delete lunch” in the chat.',
     ),
     Guide.tour => tr(
-      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want me to show you every button?',
+      'Just type what you spend, like “Lunch 18”, and I’ll keep count. Want me to show you around?',
     ),
     Guide.who => tr(
       'I’m your budget buddy! No AI and nobody typing back here. I work right on your phone, so I only know about your budget.',

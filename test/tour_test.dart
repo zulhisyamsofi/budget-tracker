@@ -162,11 +162,10 @@ void main() {
       await tap(tester, 'Skip for now');
       expect(data.tour, Tour.ready);
       await shot(tester, '$name-00-ready');
-      final before = encodeBackup(data.personal.items, data.now);
       await tap(tester, 'Show me around');
       await rest(tester);
 
-      final steps = walkSteps(family: data.family.available);
+      final steps = walkSteps();
       for (final (i, step) in steps.indexed) {
         final now = card(tester);
         expect(now.title, step.title, reason: 'step $i was passed over');
@@ -175,22 +174,27 @@ void main() {
         final at = tester.getRect(find.byType(WalkCard));
         expect(screen.contains(at.topLeft), isTrue, reason: step.title);
         expect(screen.contains(at.bottomRight), isTrue, reason: step.title);
-        if (step.aim case final aim?) {
-          final lit = tester.getRect(
-            find.byWidgetPredicate((w) => w is Aimed && w.aim == aim).last,
-          );
-          expect(lit.overlaps(screen), isTrue, reason: step.title);
-          if (text == 1 && size.height > 600) {
-            expect(at.overlaps(lit), isFalse, reason: step.title);
-          }
+        final lit = tester.getRect(
+          find.byWidgetPredicate((w) => w is Aimed && w.aim == step.aim).last,
+        );
+        expect(lit.overlaps(screen), isTrue, reason: step.title);
+        // Not behind what is above or under the list either.
+        final list = Scrollable.maybeOf(
+          tester.element(
+            find.byWidgetPredicate((w) => w is Aimed && w.aim == step.aim).last,
+          ),
+        );
+        if (list != null) {
+          final view = tester.getRect(find.byWidget(list.widget));
+          expect(view.contains(lit.center), isTrue, reason: step.title);
+        }
+        if (text == 1 && size.height > 600) {
+          expect(at.overlaps(lit), isFalse, reason: step.title);
         }
         await shot(tester, '$name-${'${i + 1}'.padLeft(2, '0')}');
         await next(tester);
       }
-      expect(card(tester).title, tr('That’s everything!'));
       await shot(tester, '$name-99-end');
-      expect(encodeBackup(data.personal.items, data.now), before);
-      await next(tester);
       expect(find.byType(WalkCard), findsNothing);
       expect(data.tour, isNull);
       expect(data.book.entries, isEmpty);
@@ -204,7 +208,7 @@ void main() {
     data.setUp([(name: 'Bank', sen: 100000)], tour: true);
     await tester.pump(const Duration(seconds: 4));
     await tester.tap(find.text('Show me around'));
-    for (final step in walkSteps(family: data.family.available)) {
+    for (final step in walkSteps()) {
       for (var i = 0; i < 60 && find.byType(WalkCard).evaluate().isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -218,9 +222,6 @@ void main() {
       );
       await tester.pump();
     }
-    await tester.pump(const Duration(seconds: 1));
-    expect(card(tester).title, 'That’s everything!');
-    await tester.tap(find.text('Let’s go'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(data.tour, isNull);
@@ -256,45 +257,8 @@ void main() {
       say(tr('It was Maybank CC'));
       expect(from(), 'Maybank CC');
       expect(c.personal.balance(c.wallets.first.id), maybank);
-      final said = RegExp('“([^”]+)”');
-      List<String> examples(String start) => [
-        for (final m in said.allMatches(
-          walkSteps(family: true).firstWhere((s) => s.title == tr(start)).text,
-        ))
-          m[1]!,
-      ];
-      final [undo, change, delete] = examples('Or type it');
-      say(change);
-      expect(last().sen, 2500);
-      say(undo);
-      expect(last().sen, 2000);
-      say(tr('How much is left for food?'));
-      expect(c.notes.last.reply, contains('RM 480'));
-      final [afford, help] = examples('There you go');
-      say(afford);
-      say(help);
-      expect(c.notes, hasLength(6));
-      final [salary, lent, save] = examples('Not only spending');
-      say(lent);
-      expect(last().kind, Kind.lend);
-      say(save);
-      expect(last().kind, Kind.save);
-      say(salary);
-      expect(
-        last().kind == Kind.income || c.waiting.isNotEmpty,
-        isTrue,
-        reason: 'it may ask for the wallet',
-      );
-      if (c.waiting.isNotEmpty) say('Maybank');
-      expect(c.book.entries.any((e) => e.kind == Kind.income), isTrue);
-      say(delete);
-      expect(c.book.entries.where((e) => e.kind == Kind.spend), isEmpty);
-      say(examples('See this again').single);
-      expect(
-        c.placeOf(c.tries(c.notes.last).first.facts),
-        Spot.tour,
-        reason: '${c.notes.last.reply} ${c.waiting}',
-      );
+      say(tr('Show me around'));
+      expect(c.placeOf(c.tries(c.notes.last).first.facts), Spot.tour);
       expect(real.book.entries, isEmpty);
       await real.saved;
     });
@@ -323,7 +287,6 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'Show me around');
     await rest(tester);
-    await next(tester);
     await tap(tester, 'Skip');
     expect(says('You can play this again any time'), findsOneWidget);
     await shot(tester, 'skip');
@@ -336,7 +299,7 @@ void main() {
     // And back into the chat, where nothing was sent.
     await tap(tester, 'Back');
     await rest(tester);
-    expect(card(tester).title, 'Make your own');
+    expect(card(tester).title, 'Set your budgets');
     await tap(tester, 'Skip');
     await tap(tester, 'Skip everything');
     expect(find.byType(WalkCard), findsNothing);
@@ -350,8 +313,7 @@ void main() {
     await tap(tester, 'Show me around');
     await rest(tester);
     await next(tester);
-    await next(tester);
-    expect(card(tester).title, 'I read all three');
+    expect(card(tester).title, 'See what’s left');
     await tester.binding.handlePopRoute();
     await rest(tester);
     expect(card(tester).title, 'Write what you spend');
@@ -359,12 +321,12 @@ void main() {
     // The lit place itself goes on too.
     await tester.tapAt(tester.getCenter(find.byType(TextField).last));
     await rest(tester);
-    expect(card(tester).title, 'I read all three');
+    expect(card(tester).title, 'See what’s left');
     expect(find.text('Eat'), findsOneWidget);
     // A tap in the dark does nothing.
     await tester.tapAt(const Offset(200, 30));
     await rest(tester);
-    expect(card(tester).title, 'I read all three');
+    expect(card(tester).title, 'See what’s left');
   });
 
   testWidgets('an old guide that was not finished is over', (tester) async {
@@ -504,10 +466,9 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Show me around');
     await rest(tester);
-    for (var i = walkSteps(family: data.family.available).length; i > 0; i--) {
+    for (var i = walkSteps().length; i > 1; i--) {
       await next(tester);
     }
-    expect(says('just as you left them'), findsOneWidget);
     await tap(tester, 'Done');
     expect(find.byType(WalkCard), findsNothing);
     expect(encodeBackup(data.personal.items, data.now), before);
@@ -555,9 +516,9 @@ void main() {
       await roll(3.5);
       await press(find.text('Show me around'));
       await roll(1);
-      for (var i = walkSteps(family: true).length; i >= 0; i--) {
+      for (var i = walkSteps().length; i > 0; i--) {
         final now = card(tester);
-        await roll(0.7 + (now.title.length + now.text.length) / 65);
+        await roll(1.2 + (now.title.length + now.text.length) / 30);
         await press(
           find.descendant(
             of: find.byType(WalkCard),

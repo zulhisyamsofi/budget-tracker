@@ -582,7 +582,7 @@ void main() {
     await shot(tester, '46-family-all-set');
     // The walkthrough has its own pretend money, also from here.
     await tap(tester, 'Show me around');
-    expect(find.text('Let me show you around'), findsOneWidget);
+    expect(find.text('Write what you spend'), findsOneWidget);
     await tap(tester, 'Skip');
     await tap(tester, 'Skip everything');
     expect(data.familySpace, isTrue);

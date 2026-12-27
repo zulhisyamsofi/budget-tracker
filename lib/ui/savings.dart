@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import '../data/language.dart';
 import '../data/models.dart';
 import '../data/money.dart';
-import '../data/tour.dart';
-import 'aim.dart';
 import 'money_sheet.dart';
 import 'scope.dart';
 import 'widgets.dart';
@@ -262,12 +260,9 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
                   style: big(34),
                 ),
               ),
-              Aimed(
-                Aim.editGoal,
-                child: LinkButton(
-                  tr('Edit goal'),
-                  onTap: () => openSheet(context, JarSheet(edit: jar)),
-                ),
+              LinkButton(
+                tr('Edit goal'),
+                onTap: () => openSheet(context, JarSheet(edit: jar)),
               ),
             ],
           ),
@@ -339,14 +334,11 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
           ),
           const SizedBox(height: 12),
           if (left > 0)
-            Aimed(
-              Aim.pour,
-              child: BigButton(
-                tr('Pour money in'),
-                colour: p.theirs,
-                ink: p.onTheirs,
-                onTap: pour,
-              ),
+            BigButton(
+              tr('Pour money in'),
+              colour: p.theirs,
+              ink: p.onTheirs,
+              onTap: pour,
             )
           else
             BigButton(
@@ -362,18 +354,12 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
             spacing: 20,
             children: [
               if (saved > 0 && left > 0)
-                Aimed(
-                  Aim.takeOut,
-                  child: LinkButton(
-                    tr('Take money out'),
-                    onTap: () => _takeOut(context, jar, saved),
-                  ),
+                LinkButton(
+                  tr('Take money out'),
+                  onTap: () => _takeOut(context, jar, saved),
                 ),
               if (widget.onAdd case final add?)
-                Aimed(
-                  Aim.addJar,
-                  child: LinkButton(tr('Add another jar'), onTap: add),
-                ),
+                LinkButton(tr('Add another jar'), onTap: add),
             ],
           ),
         ],

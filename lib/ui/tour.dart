@@ -5,9 +5,7 @@ import '../data/language.dart';
 import '../data/tour.dart';
 import 'aim.dart';
 import 'app.dart';
-import 'home.dart';
 import 'scope.dart';
-import 'spend_sheet.dart';
 import 'spotlight.dart';
 import 'widgets.dart';
 import 'win.dart';
@@ -79,11 +77,9 @@ class ReadyScreen extends StatelessWidget {
             tr('You’re all set! 🎉'),
             data.shared
                 ? tr(
-                    'Your family budget is ready. Want a quick look at every button first?',
+                    'Your family budget is ready. Want a quick look around first?',
                   )
-                : tr(
-                    'Your budget is ready. Want a quick look at every button first?',
-                  ),
+                : tr('Your budget is ready. Want a quick look around first?'),
             // A panel, such as the one with the recovery code, may still be
             // over it.
             wait: !(ModalRoute.isCurrentOf(context) ?? true),
@@ -132,11 +128,7 @@ class _WalkState extends State<_Walk> {
   final _notice = Notice();
   final _pointer = Pointer();
   final _pages = GlobalKey<NavigatorState>();
-  late final _steps = walkSteps(
-    family: widget.real.family.available && !widget.real.familySpace,
-  );
-
-  /// Beyond the last step is the end.
+  late final _steps = walkSteps();
   var _at = 0;
 
   /// The last way it went, to pass a place that is not there.
@@ -147,12 +139,11 @@ class _WalkState extends State<_Walk> {
 
   /// The examples that are in the chat already.
   final _sent = <String>{};
-  Panel? _panel;
 
   /// The first time, right after setting up.
   late final bool _first = widget.real.tour == Tour.ready;
 
-  WalkStep? get _step => _at < _steps.length ? _steps[_at] : null;
+  WalkStep get _step => _steps[_at];
 
   @override
   void dispose() {
@@ -168,41 +159,26 @@ class _WalkState extends State<_Walk> {
 
   void _go(int to) {
     if (to < 0) return;
-    final before = _step;
+    if (to == _steps.length) return _leave();
+    final before = _step.part;
     setState(() {
       _way = to < _at ? -1 : 1;
       _at = to;
       _skipping = false;
     });
-    final now = _step;
-    if (now?.panel != _panel) {
-      if (_panel != null) _pages.currentState!.popUntil((r) => r.isFirst);
-      _panel = now?.panel;
-      final inside = _pages.currentState!.overlay!.context;
-      switch (_panel) {
-        case Panel.spend:
-          openSheet<void>(inside, SpendSheet(edit: _data.book.entries.last));
-        case Panel.categories:
-          openSheet<void>(inside, const EveryBudgetSheet());
-        case null:
-      }
-    }
-    final part = now?.part ?? Part.chat;
-    if (part != (before?.part ?? Part.chat)) {
-      _pointer.go!(switch (part) {
-        Part.chat => Tabs.home,
-        Part.wallets => Tabs.wallets,
-        Part.owed => Tabs.owed,
-        Part.savings => Tabs.savings,
-        Part.settings => Tabs.settings,
-      });
-    }
+    final part = _step.part;
+    if (part == before) return;
+    _pointer.go!(switch (part) {
+      Part.chat => Tabs.home,
+      Part.wallets => Tabs.wallets,
+      Part.owed => Tabs.owed,
+      Part.savings => Tabs.savings,
+      Part.settings => Tabs.settings,
+    });
   }
 
   void _next() {
-    final step = _step;
-    if (step == null) return _leave();
-    if (step.send case final text? when _sent.add(text)) _pointer.send!(text);
+    if (_step.send case final text? when _sent.add(text)) _pointer.send!(text);
     _go(_at + 1);
   }
 
@@ -237,7 +213,7 @@ class _WalkState extends State<_Walk> {
                     notice: _notice,
                     files: real.files,
                     openLink: real.openLink,
-                    walk: (family: widget.real.family.available),
+                    walk: true,
                     child: page!,
                   ),
                   child: Navigator(
@@ -256,7 +232,7 @@ class _WalkState extends State<_Walk> {
               child: Spotlight(
                 pointer: _pointer,
                 step: (_at, _skipping),
-                aim: _skipping ? null : step?.aim,
+                aim: _skipping ? null : step.aim,
                 onTap: _next,
                 onMissing: () => _go(_at + _way),
                 card: _skipping ? _skipCard() : _card(step),
@@ -268,41 +244,30 @@ class _WalkState extends State<_Walk> {
     );
   }
 
-  Widget _card(WalkStep? step) {
-    if (step == null) {
-      return WalkCard(
-        title: tr('That’s everything!'),
-        text: _first
-            ? tr('Now it’s your turn. What was the last thing you bought?')
-            : tr('Your own records are just as you left them.'),
-        button: _first ? tr('Let’s go') : tr('Done'),
-        onNext: _next,
-        onBack: _back,
-      );
-    }
-    final part = [
-      for (final s in _steps)
-        if (s.part == step.part) s,
-    ];
+  Widget _card(WalkStep step) {
+    final last = _at == _steps.length - 1;
     final send = step.send;
     return WalkCard(
-      part: step.part,
-      step: part.indexOf(step) + 1,
-      of: part.length,
+      step: _at + 1,
+      of: _steps.length,
       title: step.title,
       text: step.text,
       button: send != null && !_sent.contains(send)
           ? tr('Send “{text}”', {'text': send})
-          : step.button ?? tr('Next'),
+          : !last
+          ? tr('Next')
+          : _first
+          ? tr('Let’s go')
+          : tr('Done'),
       onNext: _next,
       onBack: _at == 0 ? null : _back,
-      onSkip: () => setState(() => _skipping = true),
+      onSkip: last ? null : () => setState(() => _skipping = true),
     );
   }
 
   /// Skips a page or everything, and says how to see it again.
   Widget _skipCard() {
-    final part = _step!.part;
+    final part = _step.part;
     final next = _steps.indexWhere((s) => s.part.index > part.index);
     return WalkCard(
       title: tr('Skip the rest?'),
@@ -361,9 +326,8 @@ class TourHint extends StatelessWidget {
 class WalkCard extends StatelessWidget {
   const WalkCard({
     super.key,
-    this.part,
-    this.step = 0,
-    this.of = 0,
+    this.step,
+    this.of,
     required this.title,
     required this.text,
     required this.button,
@@ -373,9 +337,8 @@ class WalkCard extends StatelessWidget {
     this.more = const [],
   });
 
-  /// The page, and how far along on it. Null when it is no step.
-  final Part? part;
-  final int step, of;
+  /// How far along it is. Null when it is no step.
+  final int? step, of;
   final String title, text, button;
   final VoidCallback onNext;
   final VoidCallback? onBack, onSkip;
@@ -384,7 +347,6 @@ class WalkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
-    final part = this.part;
     // A short screen has no room for a row of its own under the button, nor
     // for very large words beside what they point at.
     final short = MediaQuery.sizeOf(context).height < 640;
@@ -392,16 +354,12 @@ class WalkCard extends StatelessWidget {
       if (onBack case final back?) LinkButton(tr('Back'), onTap: back),
       if (onSkip case final skip?) LinkButton(tr('Skip'), onTap: skip),
     ];
-    final where = part == null
+    final where = step == null
         ? null
         : Quiet(
             short
                 ? '$step/$of'
-                : tr('{name}, {step} of {of}', {
-                    'name': part.title,
-                    'step': step,
-                    'of': of,
-                  }),
+                : tr('{step} of {of}', {'step': step!, 'of': of!}),
             size: 14,
           );
     return MediaQuery.withClampedTextScaling(

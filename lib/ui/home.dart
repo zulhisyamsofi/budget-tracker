@@ -110,14 +110,11 @@ class EveryBudgetSheet extends StatelessWidget {
       Wrap(
         spacing: 24,
         children: [
-          Aimed(
-            Aim.allBudgets,
-            child: LinkButton(
-              tr('Edit all budgets'),
-              onTap: () => openSheet(context, const AllBudgetsSheet()),
-            ),
+          LinkButton(
+            tr('Edit all budgets'),
+            onTap: () => openSheet(context, const AllBudgetsSheet()),
           ),
-          const Aimed(Aim.addCategory, child: AddCategory()),
+          const AddCategory(),
         ],
       ),
     ],
@@ -150,49 +147,46 @@ class BudgetTiles extends StatelessWidget {
           for (final b in budgets)
             SizedBox(
               width: (box.maxWidth - 12.01) / 3,
-              child: Aimed(
-                b == budgets.first ? Aim.budget : null,
-                child: Tap(
-                  onTap: () => openSheet(context, BudgetSheet(b)),
-                  colour: solid(colours[b.id]!),
-                  ink: rowInk,
-                  radius: 16,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // A little smaller before it is cut off.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: (box.maxWidth / 3 - 28) * 1.3,
-                          ),
-                          child: Words(
-                            b.name,
-                            lines: 1,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+              child: Tap(
+                onTap: () => openSheet(context, BudgetSheet(b)),
+                colour: solid(colours[b.id]!),
+                ink: rowInk,
+                radius: 16,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // A little smaller before it is cut off.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (box.maxWidth / 3 - 28) * 1.3,
                         ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          leftText(book, b, scope.data.month),
+                        child: Words(
+                          b.name,
+                          lines: 1,
                           style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        leftText(book, b, scope.data.month),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -629,7 +623,7 @@ class _ChatState extends State<_Chat> {
             bills.isNotEmpty ||
             askBackup ||
             scope.data.newRecap != null ||
-            scope.walk != null
+            scope.walk
         ? null
         : scope.data.ideaFor(entries.first);
     final tip =
@@ -638,11 +632,11 @@ class _ChatState extends State<_Chat> {
             askBackup ||
             scope.data.newRecap != null ||
             scope.data.asksForBudget(entries.first) ||
-            scope.walk != null
+            scope.walk
         ? null
         : scope.data.tipFor(entries.first);
     final win =
-        scope.walk == null &&
+        !scope.walk &&
             idea == null &&
             tip == null &&
             bills.isEmpty &&
@@ -765,31 +759,25 @@ class _ChatState extends State<_Chat> {
             if (screen.maxHeight >= 300)
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                child: Aimed(
-                  Aim.number,
-                  child: _BigNumber(
-                    head.sen,
-                    46,
-                    Text.rich(
-                      TextSpan(
-                        text: '${head.over}\n',
-                        children: [
-                          // It looks like a link, so people find the history.
-                          TextSpan(
-                            text: head.under,
-                            style: linkStyle(scope.palette),
-                          ),
-                        ],
-                      ),
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: scope.palette.quiet,
-                      ),
+                child: _BigNumber(
+                  head.sen,
+                  46,
+                  Text.rich(
+                    TextSpan(
+                      text: '${head.over}\n',
+                      children: [
+                        // It looks like a link, so people find the history.
+                        TextSpan(
+                          text: head.under,
+                          style: linkStyle(scope.palette),
+                        ),
+                      ],
                     ),
-                    beside: true,
-                    onTap: widget.onHistory,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 15, color: scope.palette.quiet),
                   ),
+                  beside: true,
+                  onTap: widget.onHistory,
                 ),
               ),
             // On a small phone, or one on its side, it only makes way for the
@@ -1264,29 +1252,26 @@ class _ChatBarState extends State<_ChatBar> {
                     listenable: _text,
                     builder: (context, _) {
                       final empty = _text.text.trim().isEmpty;
-                      return Aimed(
-                        Aim.plus,
-                        child: Tap(
-                          onTap: empty
-                              ? () => openSheet(context, const SpendSheet())
-                              : _send,
-                          label: empty ? tr('Add with details') : tr('Send'),
-                          colour: p.mine,
-                          ink: p.onMine,
-                          radius: tapSize / 2,
-                          child: SizedBox.square(
-                            dimension: tapSize,
-                            child: AnimatedSwitcher(
-                              duration: Durations.short3,
-                              transitionBuilder: (child, turn) =>
-                                  ScaleTransition(scale: turn, child: child),
-                              child: Icon(
-                                empty
-                                    ? Icons.add_rounded
-                                    : Icons.arrow_upward_rounded,
-                                key: ValueKey(empty),
-                                size: 28,
-                              ),
+                      return Tap(
+                        onTap: empty
+                            ? () => openSheet(context, const SpendSheet())
+                            : _send,
+                        label: empty ? tr('Add with details') : tr('Send'),
+                        colour: p.mine,
+                        ink: p.onMine,
+                        radius: tapSize / 2,
+                        child: SizedBox.square(
+                          dimension: tapSize,
+                          child: AnimatedSwitcher(
+                            duration: Durations.short3,
+                            transitionBuilder: (child, turn) =>
+                                ScaleTransition(scale: turn, child: child),
+                            child: Icon(
+                              empty
+                                  ? Icons.add_rounded
+                                  : Icons.arrow_upward_rounded,
+                              key: ValueKey(empty),
+                              size: 28,
                             ),
                           ),
                         ),
@@ -2259,12 +2244,9 @@ class _EntryViewState extends State<_EntryView> {
                   if (widget.guessed)
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Aimed(
-                        widget.newest ? Aim.wrongCategory : null,
-                        child: LinkButton(
-                          tr('Wrong category?'),
-                          onTap: () => scope.data.askToFix(entry),
-                        ),
+                      child: LinkButton(
+                        tr('Wrong category?'),
+                        onTap: () => scope.data.askToFix(entry),
                       ),
                     ),
                   // Not above an answer that came after it.

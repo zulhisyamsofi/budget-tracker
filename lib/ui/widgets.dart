@@ -399,7 +399,7 @@ class Field extends StatelessWidget {
     // No autofocus here: iOS shows no keyboard until the person taps.
     // In the walkthrough nothing is typed, and a real input would lie over the
     // card.
-    if (onIphoneWeb && Scope.of(context).walk == null) {
+    if (onIphoneWeb && !Scope.of(context).walk) {
       final field = IphoneField(
         label: label,
         controller: controller,
@@ -696,8 +696,6 @@ class Screen extends StatelessWidget {
       Expanded(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-          // The walkthrough has to find what is further down.
-          cacheExtent: Scope.of(context).walk == null ? null : 5000,
           children: children,
         ),
       ),

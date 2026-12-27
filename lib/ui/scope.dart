@@ -44,7 +44,7 @@ class Scope extends InheritedWidget {
     required this.notice,
     required this.files,
     required this.openLink,
-    this.walk,
+    this.walk = false,
     required super.child,
   });
   final Controller data;
@@ -56,9 +56,8 @@ class Scope extends InheritedWidget {
   /// Opens a link in the browser. False when that did not work.
   final Future<bool> Function(Uri) openLink;
 
-  /// Set in the walkthrough, where the app has pretend money and is only looked
-  /// at. [family] is whether the real one can share a budget.
-  final ({bool family})? walk;
+  /// The walkthrough, where the app has pretend money and is only looked at.
+  final bool walk;
 
   static Scope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Scope>()!;

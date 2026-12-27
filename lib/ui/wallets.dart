@@ -7,8 +7,6 @@ import '../data/models.dart';
 import '../data/money.dart';
 import '../data/money_parser.dart';
 import '../data/nudges.dart';
-import '../data/tour.dart';
-import 'aim.dart';
 import 'money_sheet.dart';
 import 'money_text.dart';
 import 'move_motion.dart';
@@ -44,35 +42,29 @@ class WalletsScreen extends StatelessWidget {
         spacing: 8,
         children: [
           if (book.wallets.length > 1)
-            Aimed(
-              Aim.move,
-              child: BigButton(
-                tr('Move money'),
-                colour: p.card,
-                ink: p.ink,
-                onTap: () => openSheet(context, const MoveSheet()),
-              ),
+            BigButton(
+              tr('Move money'),
+              colour: p.card,
+              ink: p.ink,
+              onTap: () => openSheet(context, const MoveSheet()),
             ),
-          Aimed(
-            Aim.moneyIn,
-            child: BigButton(
-              tr('Add money in'),
-              colour: p.mine,
-              ink: p.onMine,
-              onTap: () => openSheet(
-                context,
-                MoneySheet(
-                  title: tr('Money in'),
-                  amountLabel: tr('How much came in? (RM)'),
-                  walletLabel: tr('Into which wallet?'),
-                  button: tr('Add money'),
-                  onSave: (sen, wallet) => (
-                    undo: scope.data.income(sen, wallet),
-                    text: tr('{money} added to {name}', {
-                      'money': rm(sen),
-                      'name': book.wallet(wallet)!.name,
-                    }),
-                  ),
+          BigButton(
+            tr('Add money in'),
+            colour: p.mine,
+            ink: p.onMine,
+            onTap: () => openSheet(
+              context,
+              MoneySheet(
+                title: tr('Money in'),
+                amountLabel: tr('How much came in? (RM)'),
+                walletLabel: tr('Into which wallet?'),
+                button: tr('Add money'),
+                onSave: (sen, wallet) => (
+                  undo: scope.data.income(sen, wallet),
+                  text: tr('{money} added to {name}', {
+                    'money': rm(sen),
+                    'name': book.wallet(wallet)!.name,
+                  }),
                 ),
               ),
             ),
@@ -80,50 +72,42 @@ class WalletsScreen extends StatelessWidget {
         ],
       ),
       children: [
-        Aimed(
-          Aim.total,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: data.hidden
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 6,
-                        children: [
-                          Text(
-                            'RM $covered',
-                            semanticsLabel: tr('Amounts are hidden'),
-                            style: big(46),
-                          ),
-                          label,
-                        ],
-                      )
-                    : MoneyText(
-                        book.allWallets,
-                        size: 46,
-                        label: label,
-                        gap: 6,
-                        colour: book.allWallets < 0 ? p.down : null,
-                      ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: data.hidden
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          'RM $covered',
+                          semanticsLabel: tr('Amounts are hidden'),
+                          style: big(46),
+                        ),
+                        label,
+                      ],
+                    )
+                  : MoneyText(
+                      book.allWallets,
+                      size: 46,
+                      label: label,
+                      gap: 6,
+                      colour: book.allWallets < 0 ? p.down : null,
+                    ),
+            ),
+            IconButton(
+              tooltip: data.hidden ? tr('Show amounts') : tr('Hide amounts'),
+              onPressed: () => data.set('hide', data.hidden ? '0' : '1'),
+              icon: Icon(
+                data.hidden
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                color: p.ink,
               ),
-              Aimed(
-                Aim.hide,
-                child: IconButton(
-                  tooltip: data.hidden
-                      ? tr('Show amounts')
-                      : tr('Hide amounts'),
-                  onPressed: () => data.set('hide', data.hidden ? '0' : '1'),
-                  icon: Icon(
-                    data.hidden
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
-                    color: p.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
         if (book.walletsSince case final since?
             when since.compareTo(data.today) < 0)
@@ -132,12 +116,9 @@ class WalletsScreen extends StatelessWidget {
             // In line with the words above it.
             child: Transform.translate(
               offset: const Offset(-4, 0),
-              child: Aimed(
-                Aim.day,
-                child: LinkButton(
-                  tr('See another day'),
-                  onTap: () => openSheet(context, WalletDaySheet(since: since)),
-                ),
+              child: LinkButton(
+                tr('See another day'),
+                onTap: () => openSheet(context, WalletDaySheet(since: since)),
               ),
             ),
           )
@@ -152,23 +133,16 @@ class WalletsScreen extends StatelessWidget {
           },
           row: (id, sen, colour) {
             final wallet = book.wallet(id)!;
-            return Aimed(
-              wallet.id == book.wallets.first.id
-                  ? Aim.wallet
-                  : wallet.later
-                  ? Aim.later
-                  : null,
-              child: RowCard(
-                wallet.name,
-                sub: data.asksIfLater(wallet)
-                    ? tr('Is this pay later? Tap to set it up.')
-                    : !wallet.later
-                    ? null
-                    : _laterLine(wallet, sen, hidden: data.hidden),
-                value: data.hidden ? covered : amount(sen),
-                valueColour: data.hidden ? null : colour,
-                onTap: () => openSheet(context, WalletSheet(edit: wallet)),
-              ),
+            return RowCard(
+              wallet.name,
+              sub: data.asksIfLater(wallet)
+                  ? tr('Is this pay later? Tap to set it up.')
+                  : !wallet.later
+                  ? null
+                  : _laterLine(wallet, sen, hidden: data.hidden),
+              value: data.hidden ? covered : amount(sen),
+              valueColour: data.hidden ? null : colour,
+              onTap: () => openSheet(context, WalletSheet(edit: wallet)),
             );
           },
         ),
@@ -176,12 +150,9 @@ class WalletsScreen extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Padding(
             padding: const EdgeInsets.only(left: 16),
-            child: Aimed(
-              Aim.addWallet,
-              child: LinkButton(
-                tr('Add a wallet'),
-                onTap: () => openSheet(context, const WalletSheet()),
-              ),
+            child: LinkButton(
+              tr('Add a wallet'),
+              onTap: () => openSheet(context, const WalletSheet()),
             ),
           ),
         ),
