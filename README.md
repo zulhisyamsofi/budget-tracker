@@ -31,8 +31,9 @@ budgets answer.
   It also knows the app: ask `How do I add a category?` or `Where is my history?`, and one tap takes you there.
 - **A short walkthrough** in nine steps, with pretend money. Skip it, or play it again from Settings.
 - **Questions and answers** in Settings, with a search. The chat answers the same questions.
-- **Family sharing** without accounts. Members see each other's family spends, never each other's
-  wallets or personal records. React to each other's spends with any emoji.
+- **Family sharing** without accounts. Each category and savings jar is Private or Shared. Members see
+  what is spent in the shared ones, and who paid, never each other's wallets or anything private. React to
+  each other's spends with any emoji.
 - **Who owes who**, until the debt is paid.
 - **Savings jars** that fill up as you pour money in.
 - **Automatic backup**, if you turn it on: a locked copy online, and a code that brings everything back
@@ -105,7 +106,7 @@ flutter test
 - `lib/data/`: money rules, storage and backup. Amounts are whole sen, and every balance is
   worked out from the list of entries, never stored.
   `money_parser.dart` reads money in, loans and moves from a chat message, before `spend_parser.dart`
-  takes the rest as spends. In the family space these never leave the person's own records.
+  takes the rest as spends. These are always private.
   `order_parser.dart` comes before both and reads requests, such as `Undo that`, with word lists on the
   phone. `orders.dart` does them and keeps each with its answer and what it changed, so that it can be
   taken back. A new kind of request needs a line in `test/orders_test.dart`, also for messages that look
@@ -166,6 +167,12 @@ page. The kinds of bugs and the limits are in `lib/data/bug_report.dart` and in 
 When all 100 places are taken, new reports are refused until some are deleted on the admin page.
 
 ### Family sharing
+
+What is private is in the `items` table and what is shared in `family`. They stay apart in storage, in
+backups and online. Only the screens join them, in `joinBooks` (`lib/data/book.dart`). A private category
+with the same id as a shared one has `~` before it there, which is never saved. My side of a shared spend,
+with the wallet, is a private record with the same id. Everything that saves goes through `Controller._apply`,
+which puts each record on its own side.
 
 Members can have different versions of the app. A record that a version can't read is skipped with a
 message, and fetched after the update (`Family.behind`). So give a new kind of record a new table or

@@ -136,16 +136,19 @@ void main() {
       '${i.table} ${i.id}': jsonEncode(i.toJson()),
   };
 
+  String view() =>
+      c.book.budgets.map((b) => '${b.name}${b.shared ? '*' : ''}').join(', ');
+
   /// Everything on screen is the same after opening the app again, and the
   /// backup of it is a good one.
   Future<void> check() async {
     await c.saved;
-    String all(Book b) => [
+    String all(Book b) => ([
       for (final i in b.items)
         if (i is! Setting) '${i.table} ${i.id} ${jsonEncode(i.toJson())}',
       for (final h in b.hidden) 'hidden ${h.id}',
-    ].join('\n');
-    final before = all(c.book);
+    ]..sort()).join('\n');
+    final before = all(c.book), shown = view();
     expect(decodeBackup(encodeBackup(c.personal.items, now)), isNotEmpty);
     expect(c.family.book.entries.every((e) => e.wallet.isEmpty), isTrue);
     for (final text in sent().values) {
@@ -156,10 +159,8 @@ void main() {
     }
     await open();
     expect(all(c.book), before);
+    expect(view(), shown);
   }
-
-  String view() =>
-      c.book.budgets.map((b) => '${b.name}${b.shared ? '*' : ''}').join(', ');
 
   test('both sides of an old phone come together, with nothing lost', () async {
     await phone(
@@ -455,6 +456,60 @@ void main() {
       for (final d in ['2026-12-05', '2026-12-10', '2026-12-22'])
         c.personal.balanceOn(c.wallets.first, d),
     ], before);
+    await check();
+  });
+
+  test('deleting on either side leaves the other one alone', () async {
+    await phone(
+      own: [
+        const Budget('fun', name: 'Fun', monthly: 10000),
+        paid('p1', 1000, budget: 'fun', wallet: 'w', label: 'Movie'),
+      ],
+      ours: [
+        const Budget('pets', name: 'Pets', monthly: 20000),
+        const Budget('groceries', name: 'Groceries', monthly: 90000),
+        paid('f1', 4000, budget: 'pets', label: 'Fish', by: 'me'),
+        paid('f2', 700, budget: 'pets', label: 'Shoes', by: 'her'),
+      ],
+    );
+    String? named(String label) => c.book
+        .budget(c.book.entries.firstWhere((e) => e.label == label).budget)
+        ?.name;
+    final own = jsonEncode([for (final i in c.personal.entries) i.toJson()]);
+
+    // A shared one: everyone's records keep its name, and nothing comes home.
+    final undo = c.removeBudget(c.book.budget('pets')!);
+    expect(view(), isNot(contains('Pets')));
+    expect((named('Fish'), named('Shoes')), ('Pets', 'Pets'));
+    expect(c.family.book.budget('pets')!.gone, isTrue);
+    expect(c.family.book.entries, hasLength(2));
+    expect(jsonEncode([for (final i in c.personal.entries) i.toJson()]), own);
+    undo();
+    expect(view(), contains('Pets'));
+    await check();
+    c.removeBudget(c.book.budget('pets')!);
+
+    // The same name again is private until it is set to Shared.
+    final again = c.addBudget('Pets');
+    expect(c.isShared(c.book.budget(again.id)!), isFalse);
+    expect(c.family.book.budget('pets')!.gone, isTrue);
+    again.undo();
+    c.addBudget('Pets', share: true);
+    expect(c.family.book.budget('pets')!.gone, isFalse);
+    c.removeBudget(c.book.budget('pets')!);
+
+    // A private one. The family's unused one does not take its place.
+    for (final name in ['Fun', 'Health']) {
+      c.removeBudget(c.book.budgets.firstWhere((b) => b.name == name));
+      expect(view(), isNot(contains(name)));
+    }
+    expect(named('Movie'), 'Fun');
+    expect(c.family.book.budget('fun')!.gone, isFalse);
+    await check();
+
+    await c.family.onLeaving!();
+    await c.family.erase();
+    expect(named('Movie'), 'Fun');
     await check();
   });
 

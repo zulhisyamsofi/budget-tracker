@@ -1196,11 +1196,11 @@ class Controller extends ChangeNotifier {
       final side = personal.entries.firstWhere((o) => o.id == e.id);
       parts.put.add(e.change(label: side.label));
     }
-    for (final b in family.book.budgets) {
+    for (final b in family.book.everyBudget) {
       if (!kept.contains(b.id)) continue;
       final own = personal.budget(b.id);
       // It is the family's again if they come back.
-      if (own == null || own.past) parts.put.add(b.change(past: true));
+      if (own == null || own.past || own.gone) parts.put.add(b.change(past: true));
     }
     final there = {for (final b in personal.bills) b.id};
     parts.put.addAll([
