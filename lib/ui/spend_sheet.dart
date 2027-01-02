@@ -13,6 +13,9 @@ import 'widgets.dart';
 /// Stands for the chip that adds a budget.
 const _newBudget = '+';
 
+/// Stands for the chip that makes the budget the app would pick.
+const _usual = '+usual';
+
 /// Stands for the chip that shows every budget.
 const _allBudgets = '';
 
@@ -117,6 +120,7 @@ class _SpendSheetState extends State<SpendSheet> {
     final shown = _all
         ? book.budgets
         : book.mostUsed(shortList, data.now, also: budget?.id);
+    final usual = budget == null ? starterBudgets[read.suggest] : null;
     void pick(String id) => setState(() {
       _picked = id;
       _all = false;
@@ -177,6 +181,7 @@ class _SpendSheetState extends State<SpendSheet> {
           tr('Budget'),
           Chips(
             {
+              if (usual != null) _usual: tr('+ {name}', {'name': tr(usual)}),
               for (final b in shown) b.id: b.name,
               if (shown.length < book.budgets.length)
                 _allBudgets: tr('See all {count}', {
@@ -187,12 +192,14 @@ class _SpendSheetState extends State<SpendSheet> {
             budget?.id,
             (id) => switch (id) {
               _allBudgets => setState(() => _all = true),
+              _usual => pick(data.addBudget(tr(usual!)).id),
               _newBudget => openSheet(context, NewBudgetSheet(onAdded: pick)),
               _ => pick(id),
             },
           ),
         ),
-        if (book.bills.isNotEmpty &&
+        if (book.keepsBills &&
+            book.bills.isNotEmpty &&
             (budget == null || budget.id == billsBudget))
           Labelled(
             tr('Your bills'),

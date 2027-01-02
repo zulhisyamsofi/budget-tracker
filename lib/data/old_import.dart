@@ -72,7 +72,8 @@ class OldImport {
   /// What is in each wallet today, in sen. Null when it was left empty.
   final now = <String, int?>{};
 
-  /// The person's budgets, or the usual ones for someone new.
+  /// The person's budgets, or the usual ones for someone without any. Of those,
+  /// only the ones with spends are made.
   List<Budget> get _budgets => data.personal.budgets.isNotEmpty
       ? data.personal.budgets
       : [
@@ -161,14 +162,22 @@ class OldImport {
     final put = <Item>[];
     if (!data.ready) {
       put.addAll([
-        ..._budgets,
         const Setting('ready', '1'),
         Setting('language', data.speaks.name),
       ]);
     }
     final budgetIds = <String, String>{};
+    final made = <String>{};
+    String? given(String category) {
+      final id = into[category];
+      if (id != null && !book.budgets.any((b) => b.id == id) && made.add(id)) {
+        put.addAll(_budgets.where((b) => b.id == id));
+      }
+      return id;
+    }
+
     String budgetOf(String category) =>
-        into[category] ??
+        given(category) ??
         (budgetIds[category] ??= () {
           final budget = Budget(newId(), name: _short(categoryName(category)));
           put.add(budget);

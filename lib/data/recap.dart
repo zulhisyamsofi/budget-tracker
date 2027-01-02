@@ -37,7 +37,7 @@ Recap? recapOf(Book book, String month, Map<String, int> plan) {
   final spends = book.spends(month);
   if (spends.isEmpty) return null;
   ({Budget budget, int sen})? most;
-  for (final b in book.budgets) {
+  for (final b in book.everyBudget) {
     final sen = book.spent(b.id, month);
     if (sen == 0) continue;
     if (most == null ||
@@ -51,7 +51,7 @@ Recap? recapOf(Book book, String month, Map<String, int> plan) {
     spent: spends.fold(0, (sum, e) => sum + e.sen),
     plan: plan.values.fold(0, (sum, sen) => sum + sen),
     budgets: [
-      for (final b in book.budgets)
+      for (final b in book.everyBudget)
         if (plan[b.id] case final sen? when sen > 0)
           (budget: b, plan: sen, spent: book.spent(b.id, month)),
     ],

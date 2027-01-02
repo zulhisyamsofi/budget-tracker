@@ -10,7 +10,7 @@ class Book {
         case Wallet():
           wallets.add(item);
         case Budget():
-          budgets.add(item);
+          (item.gone ? goneBudgets : budgets).add(item);
         case Bill():
           bills.add(item);
         case Debt():
@@ -35,6 +35,9 @@ class Book {
 
   final wallets = <Wallet>[];
   final budgets = <Budget>[];
+
+  /// Deleted ones that records still point at.
+  final goneBudgets = <Budget>[];
   final bills = <Bill>[];
   final debts = <Debt>[];
   final jars = <Jar>[];
@@ -48,6 +51,7 @@ class Book {
   Iterable<Item> get items => [
     ...wallets,
     ...budgets,
+    ...goneBudgets,
     ...bills,
     ...debts,
     ...jars,
@@ -57,7 +61,14 @@ class Book {
     for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
   ];
 
-  Budget? budget(String? id) => budgets.where((b) => b.id == id).firstOrNull;
+  /// Also a deleted one, because its records keep it.
+  Budget? budget(String? id) =>
+      everyBudget.where((b) => b.id == id).firstOrNull;
+  Iterable<Budget> get everyBudget => budgets.followedBy(goneBudgets);
+
+  /// Whether named bills still have a category to go to.
+  bool get keepsBills => budgets.any((b) => b.id == billsBudget);
+
   Wallet? wallet(String? id) => wallets.where((w) => w.id == id).firstOrNull;
 
   Member? member(String? id) => members.where((m) => m.id == id).firstOrNull;
@@ -203,8 +214,11 @@ class Book {
 
   /// What is left of the whole plan. Every spend comes off it, also one from a
   /// budget without an amount, so it goes below zero when too much is spent.
+  /// What a deleted budget paid for stays paid for: only what went over its
+  /// amount comes off.
   int leftTotal(String month) =>
-      spends(month).fold(planTotal(), (sum, e) => sum - e.sen);
+      spends(month).fold(planTotal(), (sum, e) => sum - e.sen) +
+      goneBudgets.fold(0, (sum, b) => sum + min(b.monthly, spent(b.id, month)));
 
   /// What the budgets still need in [month]. [amounts] stands in for monthly
   /// amounts not saved yet. Money already spent has left the wallets, so a

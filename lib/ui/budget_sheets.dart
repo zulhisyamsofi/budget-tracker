@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/colours.dart';
 import '../data/language.dart';
-import '../data/book.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/recap.dart';
@@ -141,22 +140,74 @@ class _BudgetSheetState extends State<BudgetSheet> {
                   scope.notice.show(tr('Budget saved'), undo);
                 },
         ),
-        if (scope.data.canRemoveBudget(b))
-          Center(
-            child: LinkButton(
-              tr('Remove this category'),
-              onTap: () {
-                final undo = scope.data.removeBudget(b);
+        // Someone else may have deleted it while this was open.
+        if (book.budgets.any((other) => other.id == b.id))
+          BigButton(
+            tr('Delete category'),
+            colour: p.card,
+            ink: p.down,
+            onTap: () async {
+              if (await deleteCategory(context, b) && context.mounted) {
                 Navigator.pop(context);
-                scope.notice.show(tr('Category removed'), undo);
-              },
-            ),
-          )
-        else if (!starterBudgets.containsKey(b.id))
-          Quiet(tr('It can be removed once nothing is recorded in it.')),
+              }
+            },
+          ),
       ],
     );
   }
+}
+
+/// Deletes [b]. Asks first when there is something in it, or someone else uses
+/// it too. False when it stays.
+Future<bool> deleteCategory(BuildContext context, Budget b) async {
+  final scope = Scope.of(context);
+  final data = scope.data;
+  final count = data.countIn(b);
+  if (data.shared || count > 0 || b.monthly > 0) {
+    final sure = await openSheet<bool>(
+      context,
+      Builder(
+        builder: (sheet) {
+          final p = Scope.of(sheet).palette;
+          return SheetFrame(
+            title: tr('Delete {name}?', {'name': b.name}),
+            children: [
+              Quiet(
+                [
+                  if (count > 0)
+                    tr(
+                      'What you spent there stays in your history, with its name.',
+                    ),
+                  if (b.monthly > 0)
+                    tr('Its budget of {money} a month goes away.', {
+                      'money': rm(b.monthly),
+                    }),
+                  if (data.shared) tr('It goes for everyone in the family.'),
+                ].join(' ').replaceAll('RM ', 'RM\u00a0'),
+                size: 17,
+              ),
+              BigButton(
+                tr('Delete'),
+                colour: p.mine,
+                ink: p.onMine,
+                onTap: () => Navigator.pop(sheet, true),
+              ),
+              BigButton(
+                tr('Keep it'),
+                colour: p.card,
+                ink: p.ink,
+                onTap: () => Navigator.pop(sheet, false),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (sure != true) return false;
+  }
+  data.keepPlan();
+  scope.notice.show(tr('Category deleted'), data.removeBudget(b));
+  return true;
 }
 
 /// Adds a budget of the person's own. [onAdded] gets its id.
@@ -474,97 +525,6 @@ class Total extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Fills in every monthly amount in one go.
-class AllBudgetsSheet extends StatefulWidget {
-  const AllBudgetsSheet({super.key});
-  @override
-  State<AllBudgetsSheet> createState() => _AllBudgetsSheetState();
-}
-
-class _AllBudgetsSheetState extends State<AllBudgetsSheet> {
-  final _fields = <String, TextEditingController>{};
-
-  /// What each field said when it was made.
-  final _before = <String, String>{};
-
-  @override
-  void initState() {
-    super.initState();
-    final Book book = context.getInheritedWidgetOfExactType<Scope>()!.data.book;
-    book.budgets.forEach(_field);
-  }
-
-  /// Someone in the family may add a budget while this is open.
-  TextEditingController _field(Budget b) => _fields.putIfAbsent(b.id, () {
-    final text = _before[b.id] = b.monthly == 0 ? '' : amount(b.monthly);
-    return TextEditingController(text: text)
-      ..addListener(() => setState(() {}));
-  });
-
-  @override
-  void dispose() {
-    for (final c in _fields.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = Scope.of(context);
-    final p = scope.palette;
-    final amounts = {
-      for (final b in scope.data.book.budgets)
-        b.id: switch (_field(b).text.trim()) {
-          '' => 0,
-          final text => parseSen(text),
-        },
-    };
-    final total = amounts.values.fold(0, (sum, v) => sum + (v ?? 0));
-    return SheetFrame(
-      title: tr('Your budgets'),
-      edits: _fields.entries.any((f) => f.value.text != _before[f.key]),
-      before: false,
-      children: [
-        Quiet(tr('How much for each, every month? You can skip any.')),
-        for (final b in scope.data.book.budgets)
-          Field(
-            '${b.name} (RM)',
-            _field(b),
-            hint: '0',
-            money: true,
-            // The first time there is nothing to change yet.
-            saved: scope.data.book.planned.isNotEmpty,
-          ),
-        Total(
-          tr('Each month'),
-          rm(total),
-          info: WalletPlanButton(
-            amounts: {
-              for (final MapEntry(:key, :value) in amounts.entries) key: ?value,
-            },
-          ),
-        ),
-        BigButton(
-          tr('Save budgets'),
-          colour: p.mine,
-          ink: p.onMine,
-          onTap: total == 0 || amounts.containsValue(null)
-              ? null
-              : () {
-                  scope.data.keepPlan();
-                  scope.data.saveBudgets({
-                    for (final MapEntry(:key, :value) in amounts.entries)
-                      key: value!,
-                  });
-                  Navigator.pop(context);
-                },
-        ),
-      ],
     );
   }
 }

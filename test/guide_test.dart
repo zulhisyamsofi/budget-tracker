@@ -10,6 +10,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Questions about the app, the way people may type them. A new answer needs
 /// a few here.
 const questions = {
@@ -334,7 +336,7 @@ void main() {
       clock: () => now = now.add(const Duration(milliseconds: 1)),
     );
     await c.load();
-    c.setUp([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
     c.saveBudgets({'eating': 55000, 'transport': 20000});
   }
 

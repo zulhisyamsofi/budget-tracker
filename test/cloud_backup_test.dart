@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'family_test.dart' show Line, config;
+import 'usual.dart';
 
 /// The automatic backup, against the Firebase emulators with the real rules.
 class Phone {
@@ -53,7 +54,7 @@ void main() {
     final p = Phone(store);
     addTearDown(p.data.dispose);
     await p.data.load();
-    if (set) p.data.setUp([(name: 'Bank', sen: 100000)]);
+    if (set) p.data.setUpUsual([(name: 'Bank', sen: 100000)]);
     return p;
   }
 

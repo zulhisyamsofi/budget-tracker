@@ -85,10 +85,15 @@ class Wallet extends Item {
 }
 
 class Budget extends Item {
-  const Budget(super.id, {required String name, this.monthly = 0, this.colour})
-    : savedName = name;
+  const Budget(
+    super.id, {
+    required String name,
+    this.monthly = 0,
+    this.colour,
+    this.gone = false,
+  }) : savedName = name;
 
-  /// As it is saved, and shared with a family. The usual budgets are saved in
+  /// As it is saved, and shared with a family. The usual ones are saved in
   /// English, and each phone shows them in its own language until someone gives
   /// them another name.
   final String savedName;
@@ -103,6 +108,9 @@ class Budget extends Item {
 
   /// As RRGGBB, or null for one the app picks.
   final int? colour;
+
+  /// Deleted. Kept so that old records still show its name and colour.
+  final bool gone;
   @override
   String get table => 'budget';
   @override
@@ -110,6 +118,7 @@ class Budget extends Item {
     'name': savedName,
     'monthly': monthly,
     'colour': ?colour,
+    if (gone) 'gone': true,
   };
 }
 
@@ -338,6 +347,7 @@ Item itemFromJson(
         ),
         final c => c,
       },
+      gone: get<bool?>('gone') ?? false,
     ),
     'bill' => Bill(id, name: cleanText(get('name'))),
     'debt' => Debt(
@@ -399,6 +409,8 @@ const moneyIn = 'Money in';
 /// The name of the wallet for cash that everyone starts with.
 const cashName = 'Cash';
 
+/// Nobody starts with these. The app knows which spends belong in them, so it
+/// offers one when it is needed.
 const starterBudgets = {
   'groceries': 'Groceries',
   'eating': 'Eating out',

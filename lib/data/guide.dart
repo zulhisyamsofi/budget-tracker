@@ -734,7 +734,7 @@ extension GuideWords on Guide {
               'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private.',
             ),
     Guide.removeCategory => tr(
-      'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.',
+      'Type “Delete category Pets”, or open “All categories” and hold it until the cross shows. What you spent there stays in your history.',
     ),
     Guide.renameCategory => tr('Type “Rename Pets to Cats”. Done!'),
     Guide.moveCategory => tr(
@@ -789,7 +789,7 @@ extension GuideWords on Guide {
       'Budgets start fresh on the 1st of each month, and what was left doesn’t carry over. Your wallets, savings and past spends stay as they are.',
     ),
     Guide.budget => tr(
-      'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”.',
+      'Type “Food budget 600” and it’s set. To see them all, open “All categories” above the chat and tap one to change it.',
     ),
     Guide.bigNumber => tr(
       'That’s what is left of all your budgets this month. Tap it to see your past spends.',

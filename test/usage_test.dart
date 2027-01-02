@@ -21,6 +21,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'family_test.dart' show config;
+import 'usual.dart';
 
 /// Set SHOTS to a folder to save a picture of the switch.
 final shots = Platform.environment['SHOTS'];
@@ -228,7 +229,7 @@ void main() {
         );
         await data.load();
         data
-          ..setUp([(name: 'Bank', sen: 100000)])
+          ..setUpUsual([(name: 'Bank', sen: 100000)])
           ..set('language', l.name);
         await data.saved;
         // Joins the one that the setting up began.

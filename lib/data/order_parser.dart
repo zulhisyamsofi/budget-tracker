@@ -274,6 +274,11 @@ String _plain(String s) => _tidy(
       ),
 );
 
+bool _kindOfSpend(String said, Iterable<Budget> budgets) {
+  final read = parseSpend(said, budgets: budgets);
+  return read.budget != null || read.suggest != null;
+}
+
 /// The category that [said] names, and nothing more than names.
 Budget? namedBudget(String said, Iterable<Budget> budgets) {
   final name = _plain(said);
@@ -548,7 +553,7 @@ Order? readOrder(
   if (!waits && !sure(first) && first?.what != Do.unsure) {
     // One word about a category still starts a spend.
     final short = said.split(' ').length < 3;
-    if (!short || parseSpend(said, budgets: book.budgets).budget == null) {
+    if (!short || !_kindOfSpend(said, book.budgets)) {
       for (final text in [said, ?plain]) {
         if (guessTalk(text) case final talk?) return _talk(talk);
       }
@@ -1059,7 +1064,12 @@ Order? _readBudget(String said, Book book, {required bool asks}) {
     final named = name == null ? '' : _tidy(name);
     final budget = namedBudget(named, book.budgets);
     // "Budget hotel 150" is a night in one.
-    if (budget == null && named.isNotEmpty && !sure) return null;
+    if (budget == null &&
+        named.isNotEmpty &&
+        !sure &&
+        usualFor(_plain(named)) == null) {
+      return null;
+    }
     if (create && budget == null && named.isNotEmpty) {
       return Order(Do.newCategory, {
         Say.name: _title(named),
@@ -1539,7 +1549,7 @@ Order? _readChange(
         (m?[2] != null
             ? about(m![2])?.isNotEmpty ?? false
             : (oops || _re(r'^(?:that|it) was\b').hasMatch(said)) &&
-                  parseSpend(name, budgets: budgets).budget != null)) {
+                  _kindOfSpend(name, budgets))) {
       return Order(Do.rename, {
         Say.name: _title(name),
         // "Sorry, that was fuel", after groceries

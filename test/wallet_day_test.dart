@@ -15,6 +15,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save pictures.
 final shots = Platform.environment['SHOTS'];
 
@@ -48,7 +50,7 @@ void main() {
     addTearDown(data.dispose);
     await data.load();
     data
-      ..setUp([(name: 'Bank', sen: 320000), (name: 'Cash', sen: 18000)])
+      ..setUpUsual([(name: 'Bank', sen: 320000), (name: 'Cash', sen: 18000)])
       ..set('mode', 'light');
   }
 
