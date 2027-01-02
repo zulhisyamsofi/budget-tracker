@@ -269,7 +269,7 @@ void main() {
       ]) {
         await tap(name);
         await shot('28b-$i');
-        await tap(find.byTooltip('Tutup'));
+        await tap(find.byTooltip('Kembali'));
       }
       await close();
       await look('Padam semua', '28-erase');
