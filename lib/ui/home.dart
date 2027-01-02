@@ -514,7 +514,8 @@ class _ChatState extends State<_Chat> {
     // Many at once are a family catching up.
     if (fresh.length > 5) fresh.clear();
     for (final (i, e) in fresh.indexed) {
-      if (!data.canChange(e)) continue;
+      // The link under its reply does the same.
+      if (!data.canChange(e) || e.id == data.editable) continue;
       _offers[e.id] = EditOffer(
         still ? Duration.zero : messageGap * i + landingTime,
       );
@@ -631,7 +632,7 @@ class _ChatState extends State<_Chat> {
         scope.data.asksForBudget(entries.first) ||
         scope.walk;
     final waiting = scope.data.waiting;
-    final guessed = scope.data.guessed;
+    final editable = scope.data.editable;
     // Requests and open questions go under the record that came before them, by
     // the time they were sent.
     final notes = scope.data.notes;
@@ -643,7 +644,7 @@ class _ChatState extends State<_Chat> {
           day: w.sentDay,
           at: w.at ?? 0,
           extra: (
-            // The link under a reply asks without a message.
+            // Before 0.34.0 a link asked this without a message.
             day: w.fixes && w.text.isEmpty ? '' : w.sentDay,
             note: null,
             open: i,
@@ -923,7 +924,7 @@ class _ChatState extends State<_Chat> {
                                   entry,
                                   arrival,
                                   offer: _offers[entry.id],
-                                  guessed: guessed == entry.id,
+                                  editable: editable == entry.id,
                                   newest: i == 1,
                                   onCategory: _openCategory,
                                 ),
@@ -1709,7 +1710,7 @@ class _WaitingFix extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 6,
         children: [
-          // The link under a reply asks without a message.
+          // Before 0.34.0 a link asked this without a message.
           if (said.isNotEmpty || tried != null)
             _Landing(
               arrival,
@@ -1985,7 +1986,7 @@ class _EntryView extends StatefulWidget {
     this.entry,
     this.arrival, {
     this.offer,
-    required this.guessed,
+    required this.editable,
     required this.newest,
     required this.onCategory,
   });
@@ -2000,8 +2001,8 @@ class _EntryView extends StatefulWidget {
   /// Set when it was just sent, to show that it can be changed.
   final EditOffer? offer;
 
-  /// The app chose its category, so it offers to change it.
-  final bool guessed;
+  /// It has a link to change it.
+  final bool editable;
 
   /// Set when it just came into the talk.
   final Arrival? arrival;
@@ -2256,12 +2257,8 @@ class _EntryViewState extends State<_EntryView> {
                           onHold: other == null ? open : null,
                         ),
                       ),
-                      if (widget.guessed)
-                        LinkButton(
-                          tr('Wrong category?'),
-                          under: true,
-                          onTap: () => scope.data.askToFix(entry),
-                        ),
+                      if (widget.editable)
+                        LinkButton(tr('Edit'), under: true, onTap: open),
                     ],
                   ),
                   // Not above an answer that came after it.

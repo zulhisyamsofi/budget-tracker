@@ -360,7 +360,7 @@ const malay = <String, String>{
   'Cleared': 'Dah dibuang',
   'Not added': 'Tidak ditambah',
   'Which category?': 'Kategori mana?',
-  'Wrong category?': 'Salah kategori?',
+  'Edit': 'Ubah',
   'Oops, my bad! Where should “{item}” go?':
       'Alamak, my bad! “{item}” ni patut masuk kategori mana?',
   'Keep it in {name}': 'Biar je dalam {name}',
