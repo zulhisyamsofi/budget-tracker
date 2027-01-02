@@ -328,10 +328,10 @@ ParsedSpend parseSpend(
     }
   }
   // What went to a deleted category says nothing about where this goes.
-  final there = {for (final b in budgets) b.id};
+  final there = {for (final b in budgets) plainId(b.id)};
   history = [
     for (final e in history)
-      if (there.contains(e.budget)) e,
+      if (e.budget case final id? when there.contains(plainId(id))) e,
   ];
   final name = parts.join(' ');
   final low = _clean(name);

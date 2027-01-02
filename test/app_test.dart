@@ -8,7 +8,6 @@ import 'package:budget_tracker/data/chat.dart';
 import 'package:budget_tracker/data/controller.dart';
 import 'package:budget_tracker/data/family/vault.dart';
 import 'package:budget_tracker/data/legal.dart';
-import 'package:budget_tracker/data/nudges.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/data/version.dart';
 import 'package:budget_tracker/ui/app.dart';
@@ -1402,13 +1401,12 @@ void main() {
     expect(find.textContaining('over budget'), findsOneWidget);
     await shot(tester, '21c-chat-over');
     undo();
-    // The backup offer and a tip come before last week.
-    data.dontAskForBackup();
-    data.set('ideaDay', data.today);
     await tester.pumpAndSettle();
+    await tap(tester, find.byType(MoneyText));
     await tap(tester, 'See how you did');
     await shot(tester, '22-week');
     await tap(tester, 'Back');
+    await tap(tester, find.byTooltip('Back'));
     await tap(tester, 'All categories');
     await tap(tester, 'Bills');
     await shot(tester, '23-bills');

@@ -248,7 +248,6 @@ void main() {
     }
 
     // Only my own spend can be put right, and my wallet keeps what it paid.
-    data.addBudget('Fun');
     await say('wrong category');
     expect(find.textContaining('Where should “Lunch” go?'), findsOneWidget);
     await say('fun');
@@ -614,7 +613,6 @@ void main() {
     expect(data.book.entries, isEmpty);
     await type(tester, 0, 'Groceries 50');
     await tap(tester, find.bySemanticsLabel('Send'));
-    await tap(tester, '+ Groceries');
     expect(find.text('Set a budget'), findsOneWidget);
     await tap(tester, 'Not now');
     expect(data.book.entries.single.sen, 5000);
