@@ -1206,8 +1206,9 @@ extension Chat on Controller {
     return day == today ? null : undo;
   }
 
-  /// Saves the waiting message at [index] under [budget].
-  Undo? answer(int index, String budget, {String? bill}) {
+  /// Saves the waiting message at [index] under [budget]. [made] when the person
+  /// just made it for this one, so the message may seem to need no answer now.
+  Undo? answer(int index, String budget, {String? bill, bool made = false}) {
     final all = waiting;
     final w = all.removeAt(index);
     final read = readWaiting(w);
@@ -1219,7 +1220,7 @@ extension Chat on Controller {
     }
     _wait(all);
     final id = newId();
-    if (read.missing == Missing.budget) {
+    if (read.missing == Missing.budget || made && read.name.isNotEmpty) {
       final ids = [...asked.where((a) => a.isNotEmpty), id];
       set('asked', ids.skip(ids.length > 100 ? ids.length - 100 : 0).join(','));
     }
@@ -1234,7 +1235,7 @@ extension Chat on Controller {
     late Undo? undo;
     logChange(() {
       final id = addBudget(tr(starterBudgets[kind]!)).id;
-      undo = answer(index, id);
+      undo = answer(index, id, made: true);
       settleWaiting();
     });
     return undo;

@@ -955,9 +955,9 @@ extension Orders on Controller {
     if (fixing(last) case final entry?) {
       recategorise(entry, budget);
     } else if (readWaitingOwn(last) == null &&
-        readWaiting(last).missing == Missing.budget &&
+        const {Missing.budget, null}.contains(readWaiting(last).missing) &&
         fills(last)) {
-      answer(waiting.length - 1, budget);
+      answer(waiting.length - 1, budget, made: true);
     }
   }
 

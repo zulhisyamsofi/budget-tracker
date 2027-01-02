@@ -69,6 +69,7 @@ void main() {
       c.answerUsual(0, 'eating');
       expect(c.waiting, isEmpty);
       expect(inCategory('Lunch'), 'Eating out');
+      expect(c.guessed, isNull, reason: 'they picked it');
       // From now on it knows.
       c.say('Dinner 20');
       expect(inCategory('Dinner'), 'Eating out');
@@ -101,6 +102,13 @@ void main() {
       expect(inCategory('Lunch'), 'Food');
       c.say('TNB 90');
       expect(inCategory('TNB'), 'Utilities');
+    });
+
+    test('making it in the chat answers too', () {
+      c.say('Lunch 18');
+      c.say('New category Food');
+      expect(c.waiting, isEmpty);
+      expect(inCategory('Lunch'), 'Food');
     });
 
     test('“Food budget 600” makes it', () {

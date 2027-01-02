@@ -1444,7 +1444,7 @@ class _WaitingView extends StatelessWidget {
         save(() => data.answer(index, budget, bill: bill));
     // A new one can be what the other messages wait for too.
     void takeNew(String budget) => save(() {
-      final undo = data.answer(index, budget);
+      final undo = data.answer(index, budget, made: true);
       data.settleWaiting();
       return undo;
     });
