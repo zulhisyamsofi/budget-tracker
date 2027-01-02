@@ -1589,7 +1589,17 @@ void main() {
         expect(find.text(note.title), findsOneWidget);
         expect(find.text(note.text), findsOneWidget);
       }
-      await tap(tester, find.byTooltip('Close').last);
+      // The way back stays in view at the end of the words.
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -5000),
+      );
+      await tester.pumpAndSettle();
+      await shot(tester, '96-$row-end');
+      await tester.tap(find.byTooltip('Back').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text(notes.last.text), findsNothing);
+      expect(find.text('About'), findsWidgets);
     }
     await tap(tester, 'Open-source licences');
     await shot(tester, '97-licences');

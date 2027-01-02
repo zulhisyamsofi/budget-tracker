@@ -63,6 +63,7 @@ class NotesSheet extends StatelessWidget {
     final p = Scope.of(context).palette;
     return SheetFrame(
       title: title,
+      back: true,
       children: [
         for (final note in notes)
           Padding(
