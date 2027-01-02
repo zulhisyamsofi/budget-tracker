@@ -9,7 +9,7 @@ budgets answer.
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screens/chat.png" width="250" alt="Home screen as a chat: spends are sent like messages and the Eating out budget replies with what is left"><br><b>Chat</b><br>Your budgets reply with what is left.</td>
-    <td align="center" width="33%"><img src="docs/screens/grid.png" width="250" alt="Home screen as a grid: one coloured row for each budget, with a bar and an add button"><br><b>Grid</b><br>The same budgets, one row each.</td>
+    <td align="center" width="33%"><img src="docs/screens/categories.png" width="250" alt="All categories: one coloured card for each, with what is left of its budget"><br><b>Categories</b><br>Each in the colour you pick.</td>
     <td align="center" width="33%"><img src="docs/screens/family.png" width="250" alt="Family chat with spends from two people, each with an emoji reaction from the other"><br><b>Family</b><br>One budget, shared by all of you.</td>
   </tr>
 </table>
@@ -62,7 +62,7 @@ budgets answer.
 <table>
   <tr>
     <td align="center" width="33%"><img src="docs/screens/recap.png" width="250" alt="December recap: RM 3,210 spent, RM 670 under plan, 5 of 6 budgets kept"><br><b>Recap</b><br>See which budgets you kept.</td>
-    <td align="center" width="33%"><img src="docs/screens/bills.png" width="250" alt="Bills still to pay: Rent and Electricity, with Claude ticked as paid"><br><b>Bills</b><br>Tap one when you have paid it.</td>
+    <td align="center" width="33%"><img src="docs/screens/bills.png" width="250" alt="The chat lists the bills still to pay, with Claude just paid and Rent left"><br><b>Bills</b><br>Tap one when you have paid it.</td>
     <td align="center" width="33%"><img src="docs/screens/history.png" width="250" alt="History of January: spends by day, with a search box and a button for each category"><br><b>History</b><br>Tap the big number to look back.</td>
   </tr>
 </table>
@@ -71,7 +71,7 @@ budgets answer.
   <tr>
     <td align="center" width="33%"><img src="docs/screens/chat-dark.png" width="250" alt="The chat home screen in dark mode"><br><b>Chat, dark</b><br>Or let it follow your phone.</td>
     <td align="center" width="33%"><img src="docs/screens/malay.png" width="250" alt="The chat in Malay, answering spends such as Nasi lemak 8"><br><b>Bahasa Melayu</b><br>Switch language in Settings.</td>
-    <td align="center" width="33%"><img src="docs/screens/appearance.png" width="250" alt="Appearance settings with layout, light or dark, and seven colour pairs"><br><b>Appearance</b><br>Pick the look you like.</td>
+    <td align="center" width="33%"><img src="docs/screens/appearance.png" width="250" alt="Appearance settings with light or dark, and a colour each for your messages, the replies and the background"><br><b>Appearance</b><br>Pick your own colours.</td>
   </tr>
 </table>
 
@@ -115,7 +115,7 @@ flutter test
   words that lead to each. A new answer needs a few ways to ask it in `test/guide_test.dart`, which also
   types every example that an answer gives.
   `ideas.dart` and `tips.dart` choose the question or the tip under the newest message: one a day, each once.
-- `lib/ui/`: the screens. `palette.dart` holds the seven colour looks.
+- `lib/ui/`: the screens. `palette.dart` works out every colour from the three that people pick.
   `motion.dart` holds the animations that every screen shares. All of them stop for someone who asked
   their phone for less motion.
 - `lib/data/family/`: family sharing. Records are encrypted on the phone, then kept in Firebase.
