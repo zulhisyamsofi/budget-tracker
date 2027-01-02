@@ -252,6 +252,58 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
   });
 
+  testWidgets('a common colour fills in everything above it', (tester) async {
+    await open(tester);
+    await appearance(tester);
+    Finder colour(int n) => find.bySemanticsLabel('Colour $n');
+    String code() =>
+        tester.widget<TextField>(find.byType(TextField)).controller!.text;
+    Color sample() => tester
+        .widget<ColourSheet>(find.byType(ColourSheet))
+        .look(solid(readColour(code())!))
+        .mine;
+    await tap(tester, 'Your messages');
+    for (final (i, c) in chatColours.indexed) {
+      await tap(tester, colour(i + 1));
+      expect(code(), writeColour(solid(c)));
+      expect(sample(), solid(c));
+    }
+    // Also after something that is not a colour was typed.
+    await tester.enterText(find.byType(TextField), 'pink');
+    await tap(tester, colour(9));
+    expect(find.textContaining('Type six letters'), findsNothing);
+    // The hue and the shade have moved along.
+    final pink = HSVColor.fromColor(solid(chatColours[8]));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Hue')).value,
+      '${pink.hue.round()}°',
+    );
+    await shot(tester, '9-common');
+    await tap(tester, 'Use this colour');
+    expect(data.settings['chat1'], writeColour(solid(chatColours[8])));
+
+    await tap(tester, 'Background in light');
+    await tap(tester, colour(10));
+    await shot(tester, '9-light');
+    await tap(tester, 'Use this colour');
+    await tap(tester, 'Dark');
+    await tap(tester, 'Background in dark');
+    await tap(tester, colour(11));
+    await shot(tester, '9-dark');
+    await tap(tester, 'Use this colour');
+    expect(data.settings['back'], writeColour(solid(lightBacks[9])));
+    expect(data.settings['backDark'], writeColour(solid(darkBacks[10])));
+
+    await tap(tester, 'Replies');
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    await tester.pumpAndSettle();
+    await tap(tester, colour(12));
+    await shot(tester, '9-small');
+    await tap(tester, 'Use this colour');
+    expect(data.settings['chat2'], 'FFFFFF');
+  });
+
   testWidgets('someone who used Grid gets Chat', (tester) async {
     await open(tester, settings: {'layout': 'grid', 'colour': 'lime'});
     expect(find.text('Chat'), findsOneWidget);

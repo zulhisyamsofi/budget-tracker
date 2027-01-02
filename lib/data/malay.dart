@@ -524,6 +524,7 @@ const malay = <String, String>{
   'The usual colours are back': 'Warna biasa sudah kembali',
   'Use this colour': 'Guna warna ini',
   'Colour code': 'Kod warna',
+  'Common colours': 'Warna lazim',
   'Type six letters or numbers, such as 2450E0.':
       'Taip enam huruf atau nombor, seperti 2450E0.',
   'Shade': 'Ton',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../data/language.dart';
 import 'palette.dart';
+import 'scope.dart';
 import 'widgets.dart';
 
 /// A spend and its reply, in the colours of [look].
@@ -66,12 +67,27 @@ class ChatSample extends StatelessWidget {
   }
 }
 
+/// Common colours to start from. The backgrounds are calmer, for reading.
+const chatColours = [
+  ...[0x2450E0, 0x38A3F1, 0x0E8C87, 0x1F9D55, 0xA6D93A, 0xFFD84A],
+  ...[0xFF8A2B, 0xE0382B, 0xFF9DBB, 0x8B5CF6, 0x12204A, 0xFFFFFF],
+];
+const lightBacks = [
+  ...[0xF4F5F0, 0xFFFFFF, 0xEFEFF2, 0xE6F1FC, 0xE2F4F1, 0xE8F5E3],
+  ...[0xFFF8DC, 0xFFEEDD, 0xFFE3DA, 0xFFEAF1, 0xF0EAFE, 0xF3EADF],
+];
+const darkBacks = [
+  ...[0x0E1730, 0x000000, 0x1B1B1F, 0x10263B, 0x0B2E2E, 0x10291B],
+  ...[0x2E2A10, 0x332010, 0x361512, 0x351322, 0x231741, 0x2A211A],
+];
+
 class ColourSheet extends StatefulWidget {
   const ColourSheet({
     super.key,
     required this.title,
     required this.start,
     required this.look,
+    required this.common,
     required this.onPick,
   });
   final String title;
@@ -79,6 +95,9 @@ class ColourSheet extends StatefulWidget {
 
   /// How the app looks with a colour.
   final Palette Function(Color) look;
+
+  /// Colours to pick with one tap, as RRGGBB.
+  final List<int> common;
   final ValueChanged<Color> onPick;
   @override
   State<ColourSheet> createState() => _ColourSheetState();
@@ -111,6 +130,47 @@ class _ColourSheetState extends State<ColourSheet> {
     _hsv = to;
     _code.text = writeColour(_colour);
     setState(() {});
+  }
+
+  Widget _common(int i, Palette look) {
+    final p = Scope.of(context).palette;
+    final colour = solid(widget.common[i]);
+    final on = writeColour(_colour) == writeColour(colour);
+    return Tap(
+      onTap: () {
+        FocusManager.instance.primaryFocus?.unfocus();
+        final to = HSVColor.fromColor(colour);
+        _move(to.saturation == 0 ? to.withHue(_hsv.hue) : to);
+      },
+      selected: on,
+      label: tr('Colour {number}', {'number': i + 1}),
+      child: SizedBox(
+        height: tapSize,
+        child: Center(
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: colour,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: on ? p.ink : p.quiet.withValues(alpha: 0.4),
+                width: on ? 3 : 1,
+              ),
+            ),
+            child: on
+                ? Icon(
+                    Icons.check_rounded,
+                    size: 22,
+                    color: colour.computeLuminance() < 0.179
+                        ? Colors.white
+                        : rowInk,
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -172,6 +232,20 @@ class _ColourSheetState extends State<ColourSheet> {
         ),
         Field(tr('Colour code'), _code, saved: true),
         if (!valid) Quiet(tr('Type six letters or numbers, such as 2450E0.')),
+        Labelled(
+          tr('Common colours'),
+          Column(
+            children: [
+              for (var row = 0; row < widget.common.length; row += 6)
+                Row(
+                  children: [
+                    for (var i = row; i < row + 6; i++)
+                      Expanded(child: _common(i, look)),
+                  ],
+                ),
+            ],
+          ),
+        ),
         BigButton(
           tr('Use this colour'),
           colour: look.mine,
