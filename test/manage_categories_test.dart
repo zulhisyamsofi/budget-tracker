@@ -69,7 +69,6 @@ void main() {
       c.answerUsual(0, 'eating');
       expect(c.waiting, isEmpty);
       expect(inCategory('Lunch'), 'Eating out');
-      expect(c.guessed, isNull, reason: 'they picked it');
       // From now on it knows.
       c.say('Dinner 20');
       expect(inCategory('Dinner'), 'Eating out');

@@ -33,6 +33,7 @@ import 'emoji_text.dart';
 import 'ideas.dart';
 import 'iphone_field.dart';
 import 'money_text.dart';
+import 'motion.dart';
 import 'move_motion.dart';
 import 'notice.dart';
 import 'nudges.dart';
@@ -44,7 +45,6 @@ import 'spend_sheet.dart';
 import 'tips.dart';
 import 'wallets.dart';
 import 'widgets.dart';
-import 'win.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
