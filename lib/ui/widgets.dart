@@ -581,6 +581,7 @@ class SheetFrame extends StatefulWidget {
     this.edits,
     this.before,
     this.ownBack = false,
+    this.back = false,
   });
   final String title;
   final List<Widget> children;
@@ -593,6 +594,10 @@ class SheetFrame extends StatefulWidget {
 
   /// The sheet has steps, and does its own thing on back or a tap outside.
   final bool ownBack;
+
+  /// Opened from another sheet, to read: an arrow back instead of the cross,
+  /// which stays at the top while the words scroll.
+  final bool back;
   @override
   State<SheetFrame> createState() => _SheetFrameState();
 }
@@ -642,44 +647,62 @@ class _SheetFrameState extends State<SheetFrame> {
 
   Widget _panel(BuildContext context) {
     final p = Scope.of(context).palette;
+    final title = Expanded(
+      child: Words(widget.title, style: big(28).copyWith(color: p.ink)),
+    );
+    final top = Row(
+      children: widget.back
+          ? [
+              IconButton(
+                tooltip: tr('Back'),
+                onPressed: _close,
+                icon: Icon(Icons.arrow_back_rounded, color: p.ink),
+              ),
+              const SizedBox(width: 4),
+              title,
+            ]
+          : [
+              const SizedBox(width: 4),
+              title,
+              IconButton(
+                tooltip: tr('Close'),
+                onPressed: _close,
+                icon: Icon(Icons.close_rounded, color: p.ink),
+              ),
+            ],
+    );
+    final body = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        18,
+        widget.back ? 6 : 16,
+        18,
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: [if (!widget.back) top, ...widget.children],
+      ),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Material(
         color: p.back,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            18,
-            16,
-            18,
-            20 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              Row(
+        child: widget.back
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Words(
-                      widget.title,
-                      style: big(28).copyWith(color: p.ink),
-                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 16, 18, 8),
+                    child: top,
                   ),
-                  IconButton(
-                    tooltip: tr('Close'),
-                    onPressed: _close,
-                    icon: Icon(Icons.close_rounded, color: p.ink),
-                  ),
+                  Flexible(child: body),
                 ],
-              ),
-              ...widget.children,
-            ],
-          ),
-        ),
+              )
+            : body,
       ),
     );
   }
