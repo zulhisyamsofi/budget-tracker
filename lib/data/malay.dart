@@ -29,7 +29,6 @@ const malay = <String, String>{
   'Discard': 'Buang',
   'Personal': 'Peribadi',
   'Family': 'Keluarga',
-  'Budgets': 'Bajet',
   'Chat': 'Sembang',
   'Wallets': 'Dompet',
   'Owed': 'Hutang',
@@ -114,9 +113,6 @@ const malay = <String, String>{
   '{name} paid, {money}': '{name} dah dibayar, {money}',
   'Okay, not this month': 'Okey, bukan bulan ini',
   'Not this month': 'Bukan bulan ini',
-  'All paid': 'Semua dah dibayar',
-  'Still to pay': 'Belum dibayar',
-  'Tap one when you’ve paid it.': 'Tekan bila dah bayar.',
   'Done': 'Siap',
   'Over': 'Terlebih',
   'Left': 'Baki',
@@ -332,13 +328,11 @@ const malay = <String, String>{
   'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.':
       'Yang ni belum settle bulan ni. Tap je bila dah bayar, atau type harga baru, macam “{name} {money}”.',
   'One more step': 'Satu langkah lagi',
-  'Keep your records safe?': 'Nak simpan rekod anda dengan selamat?',
   'Keep your backup code somewhere safe. Without it, I can’t bring your records back.':
       'Simpan kod sandaran tu elok-elok tau. Kalau hilang, rekod dah tak boleh recover.',
   'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.':
       'Rekod sendiri semua ada dalam phone ni je. Boleh simpan satu copy online, siap lock lagi, just in case.',
   'You kept to your plan last week.': 'Minggu lepas on track, nice!',
-  'You kept to your plan last week': 'Minggu lepas anda ikut rancangan',
   'See how you did': 'Lihat pencapaian anda',
   'Which category should I take it from?': 'Ni nak tolak dari kategori mana?',
   'Message': 'Mesej',
@@ -384,13 +378,6 @@ const malay = <String, String>{
   '{money} for the family, {label}': '{money} untuk keluarga, {label}',
   '{money} back from the family, {label}':
       '{money} balik dari keluarga, {label}',
-  '{month} is wrapped up!': '{month} dah selesai!',
-  'See how it went': 'Lihat macam mana hasilnya',
-  '1 bill still to pay': '1 bil belum dibayar',
-  '{count} bills still to pay': '{count} bil belum dibayar',
-  'Keep your backup code': 'Simpan kod sandaran anda',
-  'Turn on automatic backup': 'Hidupkan sandaran automatik',
-  'Add to {name}': 'Tambah ke {name}',
   'How much? (RM)': 'Berapa? (RM)',
   'That is more than {money}.': 'Itu lebih daripada {money}.',
   'That is more than this wallet has.':
@@ -488,7 +475,6 @@ const malay = <String, String>{
   'Auto': 'Auto',
   'Light': 'Cerah',
   'Dark': 'Gelap',
-  'Grid': 'Grid',
   'Language': 'Bahasa',
   'Only for you. Your family can pick their own.':
       'Untuk anda sahaja. Keluarga anda boleh pilih bahasa sendiri.',
@@ -525,9 +511,24 @@ const malay = <String, String>{
   'Keep what I have': 'Kekalkan yang ada',
   'See my budget': 'Lihat bajet saya',
   'Back to Settings': 'Kembali ke Tetapan',
-  'Layout': 'Susun atur',
   'Light or dark': 'Cerah atau gelap',
   'Colour': 'Warna',
+  'Colours': 'Warna',
+  'Your messages': 'Mesej anda',
+  'Replies': 'Balasan',
+  'Background in light': 'Latar semasa cerah',
+  'Background in dark': 'Latar semasa gelap',
+  'Your own colours': 'Warna pilihan anda',
+  'The usual colours': 'Warna biasa',
+  'Back to the usual colours': 'Kembali ke warna biasa',
+  'The usual colours are back': 'Warna biasa sudah kembali',
+  'Use this colour': 'Guna warna ini',
+  'Colour code': 'Kod warna',
+  'Type six letters or numbers, such as 2450E0.':
+      'Taip enam huruf atau nombor, seperti 2450E0.',
+  'Shade': 'Ton',
+  'Hue': 'Rona',
+  'RM 482 left for Eating out': 'Baki RM 482 untuk Makan luar',
   'Choose a colour': 'Pilih warna',
   'Colour {number}': 'Warna {number}',
   'Colour of {name}': 'Warna {name}',
@@ -537,13 +538,6 @@ const malay = <String, String>{
       'Yang ada huruf tu dah dipakai kategori lain.',
   'The ones with a letter belong to another category. Pick one to swap.':
       'Yang ada huruf tu dah dipakai kategori lain. Pilih untuk tukar.',
-  'Blue and yellow': 'Biru dan kuning',
-  'Orange and sky': 'Oren dan biru langit',
-  'Teal and mango': 'Hijau laut dan mangga',
-  'Tomato and peach': 'Tomato dan pic',
-  'Green and lime': 'Hijau dan limau',
-  'Navy and pink': 'Biru tua dan merah jambu',
-  'Turquoise and coral': 'Firus dan karang',
   'Add an amount, with a space before it':
       'Tambah harga, dengan jarak di depannya',
   'Add an amount': 'Tambah harga',
@@ -1418,8 +1412,8 @@ const malay = <String, String>{
   'I speak English and Malay. You can switch in Settings, under Language.':
       'Boleh Melayu, boleh English. Tukar kat Tetapan, bahagian Bahasa.',
   'Only ringgit for now.': 'Ringgit je buat masa ni.',
-  'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance.':
-      'Boleh pilih warna, cerah atau gelap, dan Sembang atau Grid. Semua kat Tetapan, bahagian Paparan.',
+  'You can pick any colour for your messages, the replies and the background, and light or dark. It’s in Settings, under Appearance.':
+      'Boleh pilih apa-apa warna untuk mesej, balasan dan latar, cerah atau gelap pun boleh. Semua kat Tetapan, bahagian Paparan.',
   'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.':
       'Tap ikon mata kat Dompet, terus jumlah dompet kena sorok kat semua tempat. Tap lagi sekali kalau nak tunjuk.',
   'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.':
@@ -1582,8 +1576,6 @@ const malay = <String, String>{
   'Search the questions': 'Cari soalan',
   'You can also ask in the chat, in your own words.':
       'Boleh juga tanya terus dalam sembang, ikut ayat sendiri.',
-  'To type something like “Lunch 18”, pick Chat in Settings, under Appearance.':
-      'Untuk menaip macam “Nasi lemak 8”, pilih Sembang di Tetapan, bahagian Paparan.',
   'Categories and budgets': 'Kategori dan bajet',
   'Wallets and money in': 'Dompet dan duit masuk',
   'Owed and pay later': 'Hutang dan pay later',

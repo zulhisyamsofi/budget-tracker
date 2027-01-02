@@ -705,7 +705,7 @@ extension GuideWords on Guide {
     ),
     Guide.currency => tr('Only ringgit for now.'),
     Guide.look => tr(
-      'You can pick the colours, light or dark, and Chat or Grid. It’s in Settings, under Appearance.',
+      'You can pick any colour for your messages, the replies and the background, and light or dark. It’s in Settings, under Appearance.',
     ),
     Guide.hide => tr(
       'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.',

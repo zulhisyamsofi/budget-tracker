@@ -589,3 +589,33 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
     child: widget.child,
   );
 }
+
+/// A short text that drops out for the next one.
+class SwapText extends StatelessWidget {
+  const SwapText(this.text, {super.key, required this.style});
+  final String text;
+  final TextStyle style;
+  @override
+  Widget build(BuildContext context) {
+    final words = Text(text, key: ValueKey(text), style: style);
+    if (isStill(context)) return words;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 520),
+      switchInCurve: const Interval(0.5, 1, curve: Curves.easeOut),
+      switchOutCurve: const Interval(0.5, 1, curve: Curves.easeOut),
+      layoutBuilder: (now, before) =>
+          Stack(alignment: Alignment.centerRight, children: [...before, ?now]),
+      transitionBuilder: (child, turn) => FadeTransition(
+        opacity: turn,
+        child: SlideTransition(
+          position: Tween(
+            begin: Offset(0, child.key == ValueKey(text) ? -0.7 : 0.7),
+            end: Offset.zero,
+          ).animate(turn),
+          child: child,
+        ),
+      ),
+      child: words,
+    );
+  }
+}

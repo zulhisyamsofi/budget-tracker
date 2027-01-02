@@ -31,20 +31,15 @@ class BugReport {
   const BugReport({required this.kind, required this.text, required this.app});
   final String kind, text;
 
-  /// The version, phone, language and layout, as shown to the person.
+  /// The version, phone, language and side, as shown to the person.
   final String app;
 }
 
 /// What the developer needs to know about the app, in English.
-String aboutApp({
-  required String phone,
-  required bool grid,
-  required bool family,
-}) => [
+String aboutApp({required String phone, required bool family}) => [
   'Budget Tracker $appVersion',
   phone,
   language == Language.ms ? 'Malay' : 'English',
-  grid ? 'Grid' : 'Chat',
   family ? 'Family side' : 'Personal side',
 ].join(', ');
 

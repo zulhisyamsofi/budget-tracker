@@ -305,12 +305,11 @@ void main() {
     expect(find.byType(SavingsScreen), findsOneWidget);
   });
 
-  testWidgets('the questions are in Settings, also for Grid', (tester) async {
-    await open(tester, settings: const {'layout': 'grid'});
+  testWidgets('the questions are in Settings', (tester) async {
+    await open(tester);
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
     await tapFar(tester, 'Questions and answers');
-    expect(find.textContaining('pick Chat in Settings'), findsOneWidget);
     await tap(tester, 'Where are my past spends?');
     await tap(tester, 'Take me there');
     expect(find.byType(HistoryScreen), findsOneWidget);

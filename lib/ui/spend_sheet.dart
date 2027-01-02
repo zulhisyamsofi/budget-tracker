@@ -250,11 +250,7 @@ class _SpendSheetState extends State<SpendSheet> {
           ),
         ),
         BigButton(
-          widget.edit != null
-              ? tr('Save')
-              : data.settings['layout'] == 'grid'
-              ? tr('Save')
-              : tr('Send'),
+          widget.edit != null ? tr('Save') : tr('Send'),
           onTap: ready ? send : null,
           colour: p.mine,
           ink: p.onMine,

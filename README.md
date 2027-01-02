@@ -39,7 +39,7 @@ budgets answer.
 - **Import (Beta)** of your records from Spendee or Money Manager.
 - **Report a bug** in Settings, with a screenshot if you have one.
 - **English or Malay**, for each phone, so a family can mix.
-- **Your look**: chat or grid, light or dark, and seven colour pairs.
+- **Your look**: any colour for your messages, the replies and the background, in light or dark.
 
 <table>
   <tr>

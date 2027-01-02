@@ -138,13 +138,9 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Quiet(
-                              scope.data.settings['layout'] == 'grid'
-                                  ? tr(
-                                      'To type something like “Lunch 18”, pick Chat in Settings, under Appearance.',
-                                    )
-                                  : tr(
-                                      'You can also ask in the chat, in your own words.',
-                                    ),
+                              tr(
+                                'You can also ask in the chat, in your own words.',
+                              ),
                             ),
                           ),
                           for (final topic in guideTopics) ...[

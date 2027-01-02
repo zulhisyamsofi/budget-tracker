@@ -51,7 +51,9 @@ class _TapState extends State<Tap> {
   @override
   Widget build(BuildContext context) {
     final shape = widget.corners ?? BorderRadius.circular(widget.radius);
-    final colourInk = widget.ink ?? Scope.of(context).palette.ink;
+    final p = Scope.of(context).palette;
+    final colourInk = widget.ink ?? p.ink;
+    final edge = p.edgeOf(widget.colour);
     return Semantics(
       button: widget.onTap != null,
       selected: widget.selected,
@@ -60,7 +62,10 @@ class _TapState extends State<Tap> {
         key: _squash,
         child: Material(
           color: widget.colour ?? Colors.transparent,
-          borderRadius: shape,
+          shape: RoundedRectangleBorder(
+            borderRadius: shape,
+            side: edge == null ? BorderSide.none : BorderSide(color: edge),
+          ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: widget.onTap,

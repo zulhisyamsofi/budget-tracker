@@ -42,7 +42,7 @@ void main() {
     }
   });
 
-  Future<void> open(WidgetTester tester, {String layout = 'chat'}) async {
+  Future<void> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -54,7 +54,6 @@ void main() {
       await data.load();
       data
         ..setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
-        ..set('layout', layout)
         ..set('mode', 'light')
         ..saveBudgets(const {
           'groceries': 90000,
@@ -162,26 +161,6 @@ void main() {
     expect(notice, findsNothing);
   });
 
-  testWidgets('used up blocks fall and the ring fills', (tester) async {
-    await open(tester, layout: 'grid');
-    await run(tester, 'grid', 200);
-    await tester.tap(find.bySemanticsLabel('Add to Eating out'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Birthday dinner 190');
-    await run(tester, 'grid', 200);
-    await tester.tap(find.byType(BigButton).last);
-    await tester.pump();
-    await run(tester, 'grid', 2400);
-    expect(find.text('RM 310'), findsOneWidget);
-    expect(find.textContaining('12%'), findsOneWidget);
-    await tester.tap(find.text('Undo'));
-    await tester.pump();
-    await run(tester, 'grid', 1600);
-    expect(find.text('RM 500'), findsOneWidget);
-    expect(find.textContaining('3%'), findsOneWidget);
-    await tester.pumpAndSettle();
-  });
-
   testWidgets('coins leave the jar, and a full one is celebrated', (
     tester,
   ) async {
@@ -273,7 +252,10 @@ void main() {
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
     await run(tester, 'theme', 200);
-    for (final pick in ['Navy and pink', 'Dark']) {
+    data.set('chat1', '1D2C5E');
+    await tester.pumpAndSettle();
+    for (final pick in ['Dark', 'Back to the usual colours']) {
+      await tester.ensureVisible(find.text(pick));
       await tester.tap(find.text(pick));
       await tester.pump();
       await run(tester, 'theme', 200);
@@ -281,6 +263,7 @@ void main() {
       await run(tester, 'theme', 900);
       expect(find.byType(RawImage), findsNothing);
     }
+    await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
   });
 

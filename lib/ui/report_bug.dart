@@ -109,11 +109,7 @@ class _BugSheetState extends State<BugSheet> {
       BugReport(
         kind: _kind!,
         text: _text.text,
-        app: aboutApp(
-          phone: _phone!,
-          grid: data.settings['layout'] == 'grid',
-          family: data.shared,
-        ),
+        app: aboutApp(phone: _phone!, family: data.shared),
       ),
       _picture,
     );

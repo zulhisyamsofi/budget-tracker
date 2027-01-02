@@ -248,41 +248,18 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
   });
 
-  testWidgets('the grid and dark mode have it too', (tester) async {
+  testWidgets('the days look like a link and open it', (tester) async {
     await january(tester);
-    data
-      ..set('layout', 'grid')
-      ..set('mode', 'dark');
-    await tester.pumpAndSettle();
-    await shot(tester, '7-grid');
-    await tester.tap(find.byType(MoneyText));
+    final label = find.textContaining('22 more days');
+    final text = tester.widget<Text>(label).textSpan! as TextSpan;
+    expect(text.style?.decoration, isNull);
+    final days = text.children!.single as TextSpan;
+    expect(days.text, '22 more days');
+    expect(days.style!.decoration, TextDecoration.underline);
+    await tester.tap(label);
     await tester.pumpAndSettle();
     expect(find.text('January'), findsOneWidget);
-    await shot(tester, '8-dark');
-    // The tab it belongs to leads back.
-    await tester.tap(find.text('Budgets'));
-    await tester.pumpAndSettle();
-    expect(find.byType(MoneyText), findsOneWidget);
   });
-
-  for (final layout in ['chat', 'grid']) {
-    testWidgets('the days look like a link and open it, $layout', (
-      tester,
-    ) async {
-      await january(tester);
-      data.set('layout', layout);
-      await tester.pumpAndSettle();
-      final label = find.textContaining('22 more days');
-      final text = tester.widget<Text>(label).textSpan! as TextSpan;
-      expect(text.style?.decoration, isNull);
-      final days = text.children!.single as TextSpan;
-      expect(days.text, '22 more days');
-      expect(days.style!.decoration, TextDecoration.underline);
-      await tester.tap(label);
-      await tester.pumpAndSettle();
-      expect(find.text('January'), findsOneWidget);
-    });
-  }
 
   testWidgets('a month without spends says so', (tester) async {
     await open(tester, DateTime(2027, 2, 2, 9));
