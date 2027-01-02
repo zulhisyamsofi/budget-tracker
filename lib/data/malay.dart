@@ -354,7 +354,7 @@ const malay = <String, String>{
   'Cleared': 'Dah dibuang',
   'Not added': 'Tidak ditambah',
   'Which category?': 'Kategori mana?',
-  'Wrong category?': 'Salah kategori?',
+  'Edit': 'Ubah',
   'Oops, my bad! Where should “{item}” go?':
       'Alamak, my bad! “{item}” ni patut masuk kategori mana?',
   'Keep it in {name}': 'Biar je dalam {name}',
@@ -591,6 +591,7 @@ const malay = <String, String>{
   '{money} added to {name}': '{money} ditambah ke {name}',
   'Amounts are hidden': 'Jumlah disembunyikan',
   'Show amounts': 'Tunjuk jumlah',
+  'Hide': 'Tutup',
   'Hide amounts': 'Sembunyikan jumlah',
   'Add a wallet': 'Tambah dompet',
   'New wallet': 'Dompet baharu',
@@ -1086,7 +1087,6 @@ const malay = <String, String>{
   'Curious where it all goes? Tap the big number at the top to look back, month by month.':
       'Curious tak duit pergi mana? Tekan je nombor besar kat atas tu, semua dah siap susun ikut bulan.',
   'Show me': 'Tunjuk',
-  'Quick tip': 'Tip sikit',
   'Typed something wrong? Hold your message to change or delete it.':
       'Tersalah taip? Tekan lama je mesej tu untuk tukar atau padam.',
   'Changed your mind? Just type “undo” and I’ll take back the last one.':

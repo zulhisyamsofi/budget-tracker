@@ -39,19 +39,20 @@ class BillChips extends StatelessWidget {
             onTap: () => _pay(context, bill, sen),
             colour: p.card,
             radius: 22,
-            padding: const EdgeInsets.fromLTRB(12, 11, 16, 11),
+            padding: const EdgeInsets.fromLTRB(10, 8, 13, 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              spacing: 8,
+              spacing: 6,
               children: [
-                Icon(Icons.radio_button_unchecked_rounded, color: p.link),
+                Icon(
+                  Icons.radio_button_unchecked_rounded,
+                  size: 20,
+                  color: p.link,
+                ),
                 Flexible(
                   child: Words(
                     '${bill.name} ${amount(sen)}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: chipStyle(context),
                   ),
                 ),
               ],

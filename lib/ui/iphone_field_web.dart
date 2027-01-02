@@ -49,7 +49,9 @@ class _IphoneFieldState extends State<IphoneField> {
   static const _line = 30.0, _around = 34.0;
   final _events = <StreamSubscription<web.Event>>[];
   web.HTMLElement? _element;
-  late double _height = _line * (widget.long ? 3 : 1) + _around;
+  late double _height = widget.chat
+      ? 50
+      : _line * (widget.long ? 3 : 1) + _around;
 
   /// Grows with its text, from the first number of lines to the second.
   bool get _grows => widget.code || widget.long;
@@ -120,7 +122,9 @@ class _IphoneFieldState extends State<IphoneField> {
   void _created(Object element) {
     final e = _element = element as web.HTMLElement;
     e
-      ..className = widget.chat || widget.search
+      ..className = widget.chat
+          ? 'field chat talk'
+          : widget.search
           ? 'field chat'
           : widget.long
           ? 'field long'

@@ -377,7 +377,6 @@ class Controller extends ChangeNotifier {
     // on this one, so changing it doesn't either.
     final paid = edit == null || walletSide(edit) != null;
     final moved = edit != null && edit.budget != budget;
-    final fixed = [if (moved) Setting('fixed', entry.id)];
     // A bill that was none would send the next one to the bills again.
     final noBill = [
       if (moved && edit.budget == billsBudget && edit.bill != null)
@@ -387,9 +386,9 @@ class Controller extends ChangeNotifier {
             b,
     ];
     return _change(
-      put: [...put, entry, if (!shared) ...fixed],
+      put: [...put, entry],
       remove: noBill,
-      side: [if (paid) _side(entry, label, wallet), ...fixed],
+      side: [if (paid) _side(entry, label, wallet)],
     );
   }
 

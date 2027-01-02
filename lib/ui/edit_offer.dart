@@ -93,13 +93,13 @@ class _EditPencilState extends State<EditPencil>
             height: 44,
             child: Center(
               child: Container(
-                width: 34,
-                height: 34,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
                   color: p.card,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.edit_rounded, size: 18, color: p.ink),
+                child: Icon(Icons.edit_rounded, size: 15, color: p.ink),
               ),
             ),
           ),

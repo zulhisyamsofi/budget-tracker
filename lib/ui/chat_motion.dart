@@ -16,6 +16,10 @@ const landingTime = Duration(milliseconds: 620);
 
 /// How long the dots of a reply show.
 const typingTime = Duration(milliseconds: 650);
+
+/// The corners of a message. The one that points at its writer is sharp.
+const bubbleRound = Radius.circular(19), bubbleTip = Radius.circular(5);
+
 const _pop = Duration(milliseconds: 340);
 
 /// From one message to the next when one text holds several.
@@ -309,8 +313,8 @@ class _AppReactionState extends State<AppReaction>
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: EmojiText(widget.emoji, size: 19),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: EmojiText(widget.emoji, size: 16),
         ),
       ),
     ),
@@ -428,13 +432,13 @@ class _DotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
         alignment: Alignment.centerLeft,
         child: Container(
           key: const ValueKey('typing'),
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: p.theirs,
             borderRadius: const BorderRadius.all(
-              Radius.circular(21),
-            ).copyWith(bottomLeft: const Radius.circular(6)),
+              Radius.circular(17),
+            ).copyWith(bottomLeft: bubbleTip),
           ),
           child: AnimatedBuilder(
             animation: _run,
@@ -453,10 +457,10 @@ class _DotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
     // One wave, passed from dot to dot.
     final up = max(0.0, sin(2 * pi * (_run.value * 2.4 - i * 0.16)));
     return Transform.translate(
-      offset: Offset(0, -5 * up),
+      offset: Offset(0, -4 * up),
       child: Container(
-        width: 8,
-        height: 8,
+        width: 7,
+        height: 7,
         decoration: BoxDecoration(
           color: colour.withValues(alpha: 0.45 + 0.55 * up),
           shape: BoxShape.circle,
@@ -517,12 +521,12 @@ class _FlightState extends State<Flight> with SingleTickerProviderStateMixin {
     final lost = there == null || !there.hasSize;
     var to = lost
         ? (from.topRight + Offset(-from.width * 0.6, -260)) &
-              Size(from.width * 0.6, 48)
+              Size(from.width * 0.6, 40)
         : local(there.localToGlobal(Offset.zero)) & there.size;
     // What joins a message goes to where its amount is, and melts in there.
     if (widget.joins && !lost) {
       to = Rect.fromLTRB(
-        max(to.left, to.right - 76),
+        max(to.left, to.right - 62),
         to.top,
         to.right,
         to.bottom,
@@ -542,7 +546,7 @@ class _FlightState extends State<Flight> with SingleTickerProviderStateMixin {
     final colour = _at(0, 0.1);
     final become = !widget.joins && !lost ? sent.bubble : null;
     final settled = become == null ? 0.0 : _at(0.32, 0.55);
-    const round = Radius.circular(24), sharp = Radius.circular(6);
+    const round = bubbleRound, sharp = bubbleTip;
     return Stack(
       // It may still be over the bar when the keyboard moves.
       clipBehavior: Clip.none,
@@ -570,14 +574,14 @@ class _FlightState extends State<Flight> with SingleTickerProviderStateMixin {
                           1 -
                           (become == null ? _at(0.4, 0.65) : _at(0.18, 0.36)),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Words(
                             sent.text,
                             lines: 1,
                             style: TextStyle(
-                              fontSize: 20 - 2 * shape,
+                              fontSize: 17 - 2 * shape,
                               fontWeight: FontWeight.w600,
                               color: Color.lerp(p.ink, p.onMine, colour),
                             ),
