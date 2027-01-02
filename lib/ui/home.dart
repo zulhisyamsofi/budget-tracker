@@ -279,8 +279,8 @@ class _DeleteCorner extends StatelessWidget {
         child: Align(
           alignment: Alignment.topRight,
           child: Container(
-            width: 26,
-            height: 26,
+            width: 18,
+            height: 18,
             margin: const EdgeInsets.all(5),
             decoration: const BoxDecoration(
               color: rowInk,
@@ -288,7 +288,7 @@ class _DeleteCorner extends StatelessWidget {
             ),
             child: const Icon(
               Icons.close_rounded,
-              size: 18,
+              size: 12,
               color: Colors.white,
             ),
           ),
