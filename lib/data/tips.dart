@@ -6,15 +6,15 @@ import 'models.dart';
 import 'order_parser.dart';
 import 'orders.dart';
 
-/// Something handy in the chat that is easy to miss, told as a message when
+/// Something handy in the chat that is easy to miss, told above the bar when
 /// this person just did something close to it. The first that fits is told.
 enum Tip { edit, undo, history, yesterday, category, wallet, ask, price, money }
 
-/// Each is told once, and only under the newest record, so it goes away with
-/// the next message. Tips and [Ideas] share one a day. Someone who already
+/// Each is told once, and only for the newest record. It goes away by itself, or
+/// with the next message. Tips and [Ideas] share one a day. Someone who already
 /// does what a tip is about never gets it.
 extension Tips on Controller {
-  /// The record each tip was told under. Empty once it is not needed.
+  /// The record each tip was told for. Empty once it is not needed.
   Map<String, String> get _told => {
     for (final s in (settings['tips'] ?? '').split(','))
       if (s.split(':') case [final tip, final entry]) tip: entry,
@@ -84,7 +84,7 @@ extension Tips on Controller {
 
   static final _usual = starterBudgets.keys.toSet();
 
-  /// What to tell under [newest], the last record in the talk.
+  /// What to tell after [newest], the last record in the talk.
   Tip? tipFor(Entry newest) {
     if (newest.kind != Kind.spend ||
         !canChange(newest) ||
@@ -107,7 +107,10 @@ extension Tips on Controller {
         .firstOrNull;
   }
 
-  /// Remembers that [tip] is on the screen under [entry].
+  /// It was read, or put away, so it doesn't come back.
+  void hideTip(Tip tip) => _keepTip(tip, '');
+
+  /// Remembers that [tip] is on the screen for [entry].
   void noteTip(Tip tip, Entry entry) {
     if (_told[tip.name] == entry.id) return;
     _keepTip(tip, entry.id);

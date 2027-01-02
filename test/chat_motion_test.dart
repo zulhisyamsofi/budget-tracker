@@ -201,10 +201,8 @@ void main() {
     await open(tester);
     await send(tester, 'Ayam 50');
     await run(tester, 2400);
-    await tester.tap(find.text('Wrong category?'));
-    await run(tester, 800);
-    expect(typing, findsOneWidget);
-    await run(tester, 1000);
+    await send(tester, 'wrong category');
+    await run(tester, 2400);
     await tester.tap(find.text('Eating out'));
     await run(tester, 800);
     expect(typing, findsOneWidget);
@@ -235,23 +233,23 @@ void main() {
   ) async {
     await open(tester);
     expect(pencil, findsNothing, reason: 'not next to old messages');
-    await send(tester, 'Lunch 18');
+    await send(tester, 'Salary 5000 bank');
     await run(tester, 640);
     expect(shows(tester), moreOrLessEquals(1, epsilon: 0.02));
     expect(
       tester.getRect(pencil).right,
-      lessThan(tester.getRect(find.text('Lunch')).left),
+      lessThan(tester.getRect(find.text('Salary')).left),
     );
     await run(tester, 1000);
     expect(shows(tester), moreOrLessEquals(0.8, epsilon: 0.03));
-    final at = tester.getRect(find.text('Lunch'));
+    final at = tester.getRect(find.text('Salary'));
     await run(tester, 2000);
     expect(shows(tester), moreOrLessEquals(0.4, epsilon: 0.03));
     await run(tester, 1800);
     expect(shows(tester), moreOrLessEquals(0.04, epsilon: 0.03));
     await run(tester, 280);
     expect(pencil, findsNothing);
-    final then = tester.getRect(find.text('Lunch'));
+    final then = tester.getRect(find.text('Salary'));
     expect(then.left, at.left, reason: 'the message stays where it was');
     expect(then.width, at.width);
 
@@ -262,13 +260,14 @@ void main() {
     expect(pencil, findsNothing, reason: 'it only shows once');
   });
 
-  testWidgets('the pencil changes the wallet, and does not come back', (
+  testWidgets('a spend has Edit under its reply, and no pencil', (
     tester,
   ) async {
     await open(tester);
     await send(tester, 'Lunch 18');
     await run(tester, 2400);
-    await tester.tap(pencil);
+    expect(pencil, findsNothing);
+    await tester.tap(find.text('Edit'));
     await run(tester, 1200);
     expect(find.text('Paid from'), findsOneWidget);
     await tester.tap(find.text('Cash').last);
@@ -304,7 +303,8 @@ void main() {
     await open(tester);
     await send(tester, 'Dinner 20, groceries 30');
     await run(tester, 1500);
-    expect(pencil, findsNWidgets(2));
+    // The link is only under the last one.
+    expect(pencil, findsOneWidget);
     await tester.pumpAndSettle();
     expect(pencil, findsNothing);
     await send(tester, 'Salary 5000 bank');
@@ -317,8 +317,9 @@ void main() {
     await run(tester, 1600);
     expect(pencil, findsNothing);
     await tester.tap(find.text('Fun').last);
-    await run(tester, 800);
-    expect(pencil, findsOneWidget);
+    await run(tester, 2400);
+    expect(pencil, findsNothing);
+    expect(find.text('Edit'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 
@@ -326,7 +327,7 @@ void main() {
     tester,
   ) async {
     await open(tester, still: true);
-    await send(tester, 'Lunch 18');
+    await send(tester, 'Salary 5000 bank');
     await run(tester, 2500);
     expect(shows(tester), moreOrLessEquals(0.5, epsilon: 0.05));
     await run(tester, 2600);

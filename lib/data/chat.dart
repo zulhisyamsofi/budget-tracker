@@ -327,14 +327,13 @@ extension Chat on Controller {
     });
   }
 
-  /// The last spend, while its category is still the app's guess.
-  String? get guessed {
+  /// The last spend, which has a link to change it. Not while a question came
+  /// after it.
+  String? get editable {
     final last = mySpends.firstOrNull;
     if (last == null) return null;
-    // One question at a time, but one further up is not in the way.
     if (waiting.any((w) => !w.isBefore(last.day, last.at))) return null;
-    final id = last.id;
-    return asked.contains(id) || settings['fixed'] == id ? null : id;
+    return last.id;
   }
 
   /// Asks which category [entry] belongs to. [said] is what the person wrote.

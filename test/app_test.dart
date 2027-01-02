@@ -192,14 +192,20 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     // Only the newest one offers it.
-    expect(find.text('Wrong category?'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
     await shot(tester, '70-reply');
-    await tap(tester, 'Wrong category?');
-    expect(find.text('Wrong category?'), findsNothing);
-    expect(find.textContaining('Where should “Ayam” go?'), findsOneWidget);
-    expect(find.text('Groceries'), findsNothing);
-    await shot(tester, '71-ask');
-    await tap(tester, 'Keep it in Groceries');
+    // The form, and no question in the chat.
+    await tap(tester, 'Edit');
+    expect(find.text('Change this'), findsOneWidget);
+    expect(data.waiting, isEmpty);
+    await shot(tester, '71-form');
+    await tap(tester, 'Fun');
+    await tap(tester, 'Save');
+    expect(data.book.entries.last.budget, 'fun');
+    expect(data.remembers(data.book.entries.last), isTrue);
+    expect(find.text('Edit'), findsOneWidget);
+    data.recategorise(data.book.entries.last, 'groceries');
+    await tester.pumpAndSettle();
     expect(reply('Groceries', '850'), findsOneWidget);
 
     await say('wrong category');
@@ -213,7 +219,6 @@ void main() {
       findsOneWidget,
     );
     expect(reply('Eating out', '432'), findsOneWidget);
-    expect(find.text('Wrong category?'), findsNothing);
     await shot(tester, '73-fixed');
     await tap(tester, 'Undo');
     expect(reply('Groceries', '850'), findsOneWidget);
@@ -494,9 +499,9 @@ void main() {
     expect(data.book.entries.last.label, 'Rug');
 
     // Sending goes back to the newest message.
-    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 500));
+    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 900));
     await tester.pumpAndSettle();
-    expect(reply('Home', '90'), findsNothing);
+    expect(reply('Home', '90').hitTestable(), findsNothing);
     await say('Sofa 900');
     expect(find.text('Don’t add this'), findsOneWidget);
     await tap(tester, 'Don’t add this');
@@ -874,11 +879,8 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       tester.platformDispatcher.textScaleFactorTestValue = text;
-      for (final layout in ['chat', 'grid']) {
-        data.set('layout', layout);
-        await tester.pumpAndSettle();
-        await shot(tester, '65-${size.width.toInt()}-$layout');
-      }
+      await tester.pumpAndSettle();
+      await shot(tester, '65-${size.width.toInt()}');
     }
   });
 

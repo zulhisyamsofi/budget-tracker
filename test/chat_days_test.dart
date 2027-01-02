@@ -264,7 +264,7 @@ void main() {
     await drag(1000);
     expect(label(), 'Yesterday');
     await shot(tester, 'en-3-scrolled');
-    await drag(950);
+    await drag(600);
     expect(label(), '19 December');
     await tester.pump(const Duration(seconds: 2));
     expect(label(), isNull);

@@ -66,7 +66,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.platformDispatcher.textScaleFactorTestValue = text;
     tester.platformDispatcher.accessibilityFeaturesTestValue =
-        FakeAccessibilityFeatures(disableAnimations: still);
+        FakeAccessibilityFeatures(
+          disableAnimations: still,
+          // With a screen reader a tip stays, so there is time to look at it.
+          accessibleNavigation: still,
+        );
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     await tester.runAsync(() async {
@@ -119,6 +123,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  final tab = find.byKey(const ValueKey('tip'));
   Finder says(String text) => find.textContaining(text);
 
   void ready(Controller c, {int sen = 100000}) {
@@ -206,14 +211,14 @@ void main() {
     }
     expect(says('Hold your message'), findsOneWidget);
     await say(tester, 'Groceries 20');
-    expect(find.text('Quick tip'), findsNothing);
+    expect(tab, findsNothing);
     expect(says('someone at home'), findsNothing, reason: 'one a day, of both');
     nextDay();
     await say(tester, 'Groceries 20');
     expect(says('someone at home'), findsOneWidget);
-    expect(find.text('Quick tip'), findsNothing);
+    expect(tab, findsNothing);
     await tap(tester, 'No, just me');
-    expect(find.text('Quick tip'), findsNothing);
+    expect(tab, findsNothing);
   });
 
   testWidgets('not for someone who does it already', (tester) async {
@@ -238,7 +243,7 @@ void main() {
     expect(told(), Tip.price);
     await say(tester, 'change it to 20');
     expect(data.book.entries.last.sen, 2000);
-    expect(find.text('Quick tip'), findsNothing);
+    expect(tab, findsNothing);
     nextDay();
     await say(tester, 'Lunch 7');
     expect(told(), Tip.money);
@@ -260,11 +265,18 @@ void main() {
     }
     await tap(tester, 'How much is left?');
     expect(says('You have RM'), findsOneWidget);
-    expect(find.text('Quick tip'), findsNothing);
+    expect(tab, findsNothing);
     expect(data.book.entries, hasLength(3));
   });
 
-  testWidgets('it comes after the reply, and nothing jumps before', (
+  /// Long enough for a tip to open or close.
+  Future<void> run(WidgetTester tester, int ms) async {
+    for (var i = 0; i < ms; i += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
+  testWidgets('it comes after the reply, and hides after five seconds', (
     tester,
   ) async {
     await open(tester, still: false, before: ready);
@@ -272,30 +284,56 @@ void main() {
     await say(tester, 'Lunch 10');
     await tester.enterText(find.byType(TextField).last, 'Lunch 12');
     await tester.pumpAndSettle();
-    double older() => tester.getTopLeft(find.text('Petrol')).dy;
-    var before = older();
     day = day.add(const Duration(minutes: 1));
     await tester.tap(find.bySemanticsLabel('Send'));
-    await tester.pump();
-    expect(older(), moreOrLessEquals(before, epsilon: 1));
-    await tester.pump(const Duration(milliseconds: 1000));
-    await tester.pump(const Duration(milliseconds: 700));
-    before = older();
-    await tester.pumpAndSettle();
-    expect(older(), lessThan(before - 60), reason: 'the tip took its room');
-    expect(says('Hold your message'), findsOneWidget);
-
-    // The tip makes way for a request, its room does not fall in.
+    await run(tester, 1750);
+    expect(tab, findsNothing, reason: 'the reply first');
     double newest() => tester.getTopLeft(find.text('Lunch').last).dy;
-    await tester.enterText(find.byType(TextField).last, 'How much is left?');
-    await tester.pumpAndSettle();
-    before = newest();
-    day = day.add(const Duration(minutes: 1));
-    await tester.tap(find.bySemanticsLabel('Send'));
-    await tester.pump();
-    expect(says('Hold your message'), findsNothing);
+    final before = newest();
+    await run(tester, 600);
+    expect(says('Hold your message'), findsOneWidget);
+    // On top of the bar, and never over a message.
+    final at = tester.getRect(tab);
+    final bar = tester.getRect(find.byType(TextField).last);
+    expect(at.bottom, moreOrLessEquals(bar.top, epsilon: 1));
+    expect(newest(), moreOrLessEquals(before - at.height, epsilon: 1));
+    await run(tester, 4000);
+    expect(tab, findsOneWidget);
+    await run(tester, 1500);
+    expect(tab, findsNothing);
     expect(newest(), moreOrLessEquals(before, epsilon: 1));
+
+    // It was told, so it is not there again after another page.
+    await tester.tap(find.text('Wallets'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    await run(tester, 2500);
+    expect(tab, findsNothing);
+    await say(tester, 'Lunch 9');
+    await run(tester, 2500);
+    expect(tab, findsNothing, reason: 'one a day');
+  });
+
+  testWidgets('the cross hides it at once', (tester) async {
+    await open(tester, before: ready);
+    for (final said in ['Petrol 10', 'Lunch 10', 'Lunch 12']) {
+      await say(tester, said);
+    }
+    expect(tab, findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Hide'));
+    await tester.pumpAndSettle();
+    expect(tab, findsNothing);
+    expect(told(), isNull);
+  });
+
+  testWidgets('it waits for a screen reader', (tester) async {
+    await open(tester, before: ready);
+    for (final said in ['Petrol 10', 'Lunch 10', 'Lunch 12']) {
+      await say(tester, said);
+    }
+    await run(tester, 9000);
+    expect(tab, findsOneWidget);
   });
 
   testWidgets('the big number, unless it was tapped before', (tester) async {

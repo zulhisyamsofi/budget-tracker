@@ -543,7 +543,6 @@ class Controller extends ChangeNotifier {
     final paid = edit == null || personal.entries.any((e) => e.id == edit.id);
     final moved = edit != null && edit.budget != budget;
     _putEntry(parts, entry, share: share, paid: paid);
-    if (moved) parts.put.add(Setting('fixed', entry.id));
     // A bill that was none would send the next one to the bills again.
     if (moved && isBills(edit.budget) && edit.bill != null) {
       for (final b in book.bills) {

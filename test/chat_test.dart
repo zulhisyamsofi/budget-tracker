@@ -352,15 +352,13 @@ void main() {
     test('is remembered, and can be undone', () {
       c.say('Ayam 50');
       final id = c.book.entries.single.id;
-      expect(c.guessed, id);
       Undo? undo;
       c.say('should be eating out', onFixed: (_, u) => undo = u);
       expect(c.remembers(c.book.entries.single), isTrue);
-      expect(c.guessed, isNull);
+      expect(c.editable, id);
       check('ayam 9', 900, 'Ayam', 'eating');
       undo!();
       expect(of('Ayam'), 'groceries');
-      expect(c.guessed, id);
     });
 
     test('a bill that was none is forgotten', () {
@@ -375,7 +373,7 @@ void main() {
     test('its question gives way', () {
       c.say('Ayam 50');
       c.askToFix(c.book.entries.single);
-      expect(c.guessed, isNull);
+      expect(c.editable, isNull);
       c.say('pets');
       expect(c.waiting.single.tried, 'pets');
       c.say('Lunch 18');

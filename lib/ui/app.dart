@@ -529,8 +529,7 @@ class _ShellState extends State<Shell> {
     Widget tab(Tabs tab, Widget child, {String? label}) {
       // The family page is a part of Settings.
       final on =
-          tab == showTab ||
-          tab == Tabs.settings && showTab == Tabs.people;
+          tab == showTab || tab == Tabs.settings && showTab == Tabs.people;
       return TurningColour(
         on ? p.back : p.ink,
         builder: (ink) => Aimed(

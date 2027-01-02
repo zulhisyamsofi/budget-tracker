@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'emoji_text.dart';
+import 'chat_motion.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'scope.dart';
@@ -287,7 +288,7 @@ class _CoinHopState extends State<CoinHop> with SingleTickerProviderStateMixin {
           text,
           lines: 1,
           style: TextStyle(
-            fontSize: 15,
+            fontSize: 13,
             fontWeight: FontWeight.w700,
             color: p.ink,
           ),
@@ -298,13 +299,13 @@ class _CoinHopState extends State<CoinHop> with SingleTickerProviderStateMixin {
       child: Align(
         alignment: Alignment.centerLeft,
         child: Container(
-          height: 54,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: p.card,
             borderRadius: const BorderRadius.all(
-              Radius.circular(24),
-            ).copyWith(bottomLeft: const Radius.circular(6)),
+              bubbleRound,
+            ).copyWith(bottomLeft: bubbleTip),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -312,7 +313,7 @@ class _CoinHopState extends State<CoinHop> with SingleTickerProviderStateMixin {
             children: [
               name(widget.from, gives: true),
               CustomPaint(
-                size: const Size(92, 54),
+                size: const Size(92, 46),
                 painter: _Painter(_run, (canvas, size) {
                   _paint(canvas, size, p);
                 }),

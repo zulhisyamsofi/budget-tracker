@@ -432,17 +432,17 @@ class _LandedState extends State<_Landed> with SingleTickerProviderStateMixin {
         onTap: _mine ? widget.onTap : null,
         colour: scope.palette.card,
         radius: 16,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
           children: [
-            EmojiText(key: _face, r.emoji, size: 14),
+            EmojiText(key: _face, r.emoji, size: 12),
             Flexible(
               child: Text(
                 _mine ? tr('You') : family.nameOf(r.by),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),

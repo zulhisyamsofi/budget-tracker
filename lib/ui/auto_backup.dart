@@ -69,11 +69,8 @@ class BackupNudge extends StatelessWidget {
           colour: colour,
           ink: ink,
           radius: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text(
-            text,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
+          padding: chipPadding(context),
+          child: Text(text, style: chipStyle(context)),
         );
     final on = scope.data.backup.on;
     return Wrap(
