@@ -10,7 +10,6 @@ import '../data/money.dart';
 import '../data/recap.dart';
 import 'budget_sheets.dart';
 import 'emoji_text.dart';
-import 'grid_motion.dart';
 import 'motion.dart';
 import 'palette.dart';
 import 'recap.dart';

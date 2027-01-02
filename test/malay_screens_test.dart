@@ -277,12 +277,9 @@ void main() {
       await tester.pumpAndSettle();
       await tap('Paparan');
       await shot('29-appearance');
-      await tap('Grid');
       await tap('Lihat bajet saya');
-      await shot('30-grid');
       await tap(find.textContaining('baki untuk'));
       await shot('31-history');
-      data.set('layout', 'chat');
       if (data.family.available) {
         data.set('space', 'family');
         await tester.pumpAndSettle();

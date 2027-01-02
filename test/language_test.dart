@@ -14,7 +14,6 @@ import 'package:budget_tracker/data/spend_parser.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/history.dart';
 import 'package:budget_tracker/ui/emoji_picker.dart';
-import 'package:budget_tracker/ui/palette.dart';
 import 'package:budget_tracker/ui/reactions.dart';
 import 'package:budget_tracker/ui/settings.dart';
 import 'package:budget_tracker/ui/widgets.dart';
@@ -73,7 +72,6 @@ void main() {
     ...modes.values,
     ...reactionChoices.values,
     for (final (_, name) in emojiGroups) name,
-    for (final look in looks.values) look.name,
     copyright,
     ...bugKinds,
     for (final note in [...disclaimer, ...privacy, ...rights]) ...[

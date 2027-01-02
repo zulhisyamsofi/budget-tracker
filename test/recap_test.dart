@@ -236,32 +236,6 @@ void main() {
     await rest(tester);
   });
 
-  testWidgets('the grid shows one card at a time', (tester) async {
-    await open(tester, DateTime(2027, 1, 2, 9));
-    data.set('layout', 'grid');
-    await tester.pumpAndSettle();
-    expect(find.textContaining('still to pay'), findsNothing);
-    await shot(tester, shots, '4-grid-recap');
-    await tester.tap(find.text('December is wrapped up!'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Start January'));
-    await tester.pumpAndSettle();
-    expect(find.text('3 bills still to pay'), findsOneWidget);
-    await shot(tester, shots, '5-grid-bills');
-    await tester.tap(find.text('3 bills still to pay'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Claude'));
-    await tester.pumpAndSettle();
-    await shot(tester, shots, '6-sheet');
-    await tester.tap(find.text('Rent'));
-    await tester.tap(find.text('Electricity'));
-    await tester.pumpAndSettle();
-    expect(find.text('All paid'), findsOneWidget);
-    await tester.tap(find.text('Done'));
-    await rest(tester);
-    expect(find.textContaining('still to pay'), findsNothing);
-  });
-
   for (final (size, text) in [
     (const Size(320, 568), 1.0),
     (const Size(360, 640), 1.6),
@@ -292,11 +266,7 @@ void main() {
       await showDecember();
       await shot(tester, shots, '9-${size.width.toInt()}-recap');
       await tester.tap(find.text('Start January'));
-      data.set('layout', 'grid');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('3 bills still to pay'));
-      await tester.pumpAndSettle();
-      await shot(tester, shots, '9-${size.width.toInt()}-sheet');
     });
   }
 

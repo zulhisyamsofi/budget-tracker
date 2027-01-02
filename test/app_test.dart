@@ -418,7 +418,7 @@ void main() {
     await shot(tester, '91-wallets');
     Color? total() => tester.widget<MoneyText>(find.byType(MoneyText)).colour;
     expect(data.book.allWallets, isNegative);
-    expect(total(), looks[defaultLook]!.light.down);
+    expect(total(), lookOf(const {}, dark: false).down);
     await tap(tester, 'Add what you have now');
     await type(tester, 0, '1,200');
     await tap(tester, 'Save');
@@ -625,7 +625,7 @@ void main() {
       await tester.pump(Duration(milliseconds: ms));
       expect(
         tester.widget<Text>(find.text('−RM 18').last).style!.color,
-        looks['blue']!.light.down,
+        lookOf(const {}, dark: false).down,
       );
       await shot(tester, '87-falling-$ms');
     }
@@ -669,23 +669,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('+'), findsNothing);
     await tester.pumpAndSettle();
-  });
-
-  test('red and green can be read in every look', () {
-    double ratio(Color a, Color b) {
-      final l = [a.computeLuminance(), b.computeLuminance()]..sort();
-      return (l[1] + 0.05) / (l[0] + 0.05);
-    }
-
-    for (final look in looks.values) {
-      for (final p in [look.light, look.dark]) {
-        for (final colour in [p.down, p.up]) {
-          for (final back in [p.back, p.card]) {
-            expect(ratio(colour, back), greaterThan(4.5), reason: look.name);
-          }
-        }
-      }
-    }
   });
 
   testWidgets('wallets, debts and savings', (tester) async {
@@ -1248,14 +1231,15 @@ void main() {
     await tap(tester, 'Appearance');
     await shot(tester, '13-appearance');
     await tap(tester, 'Dark');
-    await tap(tester, 'Navy and pink');
-    await tap(tester, 'Grid');
     await tap(tester, 'See my budget');
-    await shot(tester, '14-grid-dark');
-    await tap(tester, find.bySemanticsLabel('Add to Transport'));
-    await type(tester, 0, '20');
-    expect(find.text('RM 20 for Transport, in Transport'), findsOneWidget);
-    await tap(tester, 'Save');
+    await shot(tester, '14-dark');
+    data.spend(
+      sen: 2000,
+      name: 'Transport',
+      budget: 'transport',
+      wallet: data.wallets.first.id,
+    );
+    await tester.pumpAndSettle();
     expect(data.book.entries.single.budget, 'transport');
 
     await tap(tester, find.bySemanticsLabel('Settings'));
@@ -1302,11 +1286,15 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    void looksLike(Color back, {required bool grid}) {
+    void looksLike(int back) {
       final page = tester.element(find.byType(Scaffold).first);
-      expect(Theme.of(page).scaffoldBackgroundColor, back);
-      expect(find.text('Budgets'), grid ? findsOneWidget : findsNothing);
-      expect(find.text('Chat'), grid ? findsNothing : findsOneWidget);
+      expect(Theme.of(page).scaffoldBackgroundColor, solid(back));
+    }
+
+    Future<void> background(String code) async {
+      await tap(tester, find.textContaining('Background in'));
+      await type(tester, 0, code);
+      await tap(tester, 'Use this colour');
     }
 
     await open(tester);
@@ -1327,23 +1315,21 @@ void main() {
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Appearance');
     await tap(tester, 'Dark');
-    await tap(tester, 'Navy and pink');
-    await tap(tester, 'Grid');
+    await background('#121a38');
     await tap(tester, 'See my budget');
-    looksLike(looks['navy']!.dark.back, grid: true);
-    await shot(tester, '15-family-grid-dark');
+    looksLike(0x121A38);
+    await shot(tester, '15-family-dark');
 
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Your family');
-    looksLike(looks['navy']!.dark.back, grid: true);
+    looksLike(0x121A38);
     await tap(tester, find.byTooltip('Back'));
     await tap(tester, 'Appearance');
     await tap(tester, 'Light');
-    await tap(tester, 'Green and lime');
+    await background('F2F6EA');
     await shot(tester, '16-family-appearance');
-    await tap(tester, 'Chat');
     await tap(tester, 'See my budget');
-    looksLike(looks['lime']!.light.back, grid: false);
+    looksLike(0xF2F6EA);
 
     // It stays on this phone, also after closing the app.
     expect(data.family.unsent, isFalse);
@@ -1357,7 +1343,7 @@ void main() {
     }
     expect(saved, isTrue);
     await start();
-    looksLike(looks['lime']!.light.back, grid: false);
+    looksLike(0xF2F6EA);
   });
 
   testWidgets('a full budget in every look, on small and large screens', (
@@ -1382,31 +1368,7 @@ void main() {
     spend(23, 'Lunch', 'eating', 1800);
     await tester.pumpAndSettle();
     await shot(tester, '20-chat');
-    data.set('layout', 'grid');
-    await tester.pumpAndSettle();
-    await shot(tester, '21-grid');
-    // From 90% of the plan, the share spent is red. The plan is RM 4,180.
-    Color? share(String text) =>
-        (tester.widget<Text>(find.textContaining(text)).textSpan! as TextSpan)
-            .style!
-            .color;
-    expect(share('43%'), isNull);
-    for (final (sen, text, red) in [
-      (192850, '89%', false),
-      (195000, '90%', true),
-    ]) {
-      final undo = data.spend(
-        sen: sen,
-        name: 'Trip',
-        budget: 'fun',
-        wallet: bank,
-      );
-      await tester.pumpAndSettle();
-      expect(share(text), red ? looks['blue']!.light.down : null);
-      await shot(tester, '21a-$text');
-      undo();
-    }
-    // More than the whole plan: both layouts go below zero.
+    // More than the whole plan: it goes below zero.
     final undo = data.spend(
       sen: 300000,
       name: 'Sofa',
@@ -1415,21 +1377,20 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('−RM 631.50'), findsOneWidget);
-    await shot(tester, '21b-grid-over');
-    data.set('layout', 'chat');
-    await tester.pumpAndSettle();
-    expect(find.text('−RM 631.50'), findsOneWidget);
     expect(find.textContaining('over budget'), findsOneWidget);
     await shot(tester, '21c-chat-over');
-    data.set('layout', 'grid');
     undo();
-    data.dontAskForBackup(); // Its offer comes before last week.
+    // The backup offer and a tip come before last week.
+    data.dontAskForBackup();
+    data.set('ideaDay', data.today);
     await tester.pumpAndSettle();
     await tap(tester, 'See how you did');
     await shot(tester, '22-week');
     await tap(tester, 'Back');
+    await tap(tester, 'All categories');
     await tap(tester, 'Bills');
     await shot(tester, '23-bills');
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
     for (final (size, text) in [
       (const Size(320, 568), 1.0),
@@ -1439,22 +1400,15 @@ void main() {
     ]) {
       tester.view.physicalSize = size;
       tester.platformDispatcher.textScaleFactorTestValue = text;
-      for (final layout in ['chat', 'grid']) {
-        data.set('layout', layout);
-        await tester.pumpAndSettle();
-        await shot(tester, '30-${size.width.toInt()}-$layout');
-        await tap(tester, layout == 'chat' ? 'Chat' : 'Budgets');
-        for (final t in ['Wallets', 'Owed', 'Savings']) {
-          await tap(tester, t);
-        }
-        await tap(tester, find.bySemanticsLabel('Settings'));
-        await tap(tester, 'Appearance');
-        await tap(tester, layout == 'chat' ? 'Chat' : 'Budgets');
-      }
-    }
-    for (final look in looks.keys) {
-      data.set('colour', look);
       await tester.pumpAndSettle();
+      await shot(tester, '30-${size.width.toInt()}-chat');
+      for (final t in ['Chat', 'Wallets', 'Owed', 'Savings']) {
+        await tap(tester, t);
+      }
+      await tap(tester, find.bySemanticsLabel('Settings'));
+      await tap(tester, 'Appearance');
+      await shot(tester, '30-${size.width.toInt()}-appearance');
+      await tap(tester, 'Chat');
     }
     expect(decodeBackup(encodeBackup(data.book.items, data.now)), isNotEmpty);
   });

@@ -660,11 +660,6 @@ void main() {
     }
     await show(data);
     await shot(tester, 'b1-offer');
-    data.set('layout', 'grid');
-    await settle(tester);
-    await shot(tester, 'b1-offer-grid');
-    data.set('layout', 'chat');
-    await settle(tester);
     await tap(tester, 'Yes, keep them safe');
     await shot(tester, 'b2-turn-on');
     await tap(tester, 'Turn on');

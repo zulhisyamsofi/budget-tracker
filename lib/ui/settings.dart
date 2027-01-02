@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../data/colours.dart';
 import '../data/language.dart';
 import '../data/backup.dart';
 import '../data/models.dart';
 import 'about.dart';
 import 'auto_backup.dart';
+import 'colour_picker.dart';
 import 'import.dart';
 import 'motion.dart';
 import 'palette.dart';
@@ -59,9 +59,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         RowCard(
           tr('Appearance'),
           sub: [
-            tr((looks[s['colour']] ?? looks[defaultLook]!).name),
+            ownColours(s) ? tr('Your own colours') : tr('The usual colours'),
             tr(modes[s['mode']] ?? tr('Auto')).toLowerCase(),
-            s['layout'] == 'grid' ? tr('Grid') : tr('Chat'),
           ].join(', '),
           icon: Icons.chevron_right_rounded,
           onTap: () => setState(() => _appearance = true),
@@ -351,114 +350,57 @@ class Appearance extends StatelessWidget {
     final scope = Scope.of(context);
     final p = scope.palette;
     final s = scope.data.settings;
-    final grid = s['layout'] == 'grid';
-    final colour = looks.containsKey(s['colour']) ? s['colour'] : defaultLook;
 
-    Widget layout(String key, String name, bool on, List<Widget> preview) =>
-        Expanded(
-          child: Tap(
-            onTap: () => scope.data.set('layout', key),
-            selected: on,
-            colour: on ? p.ink : p.card,
-            ink: on ? p.back : p.ink,
-            radius: 26,
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              spacing: 10,
-              children: [
-                Container(
-                  height: 84,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: p.back,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 5,
-                    children: preview,
-                  ),
-                ),
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-    Widget bar(Color c, double width, Alignment side) => Align(
-      alignment: side,
-      child: FractionallySizedBox(
-        widthFactor: width,
-        child: Container(
-          height: 17,
-          decoration: BoxDecoration(
-            color: c,
-            borderRadius: BorderRadius.circular(9),
+    Widget row(
+      String title,
+      String key,
+      Color colour,
+      Palette Function(Color) look,
+    ) => Tap(
+      key: ValueKey(key),
+      onTap: () => openSheet(
+        context,
+        ColourSheet(
+          title: title,
+          start: colour,
+          look: look,
+          onPick: (picked) => Spread.show(
+            context,
+            () => scope.data.set(key, writeColour(picked)),
           ),
         ),
       ),
+      colour: p.card,
+      radius: 22,
+      padding: const EdgeInsets.fromLTRB(16, 10, 14, 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 42),
+        child: Row(
+          spacing: 14,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: colour,
+                shape: BoxShape.circle,
+                border: Border.all(color: p.quiet.withValues(alpha: 0.5)),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: p.quiet),
+          ],
+        ),
+      ),
     );
-
-    Widget swatch(String key, Look look) {
-      final on = key == colour;
-      final q = scope.dark ? look.dark : look.light;
-      final edge = on ? p.back : p.card;
-      Widget dot(Color c) => Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: c == Colors.white ? const Color(0xFFFFB9A3) : c,
-          shape: BoxShape.circle,
-          border: Border.all(color: edge, width: 2),
-        ),
-      );
-      return Tap(
-        onTap: () {
-          if (on) return;
-          Spread.show(context, () => scope.data.set('colour', key));
-        },
-        selected: on,
-        colour: on ? p.ink : p.card,
-        ink: on ? p.back : p.ink,
-        radius: 27,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-          child: Row(
-            spacing: 8,
-            children: [
-              SizedBox(
-                width: 46,
-                child: Stack(
-                  children: [
-                    dot(q.mine),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 18),
-                      child: dot(q.theirs),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  tr(look.name),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    height: 1.15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
 
     return Screen(
       bottom: BigButton(
@@ -478,21 +420,8 @@ class Appearance extends StatelessWidget {
             Expanded(child: Text(tr('Appearance'), style: big(32))),
           ],
         ),
-        _Heading(tr('Layout')),
-        Row(
-          spacing: 8,
-          children: [
-            layout('chat', tr('Chat'), !grid, [
-              bar(p.theirs, 0.6, Alignment.centerLeft),
-              bar(p.mine, 0.48, Alignment.centerRight),
-              bar(p.mine, 0.66, Alignment.centerRight),
-            ]),
-            layout('grid', tr('Grid'), grid, [
-              for (final id in ['groceries', 'eating', 'transport'])
-                bar(solid(usualColours[id]!), 1, Alignment.center),
-            ]),
-          ],
-        ),
+        const SizedBox(height: 16),
+        ChatSample(p),
         _Heading(tr('Light or dark')),
         Choice(
           {for (final MapEntry(:key, :value) in modes.entries) key: tr(value)},
@@ -502,20 +431,50 @@ class Appearance extends StatelessWidget {
             Spread.show(context, () => scope.data.set('mode', mode));
           },
         ),
-        _Heading(tr('Colour')),
-        LayoutBuilder(
-          builder: (context, box) => Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final MapEntry(:key, :value) in looks.entries)
-                SizedBox(
-                  width: (box.maxWidth - 6.01) / 2,
-                  child: swatch(key, value),
-                ),
-            ],
-          ),
+        _Heading(tr('Colours')),
+        row(
+          tr('Your messages'),
+          mineKey,
+          p.mine,
+          (c) => Palette(mine: c, theirs: p.theirs, back: p.back),
         ),
+        const SizedBox(height: 8),
+        row(
+          tr('Replies'),
+          theirsKey,
+          p.theirs,
+          (c) => Palette(mine: p.mine, theirs: c, back: p.back),
+        ),
+        const SizedBox(height: 8),
+        row(
+          scope.dark ? tr('Background in dark') : tr('Background in light'),
+          backKey(dark: scope.dark),
+          p.back,
+          (c) => Palette(mine: p.mine, theirs: p.theirs, back: c),
+        ),
+        if (ownColours(s))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+              child: LinkButton(
+                tr('Back to the usual colours'),
+                onTap: () {
+                  final before = {for (final k in colourKeys) k: s[k] ?? ''};
+                  void put(Map<String, String> all) =>
+                      all.forEach(scope.data.set);
+                  Spread.show(
+                    context,
+                    () => put({for (final k in colourKeys) k: ''}),
+                  );
+                  scope.notice.show(
+                    tr('The usual colours are back'),
+                    () => put(before),
+                  );
+                },
+              ),
+            ),
+          ),
       ],
     );
   }

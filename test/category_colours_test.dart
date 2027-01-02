@@ -136,16 +136,17 @@ void main() {
   });
 
   test('every name is easy to read on every reply', () {
-    for (final look in looks.values) {
-      for (final p in [look.light, look.dark]) {
-        for (final b in many) {
-          final ink = inkOf(rowColour(b, many), p.theirs);
-          expect(
-            contrast(ink, p.theirs),
-            greaterThanOrEqualTo(4.5),
-            reason: '${look.name}, ${b.id}',
-          );
-        }
+    // Any colour can be picked for the replies.
+    for (var i = 0; i < 1000; i += 7) {
+      final theirs = solid(
+        (i ~/ 100) * 0x1C0000 + (i ~/ 10 % 10) * 0x1C00 + i % 10 * 0x1C,
+      );
+      for (final b in many) {
+        expect(
+          contrast(inkOf(rowColour(b, many), theirs), theirs),
+          greaterThanOrEqualTo(4.5),
+          reason: '$theirs, ${b.id}',
+        );
       }
     }
   });
@@ -268,7 +269,7 @@ void main() {
     await open(tester);
     final inks = categoryInks(
       data.book.budgets,
-      looks[defaultLook]!.light.theirs,
+      lookOf(const {}, dark: false).theirs,
     );
     expect(inkIn(tester, 'RM 436', 'Eating out'), inks['Eating out']);
     await shot(tester, '1-chat-light');
@@ -375,19 +376,6 @@ void main() {
     data.set('mode', 'dark');
     await tester.pumpAndSettle();
     await shot(tester, '5-category-dark');
-  });
-
-  testWidgets('every theme', (tester) async {
-    await open(tester);
-    for (final look in looks.keys) {
-      for (final mode in ['light', 'dark']) {
-        data
-          ..set('colour', look)
-          ..set('mode', mode);
-        await tester.pumpAndSettle();
-        await shot(tester, 'theme-$look-$mode');
-      }
-    }
   });
 
   testWidgets('saved things have a pencil in their fields, new ones do not', (

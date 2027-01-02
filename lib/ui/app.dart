@@ -160,9 +160,8 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
           WidgetsBinding.instance.platformDispatcher.platformBrightness ==
               Brightness.dark,
       };
-      final look = looks[settings['colour']] ?? looks[defaultLook]!;
-      final p = dark ? look.dark : look.light;
-      final brightness = dark ? Brightness.dark : Brightness.light;
+      final p = lookOf(settings, dark: dark);
+      final brightness = p.dark ? Brightness.dark : Brightness.light;
       return Scope(
         data: data,
         palette: p,
@@ -195,7 +194,9 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
               Spread(child: IphoneKeyboardRoom(child: child!)),
           home: AnnotatedRegion(
             value:
-                (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                (p.dark
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark)
                     .copyWith(
                       statusBarColor: Colors.transparent,
                       systemNavigationBarColor: p.back,
@@ -521,7 +522,6 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final grid = scope.data.settings['layout'] == 'grid';
     final family = scope.data.family;
     // On the way into a family there is only that page.
     final intro = scope.data.joining;
@@ -559,7 +559,7 @@ class _ShellState extends State<Shell> {
     }
 
     final tabs = [
-      (Tabs.home, grid ? tr('Budgets') : tr('Chat')),
+      (Tabs.home, tr('Chat')),
       (Tabs.wallets, tr('Wallets')),
       (Tabs.owed, tr('Owed')),
       (Tabs.savings, tr('Savings')),
@@ -585,7 +585,7 @@ class _ShellState extends State<Shell> {
     return ListenableBuilder(
       listenable: _draft,
       builder: (context, page) => PopScope(
-        canPop: home && (grid || _draft.text.trim().isEmpty),
+        canPop: home && _draft.text.trim().isEmpty,
         onPopInvokedWithResult: (popped, _) {
           if (popped) return;
           if (intro) return leaveIntro();
