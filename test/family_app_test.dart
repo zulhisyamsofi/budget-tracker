@@ -616,6 +616,46 @@ void main() {
     expect(find.text('Set a budget'), findsOneWidget);
     await tap(tester, 'Not now');
     expect(data.book.entries.single.sen, 5000);
+
+    // Colours go with the phone. A shared category is deleted for everyone.
+    for (final (key, code) in [
+      ('mode', 'light'),
+      ('chat1', '12204A'),
+      ('chat2', 'FF9DBB'),
+      ('back', 'E2F4F1'),
+    ]) {
+      data.set(key, code);
+    }
+    await settle(tester);
+    Color page() => Theme.of(
+      tester.element(find.byType(Scaffold).first),
+    ).scaffoldBackgroundColor;
+    expect(page(), const Color(0xFFE2F4F1));
+    await shot(tester, '47-family-colours');
+    data.shareBudget(data.book.budget('groceries')!, past: true);
+    await settle(tester);
+    expect(data.book.budgets, hasLength(6));
+    await tap(tester, 'All categories');
+    await tester.longPress(find.text('Groceries').last);
+    await settle(tester);
+    await shot(tester, '48-family-held');
+    await tap(tester, find.bySemanticsLabel('Delete Groceries'));
+    await shot(tester, '49-family-asks');
+    await tap(tester, 'Delete');
+    expect(data.book.budgets, hasLength(5));
+    expect(data.family.book.goneBudgets.single.name, 'Groceries');
+    expect(data.book.entries.single.sen, 5000);
+    await shot(tester, '50-family-none');
+    await tap(tester, find.byTooltip('Close'));
+    [...data.book.budgets].forEach(data.removeBudget);
+    await settle(tester);
+    await type(tester, 0, 'Lunch 18');
+    await tap(tester, find.bySemanticsLabel('Send'));
+    await shot(tester, '51-personal-none');
+    await tap(tester, '+ Eating out');
+    expect(data.personal.budgets.single.id, 'eating');
+    expect(data.family.book.budgets, isEmpty);
+    await shot(tester, '52-personal-first');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });
