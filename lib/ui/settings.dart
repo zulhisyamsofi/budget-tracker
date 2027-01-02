@@ -364,6 +364,11 @@ class Appearance extends StatelessWidget {
           title: title,
           start: colour,
           look: look,
+          common: key == mineKey || key == theirsKey
+              ? chatColours
+              : scope.dark
+              ? darkBacks
+              : lightBacks,
           onPick: (picked) => Spread.show(
             context,
             () => scope.data.set(key, writeColour(picked)),
