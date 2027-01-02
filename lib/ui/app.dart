@@ -527,7 +527,10 @@ class _ShellState extends State<Shell> {
     final intro = scope.data.joining;
     final showTab = !family.inside && _tab == Tabs.people ? Tabs.home : _tab;
     Widget tab(Tabs tab, Widget child, {String? label}) {
-      final on = tab == showTab;
+      // The family page is a part of Settings.
+      final on =
+          tab == showTab ||
+          tab == Tabs.settings && showTab == Tabs.people;
       return TurningColour(
         on ? p.back : p.ink,
         builder: (ink) => Aimed(
