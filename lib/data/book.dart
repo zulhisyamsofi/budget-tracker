@@ -252,6 +252,30 @@ class Book {
             ),
       );
 
+  /// [leftTotal] in its two parts, which add up to it. The shared one is the
+  /// same for everyone in the family. Null unless there are budgets with an
+  /// amount on both sides.
+  ({int private, int shared})? leftParts(String month) {
+    if (planned.every((b) => b.shared) || planned.every((b) => !b.shared)) {
+      return null;
+    }
+    final ours = {
+      for (final b in everyBudget)
+        if (b.shared) b.id,
+    };
+    final shared =
+        planned
+            .where((b) => b.shared)
+            .fold<int>(0, (sum, b) => sum + b.monthly) -
+        spends(month)
+            .where((e) => ours.contains(e.budget))
+            .fold<int>(0, (s, e) => s + e.sen) +
+        goneBudgets
+            .where((b) => b.shared)
+            .fold<int>(0, (sum, b) => sum + min(b.monthly, spent(b.id, month)));
+    return (private: leftTotal(month) - shared, shared: shared);
+  }
+
   /// What the budgets still need in [month]. [amounts] stands in for monthly
   /// amounts not saved yet. Money already spent has left the wallets, so a
   /// budget that went over needs nothing more.

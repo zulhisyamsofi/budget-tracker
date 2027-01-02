@@ -513,6 +513,42 @@ void main() {
     await check();
   });
 
+  test('the big number has a private and a shared part', () async {
+    await phone(
+      own: [
+        const Budget('fun', name: 'Fun', monthly: 10000),
+        const Budget('pets', name: 'Pets', monthly: 5000),
+        paid('p1', 1000, budget: 'fun', wallet: 'w'),
+        paid('p2', 700, budget: 'pets', wallet: 'w'),
+        paid('p3', 200, budget: 'health', wallet: 'w'),
+      ],
+      ours: [
+        const Budget('groceries', name: 'Groceries', monthly: 90000),
+        const Budget('trips', name: 'Trips', monthly: 20000),
+        paid('f1', 3000, by: 'her'),
+        paid('f2', 500, budget: 'trips', by: 'me'),
+      ],
+    );
+    void parts(int private, int shared) {
+      expect(c.book.leftParts('2026-12'), (private: private, shared: shared));
+      expect(c.book.leftTotal('2026-12'), private + shared);
+    }
+
+    parts(15000 - 1900, 110000 - 3500);
+    // Only the amount moves over. What was spent in it is still private.
+    final undo = c.shareBudget(c.book.budget('pets')!).undo;
+    parts(10000 - 1900, 115000 - 3500);
+    undo();
+    final back = c.removeBudget(c.book.budget('trips')!);
+    parts(15000 - 1900, 90000 - 3000);
+    back();
+    c.removeBudget(c.book.budget('~fun')!);
+    parts(5000 - 900, 110000 - 3500);
+    // One side only needs no parts.
+    c.removeBudget(c.book.budget('pets')!);
+    expect(c.book.leftParts('2026-12'), isNull);
+  });
+
   test('a month looks back on both', () async {
     await phone(
       own: [

@@ -216,6 +216,11 @@ void main() {
       ..say('Rice 30 Maybank');
     await tester.pumpAndSettle();
     expect(data.family.book.entries, hasLength(3));
+    String split() => tester
+        .widget<Text>(find.textContaining('Private\u00a0RM'))
+        .data!
+        .replaceAll('\u00a0', ' ');
+    expect(split(), 'Private RM 518.50 · Shared RM 1,540');
     await shot(tester, 'o2-chat');
     await tap(tester, 'All categories');
     await shot(tester, 'o3-categories');

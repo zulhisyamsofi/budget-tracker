@@ -885,6 +885,24 @@ class _ChatState extends State<_Chat> {
                   onTap: widget.onHistory,
                 ),
               ),
+            if (screen.maxHeight >= 300)
+              if (book.leftParts(scope.data.month) case final parts?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Quiet(
+                      // It only breaks between the two.
+                      tr('Private {private} · Shared {shared}', {
+                            'private': rm(parts.private),
+                            'shared': rm(parts.shared),
+                          })
+                          .replaceAll(' ', '\u00a0')
+                          .replaceAll('\u00a0·\u00a0', ' · '),
+                      size: 14,
+                    ),
+                  ),
+                ),
             // On a small phone, or one on its side, it only makes way for the
             // keyboard.
             if (screen.maxHeight >= _roomy || !_typing(context))

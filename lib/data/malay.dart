@@ -1676,4 +1676,6 @@ const malay = <String, String>{
   'Sharing': 'Perkongsian',
   'Asking to join': 'Minta masuk',
   'Recovery': 'Pemulihan',
+  'Private {private} · Shared {shared}':
+      'Peribadi {private} · Dikongsi {shared}',
 };
