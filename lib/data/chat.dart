@@ -7,6 +7,7 @@ import 'controller.dart';
 import 'correction.dart';
 import 'days.dart';
 import 'everyday.dart';
+import 'language.dart';
 import 'models.dart';
 import 'money.dart';
 import 'money_parser.dart';
@@ -23,6 +24,7 @@ class Message {
     this.sen,
     this.name = '',
     this.budget,
+    this.suggest,
     this.wallet,
     this.yesterday = false,
     this.talk = false,
@@ -31,7 +33,13 @@ class Message {
   final int? sen;
   final String name;
   final String? budget, wallet;
+
+  /// The usual category it belongs to, when the person has none like it.
+  final String? suggest;
   final bool yesterday;
+
+  /// Whether it says what kind of spend it is.
+  bool get known => budget != null || suggest != null;
 
   /// No amount, and nothing in it that sounds like a spend, such as "hello".
   final bool talk;
@@ -270,6 +278,7 @@ Message readMessage(String text, Book book, Iterable<Wallet> wallets) {
     sen: sen,
     name: name,
     budget: name.isEmpty && !isBills(read.budget) ? null : read.budget,
+    suggest: name.isEmpty ? null : read.suggest,
     wallet: wallet,
     yesterday: yesterday,
     either: name.isEmpty ? const [] : read.either,
@@ -277,6 +286,7 @@ Message readMessage(String text, Book book, Iterable<Wallet> wallets) {
         sen == null &&
         (read.budget == null &&
                 read.either.isEmpty &&
+                read.suggest == null &&
                 !_bought.hasMatch(text.trim()) ||
             _question.hasMatch(text.trim())),
   );
@@ -861,7 +871,7 @@ extension Chat on Controller {
     );
     // Three or more are a list, also with small amounts and a name it doesn't
     // know.
-    final known = parts.where((p) => read(_noJoin(p)).budget != null).length;
+    final known = parts.where((p) => read(_noJoin(p)).known).length;
     if (parts.length > 2 &&
         known * 3 >= parts.length * 2 &&
         parts.every((p) => readOwn(p) == null && !_ron.hasMatch(p))) {
@@ -870,7 +880,7 @@ extension Chat on Controller {
     return parts.every((part) {
           final m = read(_noJoin(part));
           // A small number may be how many, and petrol has "RON 95".
-          return (m.budget != null || marked && m.name.isNotEmpty) &&
+          return (m.known || marked && m.name.isNotEmpty) &&
               ((m.sen ?? 0) >= 500 ||
                   part == parts.last ||
                   RegExp(r'\.|\brm', caseSensitive: false).hasMatch(part)) &&
@@ -1179,8 +1189,9 @@ extension Chat on Controller {
     return day == today ? null : undo;
   }
 
-  /// Saves the waiting message at [index] under [budget].
-  Undo? answer(int index, String budget, {String? bill}) {
+  /// Saves the waiting message at [index] under [budget]. [made] when the person
+  /// just made it for this one, so the message may seem to need no answer now.
+  Undo? answer(int index, String budget, {String? bill, bool made = false}) {
     final all = waiting;
     final w = all.removeAt(index);
     final read = readWaiting(w);
@@ -1192,7 +1203,7 @@ extension Chat on Controller {
     }
     _wait(all);
     final id = newId();
-    if (read.missing == Missing.budget) {
+    if (read.missing == Missing.budget || made && read.name.isNotEmpty) {
       final ids = [...asked.where((a) => a.isNotEmpty), id];
       set('asked', ids.skip(ids.length > 100 ? ids.length - 100 : 0).join(','));
     }
@@ -1201,7 +1212,29 @@ extension Chat on Controller {
     return _sentWith(w, () => _add(read, name, budget, w.day, id: id));
   }
 
-  /// Forgets a waiting message without saving it.
+  /// Makes the usual category [kind] and saves the waiting message at [index]
+  /// under it.
+  Undo? answerUsual(int index, String kind) {
+    late Undo? undo;
+    logChange(() {
+      final id = addBudget(tr(starterBudgets[kind]!)).id;
+      undo = answer(index, id, made: true);
+      settleWaiting();
+    });
+    return undo;
+  }
+
+  /// Saves what was asked about and fits a category that was made since.
+  void settleWaiting() {
+    for (var i = waiting.length - 1; i >= 0; i--) {
+      final w = waiting[i];
+      if (w.fixes || readWaitingOwn(w) != null) continue;
+      if (readWaiting(w) case Message(missing: null, :final budget?)) {
+        answer(i, budget);
+      }
+    }
+  }
+
   /// Moves the last message that waits to [day].
   void moveWaiting(String day) {
     final all = waiting;
@@ -1218,6 +1251,7 @@ extension Chat on Controller {
     ]);
   }
 
+  /// Forgets a waiting message without saving it.
   Undo dropWaiting(int index) {
     final before = waiting;
     _wait([...before]..removeAt(index));

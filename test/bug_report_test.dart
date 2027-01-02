@@ -23,6 +23,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'family_test.dart' show Line, config;
+import 'usual.dart';
 
 /// Set SHOTS to a folder to save pictures.
 final shots = Platform.environment['SHOTS'];
@@ -134,7 +135,10 @@ void main() {
       );
       await tester.runAsync(() async {
         await data.load();
-        data.setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)]);
+        data.setUpUsual([
+          (name: 'Bank', sen: 642000),
+          (name: 'Cash', sen: 18000),
+        ]);
         data.saveBudgets(const {'eating': 50000, 'groceries': 90000});
         data.say('Lunch 18');
       });

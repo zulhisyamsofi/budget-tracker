@@ -21,7 +21,6 @@ import 'about.dart';
 import 'aim.dart';
 import 'auto_backup.dart';
 import 'backup_files.dart';
-import 'budget_sheets.dart';
 import 'emoji_text.dart';
 import 'family.dart';
 import 'history.dart';
@@ -465,10 +464,8 @@ class _ShellState extends State<Shell> {
         _go(Tabs.savings);
       case Spot.family:
         _family();
-      case Spot.categories:
+      case Spot.categories || Spot.budgets:
         sheet(const EveryBudgetSheet());
-      case Spot.budgets:
-        sheet(const AllBudgetsSheet());
       case Spot.backup:
         openBackup(context);
       case Spot.restore:

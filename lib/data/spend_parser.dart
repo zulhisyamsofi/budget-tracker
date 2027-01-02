@@ -1,3 +1,4 @@
+import 'language.dart';
 import 'models.dart';
 import 'money.dart';
 import 'small_talk.dart';
@@ -7,12 +8,16 @@ class ParsedSpend {
     this.sen,
     this.name = '',
     this.budget,
+    this.suggest,
     this.bill,
     this.either = const [],
   });
   final int? sen;
   final String name;
   final String? budget;
+
+  /// The usual budget it belongs to, when the person has none like it.
+  final String? suggest;
 
   /// The remembered bill this is, when the name matches one exactly.
   final Bill? bill;
@@ -116,6 +121,43 @@ const _phrases = {
   'baby food': null,
   'gift card': null,
 };
+
+/// Other names for the usual categories. Someone who makes "Food" finds lunch
+/// in it.
+const _kinds = {
+  'groceries': 'grocery|barang dapur',
+  'eating': 'food|meals|dining|eat|eating|makan|makanan|makan minum',
+  'transport': 'transportation|car|kereta',
+  billsBudget: 'bill|utilities|utility|utiliti',
+  'fun': 'entertainment|leisure|hiburan',
+  'health': 'medical|kesihatan',
+};
+
+/// The usual category that [name] is another name of: "Food & drinks" is, and
+/// "Cat food" is none.
+String? usualFor(String name) {
+  final low = _clean(name);
+  final first = low.split(RegExp(r'\s*(?:[&/,+]|\s(?:and|dan)\s)\s*')).first;
+  for (final MapEntry(:key, :value) in starterBudgets.entries) {
+    final names = {
+      for (final n in inEvery(value)) _clean(n),
+      ..._kinds[key]!.split('|'),
+    };
+    if (names.contains(low) || names.contains(first)) return key;
+  }
+  return null;
+}
+
+/// The one of [budgets] that stands for [id], a category or a usual one.
+String? _among(String? id, Iterable<Budget> budgets) => _there(id, budgets)?.id;
+
+/// The budget that [id] stands for. One the app knows by heart can be private
+/// or shared, and has another id then.
+Budget? _there(String? id, Iterable<Budget> budgets) => id == null
+    ? null
+    : budgets.where((b) => b.id == id).firstOrNull ??
+          budgets.where((b) => plainId(b.id) == plainId(id)).firstOrNull ??
+          budgets.where((b) => usualFor(b.plainName) == id).firstOrNull;
 
 /// Too common to tell one spend or category from another.
 const _common = {'the', 'and', 'for', 'out', 'with', 'from', 'other', 'my'};
@@ -247,15 +289,7 @@ String? parseBudget(
       }) ??
       _usual(low, words) ??
       _before(words, history);
-  return _there(found, budgets)?.id;
-}
-
-/// The budget that [id] stands for. One the app knows by heart can be private
-/// or shared, and has another id then.
-Budget? _there(String? id, Iterable<Budget> budgets) {
-  if (id == null) return null;
-  return budgets.where((b) => b.id == id).firstOrNull ??
-      budgets.where((b) => plainId(b.id) == plainId(id)).firstOrNull;
+  return _among(found, budgets);
 }
 
 String _clean(String text) =>
@@ -293,6 +327,12 @@ ParsedSpend parseSpend(
       parts.removeRange(apart ? i - 1 : i, i + 1);
     }
   }
+  // What went to a deleted category says nothing about where this goes.
+  final there = {for (final b in budgets) b.id};
+  history = [
+    for (final e in history)
+      if (there.contains(e.budget)) e,
+  ];
   final name = parts.join(' ');
   final low = _clean(name);
   if (low.isEmpty) return ParsedSpend(sen: sen);
@@ -300,7 +340,7 @@ ParsedSpend parseSpend(
   final plain = _clean(
     low.replaceAll(RegExp(r'\b(pay|paid|bayar|bills?|bil)\b'), ' '),
   );
-  for (final bill in bills) {
+  for (final bill in there.contains(billsBudget) ? bills : const <Bill>[]) {
     final known = _clean(bill.name);
     if (known == low || known == plain) {
       final paid = history.where((e) => e.bill == bill.id);
@@ -350,7 +390,14 @@ ParsedSpend parseSpend(
       _usual(low, words) ??
       _before(words, history);
   final (one, either) = _oneOf(budget, budgets, mine: mine);
-  return ParsedSpend(sen: sen, name: name, budget: one, either: either);
+  final known = one != null || either.isNotEmpty;
+  return ParsedSpend(
+    sen: sen,
+    name: name,
+    budget: one,
+    either: either,
+    suggest: !known && starterBudgets.containsKey(budget) ? budget : null,
+  );
 }
 
 /// With a private and a shared budget of the same name, the words alone can't

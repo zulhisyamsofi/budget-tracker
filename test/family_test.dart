@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'save_failure_test.dart' show FullStore;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'usual.dart';
 
 /// These run against the Firebase emulators, with the real access rules:
 /// `firebase emulators:start --project demo-budget` in the firebase folder.
@@ -161,7 +162,7 @@ void main() {
     );
     addTearDown(c.dispose);
     await c.load();
-    c.setUp([(name: 'Bank', sen: 100000)]);
+    c.setUpUsual([(name: 'Bank', sen: 100000)]);
     await c.saved;
     await c.startFamily('Hisyam');
     c.shareBudget(c.book.budget('groceries')!);
@@ -213,7 +214,7 @@ void main() {
       );
       addTearDown(c.dispose);
       await c.load();
-      c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
+      c.setUpUsual([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
       return c;
     }
 
@@ -242,6 +243,18 @@ void main() {
     List<String> labels(Controller c) => [
       for (final e in c.book.entries) '${e.label} ${e.sen ~/ 100}',
     ];
+
+    // Deleted by one, its records still show its name to everyone.
+    a.shareBudget(a.book.budget('groceries')!);
+    await say(a, 'Milk 5');
+    b.removeBudget(b.book.budget('groceries')!);
+    await both();
+    for (final c in [a, b]) {
+      expect(c.book.budgets.any((x) => x.plainName == 'Groceries'), isFalse);
+      expect(c.book.budget(c.book.entries.single.budget)!.name, 'Groceries');
+    }
+    a.removeEntry(a.book.entries.single);
+    await both();
 
     await say(a, 'Lunch 18');
     await say(b, 'Petrol 50');
@@ -302,7 +315,10 @@ void main() {
         );
         addTearDown(c.dispose);
         await c.load();
-        c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
+        c.setUpUsual([
+          (name: 'Bank', sen: 100000),
+          (name: 'Cash', sen: 100000),
+        ]);
         return c;
       }
 

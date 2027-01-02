@@ -8,6 +8,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 void main() {
   late Controller c;
   var now = DateTime(2026);
@@ -19,7 +21,7 @@ void main() {
       clock: () => now = now.add(const Duration(seconds: 1)),
     );
     await c.load();
-    c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
   });
 
   void check(String text, int? sen, String name, String? budget) {

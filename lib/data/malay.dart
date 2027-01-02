@@ -123,10 +123,16 @@ const malay = <String, String>{
   'Each month (RM)': 'Setiap bulan (RM)',
   'Save budget': 'Simpan bajet',
   'Budget saved': 'Bajet disimpan',
-  'Remove this category': 'Buang kategori ini',
-  'Category removed': 'Kategori dibuang',
-  'It can be removed once nothing is recorded in it.':
-      'Ia boleh dibuang bila tiada rekod di dalamnya.',
+  'Delete category': 'Padam kategori',
+  'Category deleted': 'Kategori dipadam',
+  'Delete {name}?': 'Padam {name}?',
+  'Delete {name}': 'Padam {name}',
+  'Delete': 'Padam',
+  'What you spent there stays in your history, with its name.':
+      'Apa yang dibelanjakan di situ kekal dalam sejarah, dengan namanya.',
+  'Its budget of {money} a month goes away.':
+      'Bajetnya sebanyak {money} sebulan akan hilang.',
+  'It goes for everyone in the family.': 'Ia hilang untuk semua ahli keluarga.',
   'New category': 'Kategori baharu',
   'Pets': 'Kucing',
   'You already have {name}.': '{name} dah ada.',
@@ -134,11 +140,6 @@ const malay = <String, String>{
       'Jumlah boleh dikosongkan dulu dan diisi kemudian.',
   'Add category': 'Tambah kategori',
   '{name} added': '{name} ditambah',
-  'Your budgets': 'Bajet anda',
-  'How much for each, every month? You can skip any.':
-      'Berapa untuk setiap satu, setiap bulan? Boleh langkau mana-mana.',
-  'Each month': 'Setiap bulan',
-  'Save budgets': 'Simpan bajet',
   'by {who}': 'oleh {who}',
   'Removing it also removes any payments on this debt.':
       'Kalau dibuang, semua bayaran untuk hutang ini pun akan dibuang.',
@@ -288,7 +289,13 @@ const malay = <String, String>{
   'spent': 'belanja',
   'See all {count} categories': 'Lihat semua {count} kategori',
   'All categories': 'Semua kategori',
-  'Edit all budgets': 'Ubah semua bajet',
+  'Nothing here yet. Add your own, or write a spend and I’ll suggest one.':
+      'Belum ada apa-apa di sini. Tambah sendiri, atau tulis satu perbelanjaan dan saya akan cadangkan.',
+  'Tap one to change it. Hold it to delete it.':
+      'Tekan satu untuk mengubahnya. Tekan lama untuk memadamnya.',
+  'Add your first category': 'Tambah kategori pertama',
+  'Like Food or Transport, with a budget if you want.':
+      'Macam Makanan atau Pengangkutan, dengan bajet kalau mahu.',
   'Add a category': 'Tambah kategori',
   'Paid': 'Dibayar',
   'Set': 'Tetapkan',
@@ -331,6 +338,7 @@ const malay = <String, String>{
       '“{text}” takde lagi. Pilih satu kat bawah, atau add baru.',
   'See all {count}': 'Lihat semua {count}',
   '+ New': '+ Baharu',
+  '+ {name}': '+ {name}',
   '+ Add “{text}”': '+ Tambah “{text}”',
   'Clear this': 'Buang mesej ini',
   'Don’t add this': 'Jangan tambah',
@@ -1274,10 +1282,8 @@ const malay = <String, String>{
   'Which category do you want to remove?': 'Nak buang kategori mana?',
   'I don’t have a “{text}” category. Which one do you mean?':
       'Kategori “{text}” takde lagi. Maksudnya yang mana?',
-  '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”.':
-      '{name} tu kategori asal, so tak boleh buang. Tapi boleh tukar nama, macam “Tukar nama {name} jadi Snek”.',
-  '{name} still has records in it, so I can’t remove it. Move or delete those first.':
-      '{name} masih ada rekod, so tak boleh buang lagi. Pindah atau padam rekod tu dulu.',
+  'Done, {name} is gone. What you spent there stays in your history.':
+      'Done, {name} dah buang. Spending kat situ kekal dalam sejarah.',
   'Done, {name} is gone.': 'Done, {name} dah buang.',
   'Which category is it for?': 'Untuk kategori mana?',
   'How much for {name} each month? Just send the amount.':
@@ -1387,8 +1393,8 @@ const malay = <String, String>{
       'Tap ikon mata kat Dompet, terus jumlah dompet kena sorok kat semua tempat. Tap lagi sekali kalau nak tunjuk.',
   'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”.':
       'Type bahagian sendiri sebagai spending, yang lebih tu sebagai hutang. Bayar 90, Ali hutang 40? Type “Dinner 50”, lepas tu “Pinjamkan Ali 40”.',
-  'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.':
-      'Type “Padam kategori Kucing”. Kena kosong dulu, dan enam kategori biasa tu memang kekal.',
+  'Type “Delete category Pets”, or open “All categories” and hold it until the cross shows. What you spent there stays in your history.':
+      'Type “Padam kategori Kucing”, atau buka “Semua kategori” dan tekan lama sampai tanda pangkah keluar. Spending kat situ kekal dalam sejarah.',
   'Type “Rename Pets to Cats”. Done!':
       'Type “Tukar nama Kucing ke Haiwan”. Settle!',
   'Hold the message and pick another category. Or type “Change lunch to Fun”.':
@@ -1425,8 +1431,8 @@ const malay = <String, String>{
       'Type “Gaji 5000” dan terus masuk dompet. Tambah nama dompet kalau nak pilih yang mana. “Bonus 300” dan “Refund 50” pun boleh.',
   'Budgets start fresh on the 1st of each month, and what was left doesn’t carry over. Your wallets, savings and past spends stay as they are.':
       'Bajet mula balik setiap 1 hari bulan, dan yang lebih tak dibawa ke bulan depan. Dompet, tabung dan spending lama semua kekal.',
-  'Type “Food budget 600” and it’s set. To see them all at once, open “All categories” above the chat and tap “Edit all budgets”.':
-      'Type “Bajet makan 600”, terus settle. Nak tengok semua sekali, buka “Semua kategori” kat atas chat dan tap “Ubah semua bajet”.',
+  'Type “Food budget 600” and it’s set. To see them all, open “All categories” above the chat and tap one to change it.':
+      'Type “Bajet makan 600”, terus settle. Nak tengok semua, buka “Semua kategori” kat atas chat dan tap satu untuk ubah.',
   'That’s what is left of all your budgets this month. Tap it to see your past spends.':
       'Tu baki semua bajet bulan ni. Tap je kalau nak tengok spending lama.',
   'Write a bill once, like “Netflix bill 55”. From next month I’ll show it in the chat a few days before, and you tap it when it’s paid. I don’t send phone notifications.':

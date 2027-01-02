@@ -129,8 +129,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     }
 
     final all = searching ? book.find(_search.text) : spendsOf(month);
-    final used = {for (final e in all) book.onShow(e.budget)?.id};
-    final budgets = book.budgets.where((b) => used.contains(b.id)).toList();
+    // What was spent in one before it was shared goes with the shared one.
+    final used = {
+      for (final e in all)
+        if (book.budget(e.budget) case final b?)
+          book.hidden.contains(b) ? book.onShow(b.id)?.id ?? b.id : b.id,
+    };
+    final budgets = book.everyBudget.where((b) => used.contains(b.id)).toList();
     final picked = used.contains(_budget) ? _budget : '';
     final spends = narrow(all);
     final sen = spends.fold(0, (sum, e) => sum + e.sen);

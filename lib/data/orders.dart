@@ -15,6 +15,7 @@ import 'money.dart';
 import 'money_parser.dart';
 import 'money_replies.dart';
 import 'order_parser.dart';
+import 'recap.dart';
 import 'small_talk.dart';
 import 'spend_parser.dart';
 
@@ -894,7 +895,9 @@ extension Orders on Controller {
     final change = _watch(() => answer = _do(order));
     _say(said, answer, answer.order ?? order, change, tapped: tapped);
     // The question about an earlier spend was which category, and here it is.
-    if (order.what == Do.newCategory && change != null) _fill();
+    if (order.what == Do.newCategory && change != null) {
+      _fill(namedLike(order[Say.name] ?? '')?.id);
+    }
   }
 
   void _say(
@@ -920,16 +923,15 @@ extension Orders on Controller {
   );
 
   /// Gives the category that was just made to the spend that waits for one.
-  void _fill() {
+  void _fill(String? budget) {
     final last = waiting.lastOrNull;
-    final budget = book.budgets.lastOrNull?.id;
     if (last == null || budget == null) return;
     if (fixing(last) case final entry?) {
       recategorise(entry, budget);
     } else if (readWaitingOwn(last) == null &&
-        readWaiting(last).missing == Missing.budget &&
+        const {Missing.budget, null}.contains(readWaiting(last).missing) &&
         fills(last)) {
-      answer(waiting.length - 1, budget);
+      answer(waiting.length - 1, budget, made: true);
     }
   }
 
@@ -1015,7 +1017,7 @@ extension Orders on Controller {
         ).hasMatch(parsed.name)) {
           return null;
         }
-        return read(said).budget != null || parsed.name.isEmpty
+        return read(said).known || parsed.name.isEmpty
             ? null
             : {Say.name: titled(parsed.name), Say.sen: '${parsed.sen}'};
       // "Makan 600", when it asked which budget
@@ -1769,25 +1771,16 @@ extension Orders on Controller {
       );
     }
     final values = {'name': budget.name};
-    if (starterBudgets.containsKey(plainId(budget.id))) {
-      return _Answer(
-        tr(
-          '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”.',
-          values,
-        ),
-      );
-    }
-    if (!canRemoveBudget(budget)) {
-      return _Answer(
-        tr(
-          '{name} still has records in it, so I can’t remove it. Move or delete those first.',
-          values,
-        ),
-      );
-    }
+    final used = countIn(budget) > 0;
+    keepPlan();
     removeBudget(budget);
     return _Answer(
-      tr('Done, {name} is gone.', values),
+      used
+          ? tr(
+              'Done, {name} is gone. What you spent there stays in your history.',
+              values,
+            )
+          : tr('Done, {name} is gone.', values),
       order: Order(Do.remove),
     );
   }
@@ -1803,6 +1796,15 @@ extension Orders on Controller {
     final budget = book.onShow(o[Say.budget]);
     if (budget == null) {
       final name = o[Say.unknown];
+      // With nothing it could be a slip of, it is a new one.
+      if (name != null &&
+          o.sen != null &&
+          o[Say.more] == null &&
+          (book.budgets.isEmpty || usualFor(name) != null)) {
+        return _newCategory(
+          Order(Do.newCategory, {Say.name: titled(name), Say.sen: '${o.sen}'}),
+        );
+      }
       return _Answer(
         name == null
             ? tr('Which category is it for?')
@@ -2336,7 +2338,7 @@ extension Orders on Controller {
 
   _Answer _bills() {
     final open = [
-      for (final b in book.bills)
+      for (final b in book.keepsBills ? book.bills : const <Bill>[])
         if (!book.billPaid(b, month))
           if (book
                   .spends(lastMonthOf(now))

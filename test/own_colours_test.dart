@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'usual.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 double contrast(Color a, Color b) {
@@ -71,7 +72,7 @@ void main() {
     addTearDown(data.dispose);
     await tester.runAsync(data.load);
     data
-      ..setUp([(name: 'Bank', sen: 642000)])
+      ..setUpUsual([(name: 'Bank', sen: 642000)])
       ..set('mode', 'light')
       ..saveBudgets(const {'eating': 50000, 'groceries': 90000});
     settings.forEach(data.set);

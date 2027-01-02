@@ -15,6 +15,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save pictures, and FILM to save the recap's moves,
 /// 25 a second.
 final shots = Platform.environment['SHOTS'];
@@ -61,7 +63,7 @@ void main() {
     addTearDown(data.dispose);
     await data.load();
     data
-      ..setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
+      ..setUpUsual([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
       ..set('mode', 'light')
       ..saveBudgets(const {
         'groceries': 90000,
@@ -113,7 +115,7 @@ void main() {
     data = Controller(Store(NativeDatabase.memory()), clock: () => now);
     addTearDown(data.dispose);
     await data.load();
-    data.setUp([(name: 'Bank', sen: 0)]);
+    data.setUpUsual([(name: 'Bank', sen: 0)]);
     spend('2026-12-30', 'Lunch', 'eating', 1800);
     now = DateTime(2027, 1, 1);
     data

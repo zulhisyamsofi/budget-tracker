@@ -15,6 +15,8 @@ import 'package:budget_tracker/ui/reactions.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 void main() {
   late DateTime now;
   late Store store;
@@ -24,7 +26,7 @@ void main() {
     store = Store(NativeDatabase.memory());
     c = Controller(store, clock: () => now);
     await c.load();
-    c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
   });
   tearDown(() async {
     await c.saved;
@@ -264,16 +266,17 @@ void main() {
     final (:id, undo: _) = c.addBudget(' Pets ', sen: 20000);
     expect(c.book.budgets, hasLength(7));
     expect(c.book.budgets.last.name, 'Pets');
-    expect(c.canRemoveBudget(c.book.budgets.first), isFalse);
-    expect(c.canRemoveBudget(c.book.budget(id)!), isTrue);
     expect(parseSpend('pets 20', budgets: c.book.budgets).budget, id);
 
     c.spend(sen: 3000, name: 'Cat food', budget: id, wallet: bank());
     expect(c.book.left(c.book.budget(id)!, c.month), 17000);
     // A record still points at it, and a backup needs both.
-    expect(c.canRemoveBudget(c.book.budget(id)!), isFalse);
+    c.removeBudget(c.book.budget(id)!);
+    expect(c.book.budgets, hasLength(6));
     final back = Book(decodeBackup(encodeBackup(c.personal.items, c.now)));
     expect(back.budget(back.entries.single.budget)!.name, 'Pets');
+    expect(back.budgets, hasLength(6));
+    expect(c.addBudget('pets', sen: 20000).id, id, reason: 'it comes back');
 
     c.removeEntry(c.book.entries.single);
     final undo = c.removeBudget(c.book.budget(id)!);

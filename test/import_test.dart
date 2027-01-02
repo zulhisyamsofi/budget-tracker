@@ -21,6 +21,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save pictures.
 final shots = Platform.environment['SHOTS'];
 
@@ -161,7 +163,10 @@ void main() {
     addTearDown(data.dispose);
     await data.load();
     if (ready) {
-      data.setUp([(name: 'Maybank', sen: 100000), (name: cashName, sen: 5000)]);
+      data.setUpUsual([
+        (name: 'Maybank', sen: 100000),
+        (name: cashName, sen: 5000),
+      ]);
     }
     return data;
   }
@@ -482,7 +487,12 @@ void main() {
     expect(has('Maybank'), 300000);
     // Left empty: 200 in, 45.90 and 12 out.
     expect(has('Cash'), 14210);
-    expect(book.budgets.map((b) => b.name), [...starterBudgets.values, 'Pets']);
+    // Only what the file has.
+    expect(book.budgets.map((b) => b.name), [
+      'Transport',
+      'Pets',
+      'Eating out',
+    ]);
     expect(book.spent('eating', '2026-12'), 3850);
     // It can be saved and read back.
     expect(

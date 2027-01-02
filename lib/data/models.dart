@@ -91,11 +91,12 @@ class Budget extends Item {
     this.monthly = 0,
     this.colour,
     this.past = false,
+    this.gone = false,
     this.shared = false,
     this.twin = false,
   }) : savedName = name;
 
-  /// As it is saved, and shared with a family. The usual budgets are saved in
+  /// As it is saved, and shared with a family. The usual ones are saved in
   /// English, and each phone shows them in its own language until someone gives
   /// them another name.
   final String savedName;
@@ -126,6 +127,9 @@ class Budget extends Item {
   /// Whether the family has it, and whether there is a private and a shared one
   /// with this name. Only known on screen, see [joinBooks].
   final bool shared, twin;
+
+  /// Deleted. Kept so that old records still show its name and colour.
+  final bool gone;
   @override
   String get table => 'budget';
   @override
@@ -134,6 +138,7 @@ class Budget extends Item {
     'monthly': monthly,
     'colour': ?colour,
     if (past) 'past': true,
+    if (gone) 'gone': true,
   };
 
   Budget change({
@@ -143,6 +148,7 @@ class Budget extends Item {
     bool? past,
     bool? shared,
     bool? twin,
+    bool? gone,
   }) => Budget(
     id ?? this.id,
     name: savedName,
@@ -151,6 +157,7 @@ class Budget extends Item {
     past: past ?? this.past,
     shared: shared ?? this.shared,
     twin: twin ?? this.twin,
+    gone: gone ?? this.gone,
   );
 }
 
@@ -408,6 +415,7 @@ Item itemFromJson(
         final c => c,
       },
       past: get<bool?>('past') ?? false,
+      gone: get<bool?>('gone') ?? false,
     ),
     'bill' => Bill(id, name: cleanText(get('name'))),
     'debt' => Debt(
@@ -475,6 +483,8 @@ const moneyIn = 'Money in';
 /// The name of the wallet for cash that everyone starts with.
 const cashName = 'Cash';
 
+/// Nobody starts with these. The app knows which spends belong in them, so it
+/// offers one when it is needed.
 const starterBudgets = {
   'groceries': 'Groceries',
   'eating': 'Eating out',

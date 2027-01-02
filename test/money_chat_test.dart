@@ -9,6 +9,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 void main() {
   late Controller c;
   late String bank, cash, tng;
@@ -19,7 +21,7 @@ void main() {
       clock: () => DateTime(2026, 12, 23, 14),
     );
     await c.load();
-    c.setUp([
+    c.setUpUsual([
       (name: 'Maybank', sen: 100000),
       (name: 'Cash', sen: 5000),
       (name: 'TNG', sen: 1000),

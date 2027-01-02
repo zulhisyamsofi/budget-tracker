@@ -6,6 +6,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// A phone that is out of space now and then.
 class FullStore extends Store {
   FullStore() : super(NativeDatabase.memory());
@@ -48,7 +50,10 @@ void main() {
     store = FullStore();
     c = Controller(store, clock: () => DateTime(2026, 12, 26, 14));
     await c.load();
-    c.setUp([(name: 'Bank', sen: 5000)], later: [(name: 'Plan', sen: 1000)]);
+    c.setUpUsual(
+      [(name: 'Bank', sen: 5000)],
+      later: [(name: 'Plan', sen: 1000)],
+    );
     await c.saved;
     bank = c.wallets.first.id;
     later = c.wallets.last.id;

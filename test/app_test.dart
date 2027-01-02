@@ -28,6 +28,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'usual.dart';
+
 class FakeFiles extends BackupFiles {
   String? content;
   @override
@@ -106,7 +108,11 @@ void main() {
       );
       await data.load();
       if (started) {
-        data.setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)]);
+        data.setUpUsual([
+          (name: 'Bank', sen: 642000),
+          (name: 'Cash', sen: 18000),
+        ]);
+        await data.saved;
       }
     });
     await tester.pumpWidget(
@@ -264,17 +270,24 @@ void main() {
     await shot(tester, '03b-not-a-spend');
     await tap(tester, 'Clear this');
     await rest(tester);
-    await tap(tester, 'Set your budgets');
+    expect(data.book.budgets, isEmpty);
+    await tap(tester, 'All categories');
+    expect(find.textContaining('Nothing here yet'), findsOneWidget);
+    await shot(tester, '04-none');
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, 'Add your first category');
+    await type(tester, 0, 'Food');
     await type(tester, 1, '500');
-    await shot(tester, '04-budgets');
-    await tap(tester, 'Save budgets');
+    await shot(tester, '04-first-category');
+    await tap(tester, 'Add category');
     expect(find.text('RM 500'), findsWidgets);
+    await rest(tester);
     await tap(tester, find.bySemanticsLabel('Add with details'));
     await type(tester, 0, 'Lunch 18');
-    expect(find.text('RM 18 for Lunch, in Eating out'), findsOneWidget);
+    expect(find.text('RM 18 for Lunch, in Food'), findsOneWidget);
     await shot(tester, '05-spend');
     await tap(tester, 'Send');
-    expect(reply('Eating out', '482'), findsOneWidget);
+    expect(reply('Food', '482'), findsOneWidget);
     await tap(tester, 'Undo');
     expect(data.book.entries, isEmpty);
     await rest(tester);
@@ -358,7 +371,7 @@ void main() {
 
   testWidgets('cash without a wallet for it makes one', (tester) async {
     await open(tester, started: false, size: const Size(320, 640), text: 1.3);
-    data.setUp([(name: 'Bank', sen: 100000)]);
+    data.setUpUsual([(name: 'Bank', sen: 100000)]);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Withdrew 200');
     await tester.pumpAndSettle();
@@ -394,9 +407,14 @@ void main() {
 
     final card = find.text('Set your budgets');
     final ask = find.text('Set a budget');
-    expect(card, findsOneWidget);
+    expect(find.text('Add your first category'), findsOneWidget);
+    expect(card, findsNothing);
     expect(ask, findsNothing);
     await say('Lunch 18');
+    expect(find.text('Groceries'), findsNothing);
+    await shot(tester, '89-suggests');
+    await tap(tester, '+ Eating out');
+    expect(data.book.budgets.single.id, 'eating');
     expect(ask, findsOneWidget);
     expect(find.textContaining('budget for Eating out?'), findsOneWidget);
     expect(card, findsNothing, reason: 'one nudge at a time');
@@ -408,6 +426,7 @@ void main() {
     expect(ask, findsNothing, reason: 'once per category');
 
     await say('Petrol 50');
+    await tap(tester, '+ Transport');
     await tap(tester, ask);
     await type(tester, 1, '300');
     await tap(tester, 'Save budget');
@@ -417,6 +436,7 @@ void main() {
     await rest(tester);
     // Another category is still offered one.
     await say('Cinema 25');
+    await tap(tester, '+ Fun');
     expect(ask, findsOneWidget);
 
     await tap(tester, 'Wallets');
@@ -791,15 +811,18 @@ void main() {
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'All categories');
     await tap(tester, 'Gifts');
-    expect(find.text('Remove this category'), findsNothing);
     await shot(tester, '64-used');
+    await tap(tester, 'Delete category');
+    expect(find.textContaining('stays in your history'), findsOneWidget);
+    await shot(tester, '64-asks');
+    await tap(tester, 'Keep it');
+    expect(data.book.budgets, hasLength(8));
     await tap(tester, find.byTooltip('Close').last);
-    await tap(tester, find.byTooltip('Close'));
-    expect(find.text('Pets'), findsNothing);
-    await tap(tester, 'All categories');
     await shot(tester, '64b-all');
     await tap(tester, 'Pets');
-    await tap(tester, 'Remove this category');
+    await tap(tester, 'Delete category');
+    expect(find.textContaining('200 a month'), findsOneWidget);
+    await tap(tester, 'Delete');
     expect(find.text('Pets'), findsNothing);
     await tap(tester, find.byTooltip('Close'));
     expect(data.book.budgets, hasLength(7));
@@ -896,32 +919,33 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'Not now');
     await tap(tester, 'Set your budgets');
-    await type(tester, 0, '900');
+    await tap(tester, 'Groceries');
+    await type(tester, 1, '900');
     expect(line('in your wallets'), findsNothing);
-    await shot(tester, '80-all');
     await tap(tester, info);
     expect(line('RM 6,400 in your wallets'), findsOneWidget);
     expect(line('RM 700 still to spend in your budgets'), findsOneWidget);
     expect(line('RM 5,700 not planned yet'), findsOneWidget);
     await shot(tester, '81-all-info');
-    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byTooltip('Close').last);
     // What was typed is still there.
-    await type(tester, 5, '6000');
+    await tap(tester, 'Save budget');
+    await tap(tester, 'Health');
+    await type(tester, 1, '6000');
     await tap(tester, info);
     expect(line('RM 300 more than you have now'), findsOneWidget);
-    await tap(tester, find.byTooltip('Close'));
-    await tap(tester, 'Save budgets');
+    await tap(tester, find.byTooltip('Close').last);
+    await tap(tester, 'Save budget');
     expect(data.book.planTotal(), 690000, reason: 'over is still saved');
 
     await rest(tester);
-    await tap(tester, 'All categories');
     await tap(tester, 'Groceries');
     await type(tester, 1, '599');
     await shot(tester, '83-one');
     await tap(tester, info);
     expect(line('RM 1 not planned yet'), findsOneWidget);
     await shot(tester, '83-one-info');
-    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byTooltip('Close').last);
     expect(find.text('599'), findsOneWidget);
     await tap(tester, 'Save budget');
     expect(data.book.budget('groceries')!.monthly, 59900);
@@ -936,10 +960,10 @@ void main() {
     expect(line('RM 6,400'), findsNothing);
     expect(line('More than you have now'), findsOneWidget);
     await shot(tester, '84-hidden');
-    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byTooltip('Close').last);
     expect(find.widgetWithText(TextField, 'Baby'), findsOneWidget);
     await shot(tester, '84-new');
-    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byTooltip('Close').last);
     await tap(tester, 'Discard');
     expect(find.text('New category'), findsNothing);
   });
@@ -947,15 +971,17 @@ void main() {
   testWidgets('asks before typed budgets are lost', (tester) async {
     // Tall enough to see some of the page above the panel.
     await open(tester, size: const Size(390, 1100));
-    await tap(tester, 'Set your budgets');
-    final sheet = find.text('Your budgets');
+    [...data.book.budgets].forEach(data.removeBudget);
+    await tester.pumpAndSettle();
+    await tap(tester, 'Add your first category');
+    final sheet = find.text('New category');
     final asks = find.text('Discard your changes?');
     // Nothing typed, nothing to ask.
     await tester.tapAt(const Offset(195, 4));
     await tester.pumpAndSettle();
     expect(sheet, findsNothing);
 
-    await tap(tester, 'Set your budgets');
+    await tap(tester, 'Add your first category');
     await type(tester, 0, '900');
     Future<void> asked(Future<void> Function() leave) async {
       await leave();
@@ -963,7 +989,7 @@ void main() {
       expect(asks, findsOneWidget);
       await tap(tester, 'Keep editing');
       expect(asks, findsNothing);
-      expect(find.text('900'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '900'), findsOneWidget);
     }
 
     await asked(() => tester.tapAt(const Offset(195, 4)));
@@ -979,7 +1005,7 @@ void main() {
     await tester.tapAt(const Offset(195, 4));
     await tester.pumpAndSettle();
     expect(asks, findsNothing);
-    expect(find.text('900'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '900'), findsOneWidget);
 
     // Back as it was, there is nothing to lose.
     await type(tester, 0, '');
@@ -988,27 +1014,21 @@ void main() {
     expect(asks, findsNothing);
     expect(sheet, findsNothing);
 
-    await tap(tester, 'Set your budgets');
+    await tap(tester, 'Add your first category');
     await type(tester, 0, '900');
     await tester.tapAt(const Offset(195, 4));
     await tester.pumpAndSettle();
     await tap(tester, 'Discard');
     expect(sheet, findsNothing);
-    expect(data.book.planned, isEmpty);
+    expect(data.book.budgets, isEmpty);
 
-    // Saving never asks. All of them can be changed again later.
-    await tap(tester, 'Set your budgets');
+    // Saving never asks.
+    await tap(tester, 'Add your first category');
     await type(tester, 0, '900');
-    await tap(tester, 'Save budgets');
+    await tap(tester, 'Add category');
     expect(asks, findsNothing);
-    expect(data.book.budget('groceries')!.monthly, 90000);
+    expect(data.book.budgets.single.name, '900');
     await rest(tester);
-    await tap(tester, 'All categories');
-    await shot(tester, '102-all-categories');
-    await tap(tester, 'Edit all budgets');
-    expect(find.text('900'), findsOneWidget);
-    await tap(tester, find.byTooltip('Close'));
-    expect(asks, findsNothing);
   });
 
   testWidgets('changing a spend asks before the change is lost', (
@@ -1311,7 +1331,7 @@ void main() {
       ),
     );
     await start();
-    data.setUp([(name: 'Bank', sen: 642000)]);
+    data.setUpUsual([(name: 'Bank', sen: 642000)]);
     await tester.pumpAndSettle();
 
     await tap(tester, find.bySemanticsLabel('Settings'));

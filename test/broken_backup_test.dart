@@ -8,6 +8,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// A file that opens but doesn't add up must not take the place of good
 /// records, and every file the app can make must come back.
 void main() {
@@ -20,7 +22,10 @@ void main() {
     store = Store(NativeDatabase.memory());
     c = Controller(store, clock: () => DateTime(2026, 12, 26, 14));
     await c.load();
-    c.setUp([(name: 'Bank', sen: 500000)], later: [(name: 'Plan', sen: 1000)]);
+    c.setUpUsual(
+      [(name: 'Bank', sen: 500000)],
+      later: [(name: 'Plan', sen: 1000)],
+    );
     bank = c.wallets.first.id;
     later = c.wallets.last.id;
     c.spend(sen: 100, name: 'Cinema', budget: 'fun', wallet: bank);

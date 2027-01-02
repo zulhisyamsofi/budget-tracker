@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Small screens: everything can be reached, and is big enough for a finger.
 void main() {
   late Controller data;
@@ -48,7 +50,7 @@ void main() {
     );
     await tester.runAsync(data.load);
     if (started) {
-      data.setUp([(name: 'Bank', sen: 500000)]);
+      data.setUpUsual([(name: 'Bank', sen: 500000)]);
       data.set('language', speaks.name);
     }
     await tester.pumpWidget(RepaintBoundary(child: BudgetApp(data: data)));

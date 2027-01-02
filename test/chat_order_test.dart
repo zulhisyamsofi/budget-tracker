@@ -14,6 +14,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// The talk stays in the order it was sent, also around a message that still
 /// waits for an answer. Set SHOTS to a folder for pictures.
 void main() {
@@ -61,7 +63,10 @@ void main() {
         clock: () => now = now.add(const Duration(milliseconds: 1)),
       );
       await data.load();
-      data.setUp([(name: 'Maybank', sen: 642000), (name: 'Cash', sen: 18000)]);
+      data.setUpUsual([
+        (name: 'Maybank', sen: 642000),
+        (name: 'Cash', sen: 18000),
+      ]);
       data.saveBudgets(const {'eating': 50000, 'fun': 35000});
       settings.forEach(data.set);
     });

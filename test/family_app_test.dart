@@ -20,6 +20,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'family_test.dart' show Line, config, fromNewer;
+import 'usual.dart';
 
 /// The family screens on one phone, with a partner on another.
 /// The chat's reply about [budget] that says [money].
@@ -75,7 +76,7 @@ void main() {
       client: line,
     );
     await c.load();
-    c.setUp([(name: wallet, sen: 100000)]);
+    c.setUpUsual([(name: wallet, sen: 100000)]);
     return c;
   }
 
@@ -247,6 +248,7 @@ void main() {
     }
 
     // Only my own spend can be put right, and my wallet keeps what it paid.
+    data.addBudget('Fun');
     await say('wrong category');
     expect(find.textContaining('Where should “Lunch” go?'), findsOneWidget);
     await say('fun');
@@ -505,7 +507,7 @@ void main() {
     // Both are paid from the same wallet, so both count against it.
     Finder plan(String text) => find.textContaining(text, findRichText: true);
     await tap(tester, 'All categories');
-    await tap(tester, 'Edit all budgets');
+    await tap(tester, 'Groceries');
     await tap(tester, find.byTooltip('Compare with your wallets'));
     expect(plan('RM 952 in your wallets'), findsOneWidget);
     expect(plan('RM 100 still to spend in private categories'), findsOneWidget);
@@ -612,6 +614,7 @@ void main() {
     expect(data.book.entries, isEmpty);
     await type(tester, 0, 'Groceries 50');
     await tap(tester, find.bySemanticsLabel('Send'));
+    await tap(tester, '+ Groceries');
     expect(find.text('Set a budget'), findsOneWidget);
     await tap(tester, 'Not now');
     expect(data.book.entries.single.sen, 5000);
@@ -745,7 +748,7 @@ void main() {
         client: line,
       );
       await data.load();
-      data.setUp([(name: 'Maybank', sen: 100000)]);
+      data.setUpUsual([(name: 'Maybank', sen: 100000)]);
       await data.startFamily('Hisyam');
     });
     await tester.pumpWidget(

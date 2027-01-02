@@ -10,7 +10,7 @@ class Book {
         case Wallet():
           wallets.add(item);
         case Budget():
-          budgets.add(item);
+          (item.gone ? goneBudgets : budgets).add(item);
         case Bill():
           bills.add(item);
         case Debt():
@@ -39,6 +39,9 @@ class Book {
   /// Private budgets that made way for a shared one, and usual ones that nobody
   /// needed yet. Records still find them, and no list shows them.
   final hidden = <Budget>[];
+
+  /// Deleted ones that records still point at.
+  final goneBudgets = <Budget>[];
   final bills = <Bill>[];
   final debts = <Debt>[];
   final jars = <Jar>[];
@@ -52,6 +55,7 @@ class Book {
   Iterable<Item> get items => [
     ...wallets,
     ...budgets,
+    ...goneBudgets,
     ...bills,
     ...debts,
     ...jars,
@@ -61,8 +65,14 @@ class Book {
     for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
   ];
 
+  /// Also one that is hidden or deleted, because its records keep it.
   Budget? budget(String? id) =>
-      budgets.followedBy(hidden).where((b) => b.id == id).firstOrNull;
+      everyBudget.where((b) => b.id == id).firstOrNull;
+  Iterable<Budget> get everyBudget =>
+      budgets.followedBy(hidden).followedBy(goneBudgets);
+
+  /// Whether named bills still have a category to go to.
+  bool get keepsBills => budgets.any((b) => isBills(b.id));
 
   /// [id], and the private budget that [id] took the place of.
   Set<String> alike(String id) => {
@@ -228,8 +238,19 @@ class Book {
 
   /// What is left of the whole plan. Every spend comes off it, also one from a
   /// budget without an amount, so it goes below zero when too much is spent.
+  /// What a deleted budget paid for stays paid for: only what went over its
+  /// amount comes off.
   int leftTotal(String month) =>
-      spends(month).fold(planTotal(), (sum, e) => sum - e.sen);
+      spends(month).fold(planTotal(), (sum, e) => sum - e.sen) +
+      goneBudgets.fold(
+        0,
+        (sum, b) =>
+            sum +
+            min(
+              b.monthly,
+              alike(b.id).fold(0, (sum, id) => sum + spent(id, month)),
+            ),
+      );
 
   /// What the budgets still need in [month]. [amounts] stands in for monthly
   /// amounts not saved yet. Money already spent has left the wallets, so a
@@ -360,7 +381,7 @@ class Book {
 /// A record of mine that is shared has its wallet here, from my side of it.
 Book joinBooks(Book own, Book family, String? me) {
   final both = {
-    for (final b in own.budgets)
+    for (final b in own.everyBudget)
       if (family.budget(b.id) != null) b.id,
   };
   final ours = {for (final e in family.entries) e.id};
@@ -397,20 +418,31 @@ Book joinBooks(Book own, Book family, String? me) {
       starterBudgets[b.id] == b.savedName &&
       !of.entries.any((e) => e.budget == b.id);
   final shown = <Budget>[];
-  for (final b in own.budgets) {
+  for (final b in own.everyBudget) {
     final other = family.budget(b.id)?.change(shared: true);
     if (other == null) {
-      shown.add(b);
+      (b.gone ? book.goneBudgets : shown).add(b);
       continue;
     }
     final mine = b.change(id: '$apart${b.id}');
     final idle = untouched(other, family);
     final away = b.past || !idle && untouched(b, own);
-    (away || !idle ? shown : book.hidden).add(other);
-    (away ? book.hidden : shown).add(mine);
+    (other.gone
+            ? book.goneBudgets
+            : away || !idle
+            ? shown
+            : book.hidden)
+        .add(other);
+    (mine.gone
+            ? book.goneBudgets
+            : away
+            ? book.hidden
+            : shown)
+        .add(mine);
   }
-  for (final b in family.budgets) {
-    if (!both.contains(b.id)) shown.add(b.change(shared: true));
+  for (final b in family.everyBudget) {
+    if (both.contains(b.id)) continue;
+    (b.gone ? book.goneBudgets : shown).add(b.change(shared: true));
   }
   String called(Budget b) => b.plainName.trim().toLowerCase();
   for (final b in shown) {

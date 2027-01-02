@@ -45,12 +45,17 @@ extension Touring on Controller {
             // Two that sound alike, to show how to put a mix-up right.
             later: [(name: 'Maybank CC', sen: 15000)],
           )
-          ..saveBudgets({
-            'groceries': 60000,
-            'eating': 50000,
-            'transport': 30000,
-          })
           ..saveJar('Japan', 500000);
+    for (final (id, sen) in const [
+      ('groceries', 60000),
+      ('eating', 50000),
+      ('transport', 30000),
+      (billsBudget, 0),
+      ('fun', 0),
+      ('health', 0),
+    ]) {
+      c.addBudget(tr(starterBudgets[id]!), sen: sen);
+    }
     c
       ..pour(c.book.openJars.single, 100000, c.wallets.first.id)
       ..addDebt(

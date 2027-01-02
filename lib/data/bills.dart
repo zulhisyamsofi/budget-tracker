@@ -15,6 +15,7 @@ extension Bills on Controller {
   /// Bills paid last month and not yet in this one, with what each cost. One
   /// shows from three days before the day it was paid on last month.
   List<({Bill bill, int sen})> get billsToPay {
+    if (!book.keepsBills) return const [];
     final later = _later;
     final lastDay = DateTime(now.year, now.month + 1, 0).day;
     return [

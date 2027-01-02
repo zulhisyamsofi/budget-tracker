@@ -21,6 +21,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Where the app reacts to a message, and where it doesn't. Set SHOTS to a folder for pictures.
 void main() {
   final shots = Platform.environment['SHOTS'];
@@ -69,7 +71,10 @@ void main() {
         clock: () => now = now.add(const Duration(milliseconds: 1)),
       );
       await data.load();
-      data.setUp([(name: 'Maybank', sen: 642000), (name: 'Cash', sen: 18000)]);
+      data.setUpUsual([
+        (name: 'Maybank', sen: 642000),
+        (name: 'Cash', sen: 18000),
+      ]);
       data.saveBudgets(const {
         'groceries': 90000,
         'eating': 50000,

@@ -15,6 +15,7 @@ import 'family/config.dart';
 import 'family/family.dart';
 import 'family/service.dart';
 import 'models.dart';
+import 'spend_parser.dart';
 import 'store.dart';
 import 'updates.dart';
 import 'usage.dart';
@@ -489,8 +490,6 @@ class Controller extends ChangeNotifier {
             since: today,
             later: true,
           ),
-        for (final MapEntry(:key, :value) in starterBudgets.entries)
-          Budget(key, name: value),
         const Setting('ready', '1'),
         Setting('language', speaks.name),
         if (tour) const Setting('tour', 'ready'),
@@ -512,8 +511,8 @@ class Controller extends ChangeNotifier {
     Entry? edit,
     String? id,
   }) {
-    // One that is out of sight because nobody uses it is not meant.
-    if (book.hidden.any((b) => b.id == budget && !b.past)) {
+    // One that is out of sight is not meant, but what was in it can stay.
+    if (edit?.budget != budget && book.budgets.every((b) => b.id != budget)) {
       budget = book.onShow(budget)?.id ?? budget;
     }
     final share = _inFamily(budget);
@@ -922,16 +921,27 @@ class Controller extends ChangeNotifier {
     return _apply(parts);
   }
 
-  /// Adds a budget of the person's own, after the usual ones.
+  /// Adds a category. One that was deleted comes back with its records when it
+  /// gets the same name again, unless it was on the other side.
   ({String id, Undo undo}) addBudget(
     String name, {
     int sen = 0,
     int? colour,
     bool share = false,
   }) {
+    final said = name.trim(), like = said.toLowerCase();
+    final back = book.goneBudgets
+        .where(
+          (b) =>
+              b.shared == share &&
+              b.names.any((n) => n.trim().toLowerCase() == like),
+        )
+        .firstOrNull;
+    final kind = usualFor(said);
+    final usual = starterBudgets[kind];
     final budget = Budget(
-      newId(),
-      name: name.trim(),
+      back?.id ?? (kind != null && book.budget(kind) == null ? kind : newId()),
+      name: usual != null && tr(usual).toLowerCase() == like ? usual : said,
       monthly: sen,
       colour: colour ?? nextColour(book.budgets),
     );
@@ -945,23 +955,27 @@ class Controller extends ChangeNotifier {
     return book.budgets.any((b) => b.plainName.trim().toLowerCase() == like);
   }
 
-  /// The usual budgets stay, and so does any that a record points at.
-  bool canRemoveBudget(Budget budget) =>
-      !starterBudgets.containsKey(plainId(budget.id)) &&
-      !book.entries.any((e) => e.budget == budget.id);
+  /// How many spends point at [budget].
+  int countIn(Budget budget) =>
+      book.entries.where((e) => e.budget == budget.id).length;
 
-  Undo removeBudget(Budget budget) => _apply(
-    isShared(budget)
-        ? (_Parts()..unshare.add(budget))
-        : (_Parts()..remove.add(_own(budget))),
-  );
-
-  Undo saveBudgets(Map<String, int> amounts) {
-    final parts = _Parts();
-    for (final b in book.budgets) {
-      if (amounts[b.id] case final sen?) {
-        _putBudget(parts, b.change(monthly: sen));
-      }
+  /// Deletes a category. Its records stay as they are and still show its name.
+  /// In a family, someone may have a record in it that is not here yet.
+  Undo removeBudget(Budget budget) {
+    final parts = _Parts(), share = isShared(budget);
+    final plain = plainId(budget.id);
+    if (share ||
+        countIn(budget) > 0 ||
+        // One of the family's would show up in its place.
+        book.hidden.any((b) => b.id == plain)) {
+      (share ? parts.share : parts.put).add(
+        (share ? budget : _own(budget)).change(
+          colour: coloursOf(book.budgets)[budget.id] ?? budget.colour,
+          gone: true,
+        ),
+      );
+    } else {
+      parts.remove.add(_own(budget));
     }
     return _apply(parts);
   }

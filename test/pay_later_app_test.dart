@@ -16,6 +16,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save a picture of each screen.
 final shots = Platform.environment['SHOTS'];
 
@@ -66,7 +68,10 @@ void main() {
       );
       await data.load();
       if (started) {
-        data.setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)]);
+        data.setUpUsual([
+          (name: 'Bank', sen: 642000),
+          (name: 'Cash', sen: 18000),
+        ]);
       }
     });
     await tester.pumpWidget(

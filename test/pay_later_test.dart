@@ -11,6 +11,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 void main() {
   late Controller c;
   late String bank, later;
@@ -23,7 +25,7 @@ void main() {
       clock: () => DateTime(2026, 12, 23, 14),
     );
     await c.load();
-    c.setUp([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
     c.saveWallet('Shopee PayLater', later: true, limit: 50000);
     bank = c.wallets.first.id;
     later = c.wallets.last.id;
