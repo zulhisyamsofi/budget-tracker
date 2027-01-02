@@ -112,7 +112,7 @@ class _BugSheetState extends State<BugSheet> {
         app: aboutApp(
           phone: _phone!,
           grid: data.settings['layout'] == 'grid',
-          family: data.shared,
+          family: data.family.inside,
         ),
       ),
       _picture,

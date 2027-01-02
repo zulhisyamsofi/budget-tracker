@@ -45,7 +45,7 @@ String aboutApp({
   phone,
   language == Language.ms ? 'Malay' : 'English',
   grid ? 'Grid' : 'Chat',
-  family ? 'Family side' : 'Personal side',
+  family ? 'In a family' : 'Not in a family',
 ].join(', ');
 
 /// Puts reports in Firebase, for the page in web/admin. Like the usage count,

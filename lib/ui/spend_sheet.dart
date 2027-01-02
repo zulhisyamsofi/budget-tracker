@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/language.dart';
-import '../data/chat.dart';
 import '../data/models.dart';
 import '../data/money.dart';
 import '../data/spend_parser.dart';
@@ -64,10 +63,7 @@ class _SpendSheetState extends State<SpendSheet> {
     final data = context.getInheritedWidgetOfExactType<Scope>()!.data;
     final book = data.book;
     return parseSpend(
-      // The family must not see which wallet paid.
-      data.shared
-          ? takeWallet(_text.text, data.wallets, private: true).text
-          : _text.text,
+      _text.text,
       bills: book.bills,
       budgets: book.budgets,
       history: book.entries,
@@ -82,17 +78,18 @@ class _SpendSheetState extends State<SpendSheet> {
     final p = scope.palette;
     final read = _read();
     final sen = read.sen ?? 0;
-    final budget = book.budget(_picked ?? read.budget ?? widget.budget);
+    final budget =
+        book.budget(_picked) ?? book.onShow(read.budget ?? widget.budget);
     var name = read.name;
-    if (name.isEmpty && budget != null && budget.id != billsBudget) {
+    if (name.isEmpty && budget != null && !isBills(budget.id)) {
       name = budget.name;
     }
     final edit = widget.edit;
     // Null for an old family record that never touched this phone's wallets.
     final paidFrom = edit == null
         ? null
-        : data.shared
-        ? data.walletSide(edit)?.wallet
+        : edit.wallet.isEmpty
+        ? null
         : edit.wallet;
     final wallet =
         data.personal.wallet(_wallet ?? paidFrom) ??
@@ -114,6 +111,7 @@ class _SpendSheetState extends State<SpendSheet> {
             'category': budget.name,
           });
 
+    final bills = budget == null ? book.bills : data.billsOf(budget).toList();
     final shown = _all
         ? book.budgets
         : book.mostUsed(shortList, data.now, also: budget?.id);
@@ -177,6 +175,12 @@ class _SpendSheetState extends State<SpendSheet> {
           tr('Budget'),
           Chips(
             {
+              // A spend from before its category was shared is still private.
+              if (budget != null && book.hidden.contains(budget))
+                budget.id: '${budget.name} (${tr('Private')})',
+              // Which of the two is it?
+              for (final id in read.either)
+                if (!shown.any((b) => b.id == id)) id: book.budget(id)!.name,
               for (final b in shown) b.id: b.name,
               if (shown.length < book.budgets.length)
                 _allBudgets: tr('See all {count}', {
@@ -192,18 +196,17 @@ class _SpendSheetState extends State<SpendSheet> {
             },
           ),
         ),
-        if (book.bills.isNotEmpty &&
-            (budget == null || budget.id == billsBudget))
+        if (bills.isNotEmpty && (budget == null || isBills(budget.id)))
           Labelled(
             tr('Your bills'),
             Chips(
               {
-                for (final b in book.bills)
+                for (final b in bills)
                   b.id: '${b.name}${book.billPaid(b, data.month) ? ' ✓' : ''}',
               },
               read.bill?.id,
               (id) {
-                final bill = book.bills.firstWhere((b) => b.id == id);
+                final bill = bills.firstWhere((b) => b.id == id);
                 // Keep an amount typed for another name; else use last time's.
                 final keep = read.bill == null && sen > 0;
                 final last = keep ? sen : book.usual(bill);

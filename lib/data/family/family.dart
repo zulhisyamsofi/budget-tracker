@@ -85,6 +85,9 @@ class Family extends ChangeNotifier {
   List<Place> places = const [];
   List<Asking> asking = const [];
 
+  /// Runs before the shared records go from this device for good.
+  Future<void> Function()? onLeaving;
+
   /// The last problem with the service, or null when all is well.
   Trouble? trouble;
 
@@ -207,11 +210,12 @@ class Family extends ChangeNotifier {
     Iterable<Item> remove = const [],
   }) {
     final rows = [
-      for (final i in remove) FamilyRow(i, by: me!, dirty: true, gone: true),
+      for (final i in remove)
+        FamilyRow(_bare(find(i) ?? i), by: me!, dirty: true, gone: true),
       for (final i in put)
         FamilyRow(
           // Read back, so what is kept is exactly what will be sent.
-          itemFromJson(i.table, i.id, i.toJson(), by: me),
+          itemFromJson(i.table, i.id, _bare(i).toJson(), by: me),
           by: me!,
           dirty: true,
         ),
@@ -222,6 +226,10 @@ class Family extends ChangeNotifier {
     _rebuild();
     return rows;
   }
+
+  /// Which wallet paid is never for the family, so it can't even get in here.
+  static Item _bare(Item item) =>
+      item is Entry ? item.change(wallet: '') : item;
 
   bool _current(FamilyRow row) => identical(_rows[_id(row.item)], row);
 
@@ -322,9 +330,10 @@ class Family extends ChangeNotifier {
         ..remove('uid')
         ..remove('refresh');
     }
+    await onLeaving?.call();
     await _forget();
     news = tr(
-      'This phone is no longer in the family. An owner can invite you back.',
+      'This phone is no longer in the family. An owner can invite you back. What you added yourself is still here.',
     );
     notifyListeners();
   }
@@ -1010,6 +1019,7 @@ class Family extends ChangeNotifier {
       if (owner) ...await _codesOf(me!),
       Write.delete('$_at/members/${_service.uid}'),
     ]);
+    await onLeaving?.call();
     await _forget();
   });
 

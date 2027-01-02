@@ -435,9 +435,9 @@ class _PayBillSheetState extends State<PayBillSheet> {
             Chips(
               {
                 '': tr('No'),
-                for (final b in book.mostUsed(shortList, data.now))
+                for (final b in data.book.mostUsed(shortList, data.now))
                   // Bills go by name, and come back every month.
-                  if (b.id != billsBudget) b.id: b.name,
+                  if (!isBills(b.id)) b.id: b.name,
               },
               _budget,
               (id) => setState(() => _budget = id),

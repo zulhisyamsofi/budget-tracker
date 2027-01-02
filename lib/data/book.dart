@@ -35,6 +35,10 @@ class Book {
 
   final wallets = <Wallet>[];
   final budgets = <Budget>[];
+
+  /// Private budgets that made way for a shared one, and usual ones that nobody
+  /// needed yet. Records still find them, and no list shows them.
+  final hidden = <Budget>[];
   final bills = <Bill>[];
   final debts = <Debt>[];
   final jars = <Jar>[];
@@ -57,7 +61,28 @@ class Book {
     for (final MapEntry(:key, :value) in settings.entries) Setting(key, value),
   ];
 
-  Budget? budget(String? id) => budgets.where((b) => b.id == id).firstOrNull;
+  Budget? budget(String? id) =>
+      budgets.followedBy(hidden).where((b) => b.id == id).firstOrNull;
+
+  /// [id], and the private budget that [id] took the place of.
+  Set<String> alike(String id) => {
+    id,
+    for (final b in hidden)
+      if (b.id == '$apart$id') b.id,
+  };
+
+  /// The budget on show that [id] stands for now.
+  Budget? onShow(String? id) {
+    if (id == null) return null;
+    final plain = plainId(id);
+    for (final like in {id, plain, '$apart$plain'}) {
+      if (budgets.where((b) => b.id == like).firstOrNull case final b?) {
+        return b;
+      }
+    }
+    return null;
+  }
+
   Wallet? wallet(String? id) => wallets.where((w) => w.id == id).firstOrNull;
 
   Member? member(String? id) => members.where((m) => m.id == id).firstOrNull;
@@ -187,7 +212,7 @@ class Book {
   /// True when [entry] paid the month's last usual bill.
   bool paidLastBill(Entry entry) {
     if (entry.bill == null) return false;
-    final usual = _usualBills(entry.day.substring(0, 7));
+    final usual = _usualBills(entry.day.substring(0, 7), entry.budget!);
     final paid = {
       for (final e in _until(entry))
         if (e.id != entry.id) e.bill,
@@ -209,8 +234,14 @@ class Book {
   /// What the budgets still need in [month]. [amounts] stands in for monthly
   /// amounts not saved yet. Money already spent has left the wallets, so a
   /// budget that went over needs nothing more.
-  int toSpend(String month, {Map<String, int> amounts = const {}}) =>
-      budgets.fold(
+  /// [shared] takes only the shared ones, or only the private ones.
+  int toSpend(
+    String month, {
+    Map<String, int> amounts = const {},
+    bool? shared,
+  }) => budgets
+      .where((b) => shared == null || b.shared == shared)
+      .fold(
         0,
         (sum, b) =>
             sum + max(0, (amounts[b.id] ?? b.monthly) - spent(b.id, month)),
@@ -220,19 +251,22 @@ class Book {
       spends(month).any((e) => e.bill == bill.id);
 
   /// True once every bill paid in an earlier month is paid this month too.
-  bool allBillsPaid(String month) {
-    final usual = _usualBills(month);
+  bool allBillsPaid(String month, [String budget = billsBudget]) {
+    final usual = _usualBills(month, budget);
     return usual.isNotEmpty &&
         bills
             .where((b) => usual.contains(b.id))
             .every((b) => billPaid(b, month));
   }
 
-  /// Ids of the bills paid in a month before [month].
-  Set<String> _usualBills(String month) {
+  /// Ids of the bills paid from [budget] in a month before [month].
+  Set<String> _usualBills(String month, String budget) {
+    final from = alike(budget);
     final before = {
       for (final e in entries)
-        if (e.day.substring(0, 7).compareTo(month) < 0) e.bill,
+        if (from.contains(e.budget) &&
+            e.day.substring(0, 7).compareTo(month) < 0)
+          e.bill,
     };
     return {
       for (final b in bills)
@@ -298,7 +332,7 @@ class Book {
 
   int? _weekUnder(DateTime end) {
     // Bills arrive in lumps, so a week is judged on everyday budgets only.
-    final everyday = planned.where((b) => b.id != 'bills').toList();
+    final everyday = planned.where((b) => !isBills(b.id)).toList();
     if (everyday.isEmpty) return null;
     final days = {
       for (var i = 0; i < 7; i++)
@@ -316,6 +350,77 @@ class Book {
     final plan = everyday.fold(0, (sum, b) => sum + b.monthly) * 7 ~/ inMonth;
     return plan - spent;
   }
+}
+
+/// Everything on one screen: the person's [own] records, and those of the
+/// [family] that [me] is in. They stay saved apart, so nothing private can go
+/// along with what is shared.
+///
+/// A private budget with the same id as a shared one gets [apart] before it.
+/// A record of mine that is shared has its wallet here, from my side of it.
+Book joinBooks(Book own, Book family, String? me) {
+  final both = {
+    for (final b in own.budgets)
+      if (family.budget(b.id) != null) b.id,
+  };
+  final ours = {for (final e in family.entries) e.id};
+  final sides = {
+    for (final e in own.entries)
+      if (ours.contains(e.id)) e.id: e.wallet,
+  };
+  final bills = {for (final b in family.bills) b.id};
+  final jars = {for (final j in family.jars) j.id};
+  final book = Book([
+    ...own.wallets,
+    for (final b in own.bills)
+      if (!bills.contains(b.id)) b,
+    ...family.bills,
+    ...own.debts,
+    for (final j in own.jars)
+      if (!jars.contains(j.id)) j,
+    ...family.jars,
+    for (final e in own.entries)
+      if (!ours.contains(e.id))
+        both.contains(e.budget) ? e.change(budget: '$apart${e.budget}') : e,
+    for (final e in family.entries)
+      if (e.by == me) e.change(wallet: sides[e.id] ?? '') else e,
+    ...family.members,
+    ...family.reactions,
+    for (final MapEntry(:key, :value) in own.settings.entries)
+      Setting(key, value),
+  ]);
+
+  // Nobody made these. They were there from the start.
+  bool untouched(Budget b, Book of) =>
+      b.monthly == 0 &&
+      b.colour == null &&
+      starterBudgets[b.id] == b.savedName &&
+      !of.entries.any((e) => e.budget == b.id);
+  final shown = <Budget>[];
+  for (final b in own.budgets) {
+    final other = family.budget(b.id)?.change(shared: true);
+    if (other == null) {
+      shown.add(b);
+      continue;
+    }
+    final mine = b.change(id: '$apart${b.id}');
+    final idle = untouched(other, family);
+    final away = b.past || !idle && untouched(b, own);
+    (away || !idle ? shown : book.hidden).add(other);
+    (away ? book.hidden : shown).add(mine);
+  }
+  for (final b in family.budgets) {
+    if (!both.contains(b.id)) shown.add(b.change(shared: true));
+  }
+  String called(Budget b) => b.plainName.trim().toLowerCase();
+  for (final b in shown) {
+    book.budgets.add(
+      b.change(
+        twin: shown.any((o) => o.shared != b.shared && called(o) == called(b)),
+      ),
+    );
+  }
+  return book;
 }
 
 /// The setting with the first day of using this app, kept when older records

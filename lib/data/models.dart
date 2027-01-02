@@ -85,24 +85,47 @@ class Wallet extends Item {
 }
 
 class Budget extends Item {
-  const Budget(super.id, {required String name, this.monthly = 0, this.colour})
-    : savedName = name;
+  const Budget(
+    super.id, {
+    required String name,
+    this.monthly = 0,
+    this.colour,
+    this.past = false,
+    this.shared = false,
+    this.twin = false,
+  }) : savedName = name;
 
   /// As it is saved, and shared with a family. The usual budgets are saved in
   /// English, and each phone shows them in its own language until someone gives
   /// them another name.
   final String savedName;
-  bool get _usual => starterBudgets[id] == savedName;
-  String get name => _usual ? tr(savedName) : savedName;
+  bool get _usual => starterBudgets[plainId(id)] == savedName;
+
+  /// The name alone, also when another one has the same.
+  String get plainName => _usual ? tr(savedName) : savedName;
+  String get name => twin
+      ? '$plainName (${shared ? tr('Shared') : tr('Private')})'
+      : plainName;
 
   /// Every name it goes by in a message.
-  Set<String> get names => _usual ? inEvery(savedName) : {savedName};
+  Set<String> get names => {
+    ..._usual ? inEvery(savedName) : {savedName},
+    if (twin) name,
+  };
 
   /// 0 means not set yet.
   final int monthly;
 
   /// As RRGGBB, or null for one the app picks.
   final int? colour;
+
+  /// This became a shared category. Spends from before then stay in this
+  /// private one, out of sight while the shared one is there.
+  final bool past;
+
+  /// Whether the family has it, and whether there is a private and a shared one
+  /// with this name. Only known on screen, see [joinBooks].
+  final bool shared, twin;
   @override
   String get table => 'budget';
   @override
@@ -110,7 +133,25 @@ class Budget extends Item {
     'name': savedName,
     'monthly': monthly,
     'colour': ?colour,
+    if (past) 'past': true,
   };
+
+  Budget change({
+    String? id,
+    int? monthly,
+    int? colour,
+    bool? past,
+    bool? shared,
+    bool? twin,
+  }) => Budget(
+    id ?? this.id,
+    name: savedName,
+    monthly: monthly ?? this.monthly,
+    colour: colour ?? this.colour,
+    past: past ?? this.past,
+    shared: shared ?? this.shared,
+    twin: twin ?? this.twin,
+  );
 }
 
 /// A remembered bill name.
@@ -231,9 +272,37 @@ class Entry extends Item {
   /// What came into [to].
   int get arrived => sen - extra;
 
-  /// The family member who added it. Filled in from the signed record, so it
-  /// is not part of [toJson].
+  /// The family member who added it, or null for a private one. Filled in from
+  /// the signed record, so it is not part of [toJson].
   final String? by;
+
+  /// A copy. An empty [wallet], [budget], [bill] or [jar] takes it off.
+  Entry change({
+    Kind? kind,
+    String? wallet,
+    String? label,
+    String? budget,
+    String? bill,
+    String? jar,
+  }) {
+    String? or(String? now, String? was) => now == '' ? null : now ?? was;
+    return Entry(
+      id,
+      kind: kind ?? this.kind,
+      sen: sen,
+      day: day,
+      at: at,
+      wallet: wallet ?? this.wallet,
+      label: label ?? this.label,
+      budget: or(budget, this.budget),
+      bill: or(bill, this.bill),
+      debt: debt,
+      jar: or(jar, this.jar),
+      to: to,
+      extra: extra,
+      by: by,
+    );
+  }
 
   @override
   String get table => 'entry';
@@ -338,6 +407,7 @@ Item itemFromJson(
         ),
         final c => c,
       },
+      past: get<bool?>('past') ?? false,
     ),
     'bill' => Bill(id, name: cleanText(get('name'))),
     'debt' => Debt(
@@ -391,6 +461,12 @@ bool believable(Item item) =>
 
 /// Id of the budget that holds named bills.
 const billsBudget = 'bills';
+
+/// Goes before the id of a private budget on screen when the family has one
+/// with the same id, as with the usual ones. It is never saved on a budget.
+const apart = '~';
+String plainId(String id) => id.startsWith(apart) ? id.substring(1) : id;
+bool isBills(String? id) => id != null && plainId(id) == billsBudget;
 
 /// The name of money in that came with no words of its own. Saved in English and
 /// shown in the language on screen.

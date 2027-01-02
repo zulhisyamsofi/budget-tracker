@@ -41,6 +41,7 @@ import 'palette.dart';
 import 'reactions.dart';
 import 'recap.dart';
 import 'scope.dart';
+import 'sides.dart';
 import 'spend_sheet.dart';
 import 'tips.dart';
 import 'wallets.dart';
@@ -166,13 +167,29 @@ class BudgetTiles extends StatelessWidget {
                         constraints: BoxConstraints(
                           maxWidth: (box.maxWidth / 3 - 28) * 1.3,
                         ),
-                        child: Words(
-                          b.name,
-                          lines: 1,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [
+                            Flexible(
+                              child: Words(
+                                b.plainName,
+                                lines: 1,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (b.shared)
+                              const SharedMark()
+                            else if (b.twin)
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 14,
+                                semanticLabel: tr('Private'),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -197,8 +214,8 @@ class BudgetTiles extends StatelessWidget {
 }
 
 String leftText(Book book, Budget budget, String month) {
-  if (budget.id == billsBudget &&
-      book.allBillsPaid(month) &&
+  if (isBills(budget.id) &&
+      book.allBillsPaid(month, budget.id) &&
       book.left(budget, month) >= 0) {
     return tr('Paid');
   }
@@ -264,8 +281,8 @@ class _BigNumber extends StatelessWidget {
     final data = scope.data;
     final plan = data.book.planTotal();
     final number = MoneyText(
-      // A new month, another plan or the other space is not a spend.
-      key: ValueKey((data.shared, data.month, plan)),
+      // A new month or another plan is not a spend.
+      key: ValueKey((data.month, plan)),
       sen,
       size: size,
       label: label,
@@ -345,20 +362,11 @@ class _RecapView extends StatelessWidget {
   }
 }
 
-/// Saves with [change], and says so when the reply is out of sight: on another
-/// day, or in the person's own records while the family's are on the screen.
+/// Saves with [change], and says so when the reply is out of sight, on another
+/// day.
 void _tell(Scope scope, Undo? Function() change) {
-  final data = scope.data;
-  int own() => data.personal.entries.where((e) => !e.kind.ofFamily).length;
-  final before = own();
   final undo = change();
-  if (undo == null) return;
-  scope.notice.show(
-    data.shared && own() > before
-        ? tr('Added to your own records')
-        : tr('Added to another day'),
-    undo,
-  );
+  if (undo != null) scope.notice.show(tr('Added to another day'), undo);
 }
 
 /// Says where a spend with the wrong category went, and offers to undo it.
@@ -404,7 +412,7 @@ class _ChatState extends State<_Chat> {
   final _bar = GlobalKey();
 
   // What the talk looked like the last time, to see what is new in it.
-  bool? _shared;
+  var _looked = false;
   var _known = <String, String?>{};
   var _asked = <Waiting>[];
 
@@ -433,8 +441,11 @@ class _ChatState extends State<_Chat> {
     super.dispose();
   }
 
-  void _openCategory(String budget, String month) =>
-      widget.onCategory(budget, month, _scroll.offset);
+  void _openCategory(String budget, String month) => widget.onCategory(
+    Scope.of(context).data.book.onShow(budget)?.id ?? budget,
+    month,
+    _scroll.offset,
+  );
 
   void _send(String text, Rect from) {
     HapticFeedback.lightImpact();
@@ -466,11 +477,11 @@ class _ChatState extends State<_Chat> {
   void _look(Controller data, List<Entry> entries, List<Waiting> waiting) {
     final known = _known, asked = _asked, sent = _sent, told = _notes;
     final notes = data.notes;
-    final same = _shared == data.shared;
+    final same = _looked;
     _known = {for (final e in entries) e.id: e.budget};
     _asked = [...waiting];
     _notes = {for (final n in notes) n.id};
-    _shared = data.shared;
+    _looked = true;
     _sent = null;
     // What was answered goes, and the others keep their own place.
     final answered = asked.length > waiting.length;
@@ -818,13 +829,9 @@ class _ChatState extends State<_Chat> {
                               Bubble(
                                 mine: false,
                                 title: tr('Tell me what you spend'),
-                                text: scope.data.shared
-                                    ? tr(
-                                        'Write it like a message, such as “Lunch 18”.',
-                                      )
-                                    : tr(
-                                        'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
-                                      ),
+                                text: tr(
+                                  'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
+                                ),
                               ),
                             // One nudge at a time: the newest reply may ask.
                             // It makes way little by little for what comes next.
@@ -1410,14 +1417,17 @@ class _WaitingView extends StatelessWidget {
                     Chips<String>(
                       {for (final b in book.bills) b.name: b.name},
                       null,
-                      (name) => take(billsBudget, bill: name),
+                      (name) => take(read.budget ?? billsBudget, bill: name),
                     ),
                   ),
                 if (missing == Missing.name || missing == Missing.budget)
                   answers(
                     Chips<String>(
                       {
-                        for (final b in shown) b.id: b.name,
+                        // A private and a shared one with the same name.
+                        for (final id in read.either) id: book.budget(id)!.name,
+                        for (final b in shown)
+                          if (read.either.isEmpty) b.id: b.name,
                         if (shown.length < book.budgets.length)
                           '': tr('See all {count}', {
                             'count': book.budgets.length,
@@ -1501,10 +1511,6 @@ class _WaitingMoney extends StatelessWidget {
         if (d.owedToMe == (m.kind == Kind.paidBack)) d.person,
     };
     final Map<Map<String, String>, String> chips = switch (m.ask) {
-      Ask.own => {
-        const {Fact.own: '1'}: tr('Yes, add it'),
-        const {Fact.kind: Fact.spend}: tr('No, it’s a family spend'),
-      },
       Ask.inOrOut => {
         const {Fact.kind: Fact.income}: tr('It came in'),
         const {Fact.kind: Fact.spend}: tr('I paid it'),
@@ -1534,7 +1540,6 @@ class _WaitingMoney extends StatelessWidget {
       _ => const {},
     };
     final known =
-        m.ask != Ask.own &&
         m.ask != Ask.direction &&
         m.sen != null &&
         (m.kind == Kind.move || m.kind == Kind.income || m.person != null);
@@ -2041,15 +2046,15 @@ class _EntryViewState extends State<_EntryView> {
       );
     }
 
-    // In the family space, the member who added it when that isn't me.
-    final other = scope.data.shared && !scope.data.canChange(entry)
+    // The member who added it, when that isn't me.
+    final other = !scope.data.canChange(entry)
         ? scope.data.family.nameOf(entry.by)
         : null;
     // Money in, a loan or a move that was written here gets an answer.
     final told =
-        !scope.data.shared &&
         entry.kind != Kind.spend &&
         !entry.kind.ofFamily &&
+        entry.by == null &&
         entry.label.isNotEmpty;
     final stamp = stampOf(entry.at, entry.day, scope.data.now);
     if (entry.kind != Kind.spend && entry.kind != Kind.income && !told) {
@@ -2076,10 +2081,7 @@ class _EntryViewState extends State<_EntryView> {
       );
     }
     final budget = book.budget(entry.budget);
-    // A family record keeps its wallet on the phone that paid.
-    final wallet = scope.data.shared
-        ? scope.data.walletSide(entry)?.wallet
-        : entry.wallet;
+    final wallet = entry.wallet;
     final from = scope.data.personal.wallet(wallet)?.name;
     final to = scope.data.personal.wallet(entry.to);
     final person = book.debts
@@ -2120,9 +2122,13 @@ class _EntryViewState extends State<_EntryView> {
                   : tr('Into {to}', {'to': from})
             : other != null
             ? [other, ?budget?.name].join(', ')
-            : from == null
+            : from == null && entry.by == null
             ? null
-            : tr('From {from}', {'from': from}),
+            : [
+                if (from != null) tr('From {from}', {'from': from}),
+                // Only the person who paid sees the wallet.
+                if (entry.by != null) tr('Shared'),
+              ].join(' · '),
         ?stamp.added,
       ]) {
         [] => null,
@@ -2384,7 +2390,7 @@ class _Grid extends StatelessWidget {
                       dimension: 76,
                       child: SpentRing(
                         // Only a spend moves it.
-                        key: ValueKey((scope.data.shared, month, plan)),
+                        key: ValueKey((month, plan)),
                         used,
                         nearlyOut ? scope.palette.down : scope.palette.mine,
                         scope.palette.card,
@@ -2476,7 +2482,7 @@ class _Grid extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: _GridRow(
-                  key: ValueKey((scope.data.shared, month, b.id, b.monthly)),
+                  key: ValueKey((month, b.id, b.monthly)),
                   b,
                   height,
                 ),

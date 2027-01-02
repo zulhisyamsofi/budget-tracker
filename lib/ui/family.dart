@@ -7,6 +7,7 @@ import '../data/language.dart';
 import '../data/cloud_backup.dart';
 import '../data/family/family.dart';
 import '../data/family/vault.dart';
+import 'home.dart';
 import 'scope.dart';
 import 'widgets.dart';
 
@@ -156,7 +157,7 @@ class _WatchState extends State<_Watch> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// The family side before there is a family on this phone.
+/// How to start a family or join one.
 class FamilyIntro extends StatelessWidget {
   const FamilyIntro({super.key, required this.onBack});
 
@@ -243,14 +244,18 @@ class FamilyIntro extends StatelessWidget {
         Text(tr('One budget for all of you'), style: big(38)),
         const SizedBox(height: 14),
         Quiet(
-          tr('Everyone sees the family budgets, and who paid for what.'),
+          tr(
+            'You choose which categories and savings to share. Your family sees what is spent in those, and who paid.',
+          ),
           size: 18,
         ),
         const SizedBox(height: 22),
         for (final (icon, text) in [
           (
             Icons.lock_outline_rounded,
-            tr('Your family never sees your own budget, wallets and balances.'),
+            tr(
+              'Everything else stays private. Nobody sees your wallets and balances.',
+            ),
           ),
           (
             Icons.cloud_outlined,
@@ -651,7 +656,7 @@ class _InviteSheetState extends State<_InviteSheet> {
           onTap: () => copyCode(
             context,
             tr(
-              'Join our family budget. Open Budget Tracker, go to the family side, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.',
+              'Join our family budget. Open Budget Tracker, go to Settings, then “Share with your family”, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.',
               {
                 'code': _invite.code,
                 'time': time,
@@ -680,7 +685,8 @@ class _InviteSheetState extends State<_InviteSheet> {
 }
 
 class PeopleScreen extends StatelessWidget {
-  const PeopleScreen({super.key});
+  const PeopleScreen({super.key, required this.onBack});
+  final VoidCallback onBack;
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
@@ -699,7 +705,23 @@ class PeopleScreen extends StatelessWidget {
           },
         ),
         children: [
+          BackArrow(onTap: onBack),
           Text(tr('Your family'), style: big(34)),
+          const SizedBox(height: 18),
+          RowCard(
+            tr('What you share'),
+            sub: switch ([
+              for (final b in data.book.budgets)
+                if (b.shared) b.plainName,
+              for (final j in data.book.openJars)
+                if (data.isShared(j)) j.name,
+            ]) {
+              [] => tr('Nothing yet. Tap a category and set it to Shared.'),
+              final names => names.join(', '),
+            },
+            icon: Icons.chevron_right_rounded,
+            onTap: () => openSheet(context, const EveryBudgetSheet()),
+          ),
           const SizedBox(height: 18),
           for (final who in family.asking) ...[
             _AskingCard(who, key: ValueKey(who.invite)),
@@ -926,10 +948,10 @@ class _MeSheetState extends State<_MeSheet> with Typing {
           Quiet(
             last
                 ? tr(
-                    'You are the only one here, so the family budget is erased for good. Your own records and wallets stay.',
+                    'You are the only one here, so sharing ends and is erased online. What you added stays on this phone, as private.',
                   )
                 : tr(
-                    'The family budget goes away on this phone. What you added stays with the others. Your own records and wallets stay with you.',
+                    'What the others added goes away on this phone. What you added stays with them, and with you as private.',
                   ),
             size: 17,
           ),
@@ -938,7 +960,6 @@ class _MeSheetState extends State<_MeSheet> with Typing {
             action: _family.leave,
             onDone: () {
               Navigator.pop(context);
-              scope.data.set('space', 'mine');
               scope.notice.show(tr('You left the family'));
             },
           ),

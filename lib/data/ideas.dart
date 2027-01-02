@@ -22,9 +22,9 @@ extension Ideas on Controller {
     final count = book.entries.where(canChange).length;
     return switch (idea) {
       Idea.split =>
-        !shared &&
-            spend &&
-            newest.budget == 'eating' &&
+        spend &&
+            newest.budget != null &&
+            plainId(newest.budget!) == 'eating' &&
             newest.sen >= 6000 &&
             book.debts.isEmpty &&
             personal.ownWallets.any((w) => w.id == newest.wallet),
@@ -33,11 +33,14 @@ extension Ideas on Controller {
             (newest.kind == Kind.income || spend && count >= 12),
       Idea.family =>
         spend &&
-            const {'groceries', billsBudget}.contains(newest.budget) &&
+            const {
+              'groceries',
+              billsBudget,
+            }.contains(plainId(newest.budget ?? '')) &&
             family.available &&
             !family.inside &&
             !family.waiting,
-      Idea.wallets => !shared && spend && asksForWallets,
+      Idea.wallets => spend && asksForWallets,
     };
   }
 

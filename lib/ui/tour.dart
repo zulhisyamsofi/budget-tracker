@@ -75,7 +75,7 @@ class ReadyScreen extends StatelessWidget {
         Expanded(
           child: Win(
             tr('You’re all set! 🎉'),
-            data.shared
+            data.family.inside
                 ? tr(
                     'Your family budget is ready. Want a quick look around first?',
                   )

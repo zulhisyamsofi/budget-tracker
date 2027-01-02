@@ -599,6 +599,7 @@ void main() {
           ...['Erase everything', 'Restore a backup', 'Leave the family'],
           ...['Remove from the family', 'I have an invite', 'Pay bill'],
           ...['Invite someone', 'Start a family', 'All categories'],
+          ...['Your family', 'Share with your family'],
           ...['Add a category', 'Edit all budgets', 'Take money out'],
           ...['Edit goal', 'Pour money in', 'Debt paid', 'See another day'],
           ...['Move money', 'Report a bug', 'Import from another app'],

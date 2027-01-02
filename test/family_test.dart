@@ -164,7 +164,7 @@ void main() {
     c.setUp([(name: 'Bank', sen: 100000)]);
     await c.saved;
     await c.startFamily('Hisyam');
-    c.set('space', 'family');
+    c.shareBudget(c.book.budget('groceries')!);
     await c.saved;
     final bank = c.wallets.single.id;
     Undo spend(int sen) =>
@@ -223,8 +223,9 @@ void main() {
     await a.family.sync(people: true);
     await a.family.approve(a.family.asking.single);
     await b.family.sync(people: true);
-    a.set('space', 'family');
-    b.set('space', 'family');
+    for (final id in ['eating', 'transport']) {
+      a.shareBudget(a.book.budget(id)!);
+    }
     Future<void> both() async {
       for (final c in [a, b, a]) {
         await c.family.saved;
@@ -262,87 +263,98 @@ void main() {
     await say(a, 'use cash');
     expect(a.personal.balance(a.wallets.first.id), 100000);
     expect(a.personal.balance(a.wallets.last.id), 98000);
-    expect(b.book.entries.every((e) => e.wallet.isEmpty), isTrue);
+    for (final e in b.family.book.entries) {
+      expect(e.wallet, isEmpty);
+    }
+    expect(b.book.entries.firstWhere((e) => e.label == 'Lunch').wallet, '');
 
     await say(b, 'new category Pets 200');
+    expect(b.book.budgets.last.name, 'Pets');
+    expect(a.book.budgets.any((x) => x.name == 'Pets'), isFalse);
+    final shared = b.shareBudget(b.book.budgets.last);
+    await both();
     expect(a.book.budgets.last.name, 'Pets');
     expect(a.personal.budgets.any((x) => x.name == 'Pets'), isFalse);
-    await say(b, 'undo');
+    shared.undo();
+    await both();
     expect(a.book.budgets.any((x) => x.name == 'Pets'), isFalse);
+    expect(b.book.budgets.last.name, 'Pets');
 
     // One's own money.
     await say(a, 'Salary 5000 Bank');
-    await say(a, 'yes');
     expect(a.personal.balance(a.wallets.first.id), 600000);
     await say(a, 'undo');
     expect(a.personal.balance(a.wallets.first.id), 100000);
     expect(labels(a), ['Lunch 20', 'Petrol 50']);
-
-    // Each space has its own talk.
-    a.set('space', 'personal');
-    expect(a.notes, isEmpty);
+    expect(b.family.book.entries, hasLength(2));
   });
 
-  test('the family has its own recap, and one of them pays a bill', () async {
-    var now = DateTime(2026, 12, 20);
-    Future<Controller> open() async {
-      final c = Controller(
-        Store(NativeDatabase.memory()),
-        clock: () => now,
-        config: config,
-        client: Line(),
-      );
-      addTearDown(c.dispose);
-      await c.load();
-      c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
-      return c;
-    }
-
-    final a = await open(), b = await open();
-    await a.startFamily('Hisyam');
-    await b.family.ask((await a.family.invite()).code, 'Aina');
-    await a.family.sync(people: true);
-    await a.family.approve(a.family.asking.single);
-    await b.family.sync(people: true);
-    Future<void> both() async {
-      for (final c in [a, b, a]) {
-        await c.family.saved;
-        await c.family.sync();
+  test(
+    'a shared category is in both recaps, and one of them pays a bill',
+    () async {
+      var now = DateTime(2026, 12, 20);
+      Future<Controller> open() async {
+        final c = Controller(
+          Store(NativeDatabase.memory()),
+          clock: () => now,
+          config: config,
+          client: Line(),
+        );
+        addTearDown(c.dispose);
+        await c.load();
+        c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 100000)]);
+        return c;
       }
-    }
 
-    a
-      ..set('space', 'family')
-      ..saveBudgets(const {'bills': 20000});
-    b.set('space', 'family');
-    await both();
-    // A colour is the same on every phone, like the name.
-    final bills = a.book.budget('bills')!;
-    a.saveBudget(bills, name: bills.name, sen: 20000, colour: 0x64BC65);
-    await both();
-    expect(b.book.budget('bills')!.colour, 0x64BC65);
-    a.spend(sen: 9000, name: 'Water', budget: 'bills', wallet: a.wallets[1].id);
-    await both();
-    now = DateTime(2027, 1, 18);
-    for (final c in [a, b]) {
-      c.keepPlan();
-      expect((c.newRecap, c.recap('2026-12')!.spent), (null, 9000));
-      expect(c.recap('2026-12')!.plan, 20000);
-      expect(c.billsToPay.single.bill.name, 'Water');
-    }
-    // The other one's wallet is not known, so it comes from their usual one.
-    b.payBill(b.billsToPay.single.bill);
-    expect(b.walletSide(b.book.entries.last)!.wallet, b.wallets.first.id);
-    expect(b.book.entries.last.wallet, isEmpty);
-    await both();
-    expect(a.billsToPay, isEmpty);
-    now = DateTime(2027, 2, 18);
-    a.payBill(a.billsToPay.single.bill);
-    // Nothing of this is on the personal side.
-    a.set('space', 'mine');
-    expect(a.recap('2027-01'), isNull);
-    expect(a.billsToPay, isEmpty);
-  });
+      final a = await open(), b = await open();
+      await a.startFamily('Hisyam');
+      await b.family.ask((await a.family.invite()).code, 'Aina');
+      await a.family.sync(people: true);
+      await a.family.approve(a.family.asking.single);
+      await b.family.sync(people: true);
+      Future<void> both() async {
+        for (final c in [a, b, a]) {
+          await c.family.saved;
+          await c.family.sync();
+        }
+      }
+
+      a
+        ..saveBudgets(const {'bills': 20000})
+        ..shareBudget(a.book.budget('bills')!);
+      await both();
+      // A colour is the same on every phone, like the name.
+      final bills = a.book.budget('bills')!;
+      a.saveBudget(bills, name: bills.name, sen: 20000, colour: 0x64BC65);
+      await both();
+      expect(b.book.budget('bills')!.colour, 0x64BC65);
+      a.spend(
+        sen: 9000,
+        name: 'Water',
+        budget: 'bills',
+        wallet: a.wallets[1].id,
+      );
+      await both();
+      now = DateTime(2027, 1, 18);
+      for (final c in [a, b]) {
+        c.keepPlan();
+        expect((c.newRecap, c.recap('2026-12')!.spent), (null, 9000));
+        expect(c.recap('2026-12')!.plan, 20000);
+        expect(c.billsToPay.single.bill.name, 'Water');
+      }
+      // The other one's wallet is not known, so it comes from their usual one.
+      b.payBill(b.billsToPay.single.bill);
+      expect(b.book.entries.last.wallet, b.wallets.first.id);
+      expect(b.family.book.entries.last.wallet, isEmpty);
+      await both();
+      expect(a.billsToPay, isEmpty);
+      now = DateTime(2027, 2, 18);
+      a.payBill(a.billsToPay.single.bill);
+      // What they paid themselves is all there is of their own.
+      expect(a.personal.entries, hasLength(2));
+      expect(a.personal.entries.every((e) => e.kind == Kind.toFamily), isTrue);
+    },
+  );
 
   test('two phones share, and the service sees only locked text', () async {
     final a = await start(), b = await join(a, 'Aina');

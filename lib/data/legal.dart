@@ -75,9 +75,9 @@ const privacy = <Note>[
   (
     title: 'What your family sees',
     text:
-        'Your name in the family, and the spends, budgets, bills, savings and '
-        'reactions on the family side. Never your wallets or your personal '
-        'records.',
+        'Your name in the family, your reactions, and the categories and '
+        'savings you set to Shared, with their bills and spends. Never your '
+        'wallets or anything private.',
   ),
   (
     title: 'Who else is contacted',

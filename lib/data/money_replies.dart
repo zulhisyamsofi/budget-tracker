@@ -104,9 +104,6 @@ String moneyReply(Book book, Entry entry, {required bool hidden}) {
 String moneyQuestion(MoneyMessage m) {
   final loan = {'who': m.person ?? '', 'money': rm(m.owed)};
   return switch (m.ask) {
-    Ask.own => tr(
-      'This looks like your own money, so I won’t show it to your family. Add it to your own records?',
-    ),
     Ask.inOrOut => tr('Did this come in, or did you pay it?'),
     Ask.direction => tr('Did you lend it, or borrow it?'),
     Ask.person when m.kind == Kind.lend => tr('Who did you lend it to?'),

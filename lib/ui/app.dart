@@ -37,6 +37,7 @@ import 'report_bug.dart';
 import 'savings.dart';
 import 'scope.dart';
 import 'settings.dart';
+import 'sides.dart';
 import 'start.dart';
 import 'tour.dart';
 import 'wallets.dart';
@@ -65,7 +66,6 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
   /// Shows where the walkthrough is, once it was skipped.
   final _pointer = Pointer();
   Timer? _timer, _midnight;
-  var _ticks = 0;
   var _away = false;
 
   @override
@@ -82,8 +82,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
     unawaited(widget.data.usage.check());
   }
 
-  /// Looks for family changes while the app is open, less often when the
-  /// family isn't on screen.
+  /// Looks for family changes while the app is open.
   void _watch() {
     final family = widget.data.family;
     final needed =
@@ -93,9 +92,7 @@ class _BudgetAppState extends State<BudgetApp> with WidgetsBindingObserver {
       _timer = null;
     } else {
       _timer ??= Timer.periodic(const Duration(seconds: 15), (_) {
-        if (widget.data.familySpace || _ticks++ % 4 == 0) {
-          unawaited(family.sync());
-        }
+        unawaited(family.sync());
         unawaited(widget.data.updates.check());
       });
     }
@@ -256,7 +253,7 @@ class AppPage extends StatelessWidget {
 
 enum Tabs { home, wallets, owed, savings, people, settings }
 
-/// Why the family side may be behind, in words. Null when it is up to date.
+/// Why what is shared may be behind, in words. Null when it is up to date.
 String? _status(Family family) => switch (family.trouble) {
   null => null,
   Trouble.busy => tr(
@@ -282,7 +279,7 @@ class _NewVersionState extends State<_NewVersion> {
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final p = scope.palette;
-    final behind = scope.data.shared && scope.data.family.behind;
+    final behind = scope.data.family.inside && scope.data.family.behind;
     final apk = scope.data.updates.found;
     if (!behind && (apk == null || apk == _later)) {
       return const SizedBox.shrink();
@@ -350,58 +347,31 @@ class _NewVersionState extends State<_NewVersion> {
   }
 }
 
-class _SpaceSwitch extends StatelessWidget {
-  const _SpaceSwitch({required this.family, required this.onPick});
-  final bool family;
-  final ValueChanged<String> onPick;
+/// Someone waits to be let into the family, or this phone does.
+class _AtTheDoor extends StatelessWidget {
+  const _AtTheDoor({required this.onPeople});
+  final VoidCallback onPeople;
   @override
   Widget build(BuildContext context) {
-    final p = Scope.of(context).palette;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: p.card,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) => SlidingMark(
-          left: family ? box.maxWidth / 2 : 0,
-          width: box.maxWidth / 2,
-          colour: p.mine,
-          radius: 20,
-          child: Row(
-            children: [
-              for (final (key, name, on) in [
-                ('mine', tr('Personal'), !family),
-                ('family', tr('Family'), family),
-              ])
-                Expanded(
-                  child: TurningColour(
-                    on ? p.onMine : p.ink,
-                    builder: (ink) => Tap(
-                      onTap: () => onPick(key),
-                      selected: on,
-                      ink: ink,
-                      radius: 20,
-                      child: Container(
-                        height: 40,
-                        alignment: Alignment.center,
-                        child: Text(
-                          name,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final data = Scope.of(context).data;
+    final asking = data.family.asking;
+    return asking.isEmpty && !data.family.waiting
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
+            child: RowCard(
+              asking.isEmpty
+                  ? tr('Waiting to be let in')
+                  : tr('{name} wants to join', {'name': asking.first.name}),
+              sub: asking.isEmpty
+                  ? tr('Tell your family the number {number}', {
+                      'number': data.family.waitingNumber ?? '',
+                    })
+                  : tr('Tap to let them in'),
+              icon: Icons.chevron_right_rounded,
+              onTap: onPeople,
+            ),
+          );
   }
 }
 
@@ -423,6 +393,7 @@ class _ShellState extends State<Shell> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     Pointer.of(context)?.go = _go;
+    if (Scope.of(context).data.newlyOne) _tellOne();
   }
 
   @override
@@ -446,27 +417,34 @@ class _ShellState extends State<Shell> {
   /// Where the big number was tapped. The history goes back into it.
   var _number = Offset.zero;
 
-  /// Where the way back from the family page goes, until there is a family.
+  /// Where the way back from the family page goes.
   var _before = Tabs.home;
 
-  void _space(String space, {Tabs tab = Tabs.home}) {
+  /// Opens the people in the family, or how to start one.
+  void _family() {
     final data = Scope.of(context).data;
-    if (data.settings['space'] == space) return;
-    data
-      ..set('space', space)
-      ..keepPlan();
-    _before = _tab;
-    _go(tab, way: space == 'family' ? 1 : -1);
     unawaited(data.family.sync());
+    if (_tab != Tabs.people) _before = _tab;
+    if (data.family.inside) return _go(Tabs.people);
+    data.set('space', 'family');
+    _go(Tabs.home, way: 1);
+  }
+
+  /// What is new for people who knew Personal and Family as two sides.
+  void _tellOne() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final data = Scope.of(context).data;
+      if (!data.newlyOne || data.justSetUp) return;
+      data.sawOne();
+      await openSheet(context, const OneBookSheet());
+    });
   }
 
   /// Goes where an answer in the chat leads.
   void _visit(Spot place, VoidCallback openHistory) {
-    final data = Scope.of(context).data;
     Scope.of(context).notice.clear();
     FocusScope.of(context).unfocus();
-    // These are only on one's own side.
-    void own(Tabs tab) => data.shared ? _space('mine', tab: tab) : _go(tab);
     void sheet(Widget sheet) => openSheet(context, sheet);
     switch (place) {
       case Spot.history:
@@ -479,14 +457,13 @@ class _ShellState extends State<Shell> {
         _go(Tabs.home);
         setState(() => _history = true);
       case Spot.wallets:
-        own(Tabs.wallets);
+        _go(Tabs.wallets);
       case Spot.owed:
-        own(Tabs.owed);
+        _go(Tabs.owed);
       case Spot.savings:
         _go(Tabs.savings);
       case Spot.family:
-        final to = data.family.inside ? Tabs.people : Tabs.home;
-        data.shared ? _go(to) : _space('family', tab: to);
+        _family();
       case Spot.categories:
         sheet(const EveryBudgetSheet());
       case Spot.budgets:
@@ -546,14 +523,9 @@ class _ShellState extends State<Shell> {
     final p = scope.palette;
     final grid = scope.data.settings['layout'] == 'grid';
     final family = scope.data.family;
-    final shared = scope.data.shared;
-    // Until there is a family, that side is one page.
-    final intro = scope.data.familySpace && !shared;
-    final showTab =
-        shared && (_tab == Tabs.wallets || _tab == Tabs.owed) ||
-            !shared && _tab == Tabs.people
-        ? Tabs.home
-        : _tab;
+    // On the way into a family there is only that page.
+    final intro = scope.data.joining;
+    final showTab = !family.inside && _tab == Tabs.people ? Tabs.home : _tab;
     Widget tab(Tabs tab, Widget child, {String? label}) {
       final on = tab == showTab;
       return TurningColour(
@@ -585,16 +557,9 @@ class _ShellState extends State<Shell> {
 
     final tabs = [
       (Tabs.home, grid ? tr('Budgets') : tr('Chat')),
-      if (!shared) (Tabs.wallets, tr('Wallets')),
-      if (!shared) (Tabs.owed, tr('Owed')),
+      (Tabs.wallets, tr('Wallets')),
+      (Tabs.owed, tr('Owed')),
       (Tabs.savings, tr('Savings')),
-      if (shared)
-        (
-          Tabs.people,
-          family.asking.isEmpty
-              ? tr('People')
-              : tr('People ({count})', {'count': family.asking.length}),
-        ),
     ];
     const last = tapSize;
     void openHistory({String about = '', int back = 0, double talkAt = 0}) {
@@ -607,7 +572,10 @@ class _ShellState extends State<Shell> {
       _page.currentState?.open(_number, () => setState(() => _history = true));
     }
 
-    void leaveIntro() => _space('mine', tab: _before);
+    void leaveIntro() {
+      scope.data.set('space', 'mine');
+      _go(_before, way: -1);
+    }
 
     // Back closes the app from here, and an unsent message with it.
     final home = showTab == Tabs.home && !_history && !intro;
@@ -624,20 +592,13 @@ class _ShellState extends State<Shell> {
           }
           final jars = scope.data.book.openJars;
           final inJar = jars.length > 1 && jars.any((j) => j.id == _jar);
-          _go(inJar ? Tabs.savings : Tabs.home);
+          final back = showTab == Tabs.people ? _before : Tabs.home;
+          _go(inJar ? Tabs.savings : back);
         },
         child: page!,
       ),
       child: Column(
         children: [
-          if (scope.data.familySpace || family.inside || family.waiting)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-              child: _SpaceSwitch(
-                family: scope.data.familySpace,
-                onPick: _space,
-              ),
-            ),
           if (!intro)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 12, 10, 0),
@@ -681,7 +642,8 @@ class _ShellState extends State<Shell> {
                 },
               ),
             ),
-          if (shared && _status(family) != null)
+          if (!intro && showTab != Tabs.people) _AtTheDoor(onPeople: _family),
+          if (family.inside && _status(family) != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
               child: Quiet(_status(family)!, align: TextAlign.center),
@@ -718,7 +680,7 @@ class _ShellState extends State<Shell> {
                         onPlace: (place) => _visit(place, openHistory),
                         onIdea: (idea) => switch (idea) {
                           Idea.savings => _go(Tabs.savings),
-                          _ => _space('family'),
+                          _ => _family(),
                         },
                       ),
                       Tabs.wallets => const WalletsScreen(),
@@ -730,10 +692,10 @@ class _ShellState extends State<Shell> {
                           setState(() => _jar = id);
                         },
                       ),
-                      Tabs.people => const PeopleScreen(),
+                      Tabs.people => PeopleScreen(onBack: () => _go(_before)),
                       Tabs.settings => SettingsScreen(
                         onDone: () => _go(Tabs.home),
-                        onFamily: () => _space('family'),
+                        onFamily: _family,
                         onQuestions: () => _questions(openHistory),
                       ),
                     },

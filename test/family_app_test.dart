@@ -66,9 +66,11 @@ void main() {
 
   Future<Controller> phone(String wallet) async {
     line = Line();
+    var now = DateTime(2026, 12, 23, 14);
     final c = Controller(
       Store(NativeDatabase.memory()),
-      clock: () => DateTime(2026, 12, 23, 14),
+      // No two things happen at the same moment.
+      clock: () => now = now.add(const Duration(milliseconds: 1)),
       config: config,
       client: line,
     );
@@ -161,12 +163,28 @@ void main() {
     expect(find.text('Keep this code safe'), findsOneWidget);
     await shot(tester, '41-recovery');
     await tap(tester, 'I have written it down');
-    expect(data.shared, isTrue);
+    expect(data.joining, isFalse);
+    // Nothing is shared until I say so.
+    expect(data.family.book.budgets, isEmpty);
     data.saveBudgets({'groceries': 90000, 'eating': 50000});
+    await tap(tester, 'Chat');
+    await tap(tester, 'All categories');
+    await tap(tester, 'Groceries');
+    expect(find.text('Only you see it.'), findsOneWidget);
+    await tap(tester, 'Shared');
+    await shot(tester, '42-share');
+    await tap(tester, 'Save budget');
+    await shot(tester, '42-shared');
+    expect(data.family.book.budgets.single.name, 'Groceries');
+    await tap(tester, find.byTooltip('Close'));
+    for (final id in ['eating', 'fun']) {
+      data.shareBudget(data.book.budget(id)!);
+    }
     await settle(tester);
     await shot(tester, '42-family-empty');
 
-    await tap(tester, 'People');
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Your family');
     await tap(tester, 'Invite someone');
     await shot(tester, '43-invite');
     final code = tester
@@ -185,7 +203,6 @@ void main() {
     // The partner pays for something from their own wallet.
     await tester.runAsync(() async {
       await partner.family.sync(people: true);
-      partner.set('space', 'family');
       partner.spend(
         sen: 8000,
         name: 'Market',
@@ -248,20 +265,15 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
     await shot(tester, '47m-own-money');
-    await tap(tester, 'Yes, add it');
-    expect(find.text('Added to your own records'), findsOneWidget);
     expect(data.personal.balance(data.wallets.single.id), 598200);
     await say('Lent Ali 50');
-    await tap(tester, 'Yes, add it');
     expect(data.personal.owedTotal(toMe: true), 5000);
     expect(data.family.book.entries, hasLength(shown));
     expect(data.family.book.debts, isEmpty);
     expect(data.family.unsent, isFalse);
-    data.set('space', 'personal');
     for (final e in data.personal.entries.where((e) => !e.kind.ofFamily)) {
       data.removeEntry(e);
     }
-    data.set('space', 'family');
     await settle(tester);
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
@@ -421,7 +433,7 @@ void main() {
     await type(tester, 0, 'Supper maybank 6');
     await tap(tester, 'Send');
     expect(data.book.entries, hasLength(before + 4));
-    expect(find.text('From Maybank'), findsWidgets);
+    expect(find.text('From Maybank · Shared'), findsWidgets);
     await settle(tester);
     await tester.runAsync(() => partner.family.sync());
     final sent = partner.family.book;
@@ -458,49 +470,55 @@ void main() {
     // The partner adds a category while my budgets are open.
     await tap(tester, 'All categories');
     await tester.runAsync(() async {
-      partner.addBudget('Pets', sen: 20000);
+      final id = partner.addBudget('Pets', sen: 20000).id;
+      partner.shareBudget(partner.book.budget(id)!);
       await partner.family.saved;
       await partner.family.sync();
     });
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
     expect(data.family.book.budgets.last.name, 'Pets');
-    expect(data.personal.budgets, hasLength(6));
+    expect(data.personal.budgets.any((b) => b.name == 'Pets'), isFalse);
     await tap(tester, 'Pets');
     await tester.runAsync(() async {
-      partner.removeBudget(partner.family.book.budgets.last);
+      partner.removeBudget(partner.book.budgets.last);
       await partner.family.saved;
       await partner.family.sync();
     });
     await tester.pump(const Duration(seconds: 16));
     await settle(tester);
-    expect(data.family.book.budgets, hasLength(6));
+    expect(data.family.book.budgets, hasLength(3));
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
 
-    // Personal keeps its own budget. The wallet shows what family cost.
-    await tap(tester, 'Personal');
-    expect(find.text('Market'), findsNothing);
-    expect(find.text('RM 18 for the family, Lunch'), findsOneWidget);
-    await shot(tester, '50-personal');
-    await tap(tester, 'RM 18 for the family, Lunch');
-    expect(find.text('Open the Family side to change this.'), findsOneWidget);
-    await tap(tester, find.byTooltip('Close'));
+    // What is private has its place in the same talk.
+    data.saveBudgets({'transport': 10000});
+    await say('Petrol 10');
+    expect(data.family.book.entries, hasLength(3));
+    expect(find.text('Petrol'), findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    await shot(tester, '50-one-chat');
+    data.removeEntry(data.book.entries.reduce((a, b) => a.at > b.at ? a : b));
+    await settle(tester);
 
-    // Both sides are paid from the same wallet, so both count against it.
+    // Both are paid from the same wallet, so both count against it.
     Finder plan(String text) => find.textContaining(text, findRichText: true);
-    await tap(tester, 'Set your budgets');
-    await type(tester, 0, '100');
+    await tap(tester, 'All categories');
+    await tap(tester, 'Edit all budgets');
     await tap(tester, find.byTooltip('Compare with your wallets'));
     expect(plan('RM 952 in your wallets'), findsOneWidget);
-    expect(plan('RM 100 still to spend in Personal'), findsOneWidget);
-    expect(plan('RM 1,272 still to spend in Family'), findsOneWidget);
+    expect(plan('RM 100 still to spend in private categories'), findsOneWidget);
+    expect(
+      plan('RM 1,272 still to spend in shared categories'),
+      findsOneWidget,
+    );
     expect(plan('RM 420 more than you have now'), findsOneWidget);
     expect(plan('Others in your family may pay part'), findsOneWidget);
     await shot(tester, '52-both-budgets');
     await tap(tester, find.byTooltip('Close'));
     await tap(tester, find.byTooltip('Close'));
-    await tap(tester, 'Discard');
+    await tap(tester, find.byTooltip('Close'));
     await tap(tester, 'Wallets');
     expect(find.text('RM 952'), findsOneWidget);
     await tap(tester, find.byTooltip('Hide amounts'));
@@ -512,14 +530,14 @@ void main() {
     await tap(tester, find.byTooltip('Show amounts'));
     expect(find.text('RM 952'), findsOneWidget);
 
-    // Asked on the family side, an answer leads to the right side.
+    // An answer leads to the right page.
     Future<void> ask(String question) async {
       await type(tester, 0, question);
       await tester.testTextInput.receiveAction(TextInputAction.send);
       await settle(tester);
     }
 
-    await tap(tester, 'Family');
+    await tap(tester, 'Chat');
     await ask('How do I set up a family?');
     expect(find.textContaining('already in one'), findsOneWidget);
     await shot(tester, '53-family-question');
@@ -528,7 +546,6 @@ void main() {
     await tap(tester, 'Chat');
     await ask('How do I add a wallet?');
     await tap(tester, 'Take me there');
-    expect(data.shared, isFalse);
     expect(find.text('Move money'), findsNothing);
     expect(find.text('Add money in'), findsOneWidget);
     expect(partner.notes, isEmpty);
@@ -540,10 +557,15 @@ void main() {
         partner.family.places.firstWhere((p) => p.member == data.family.me),
       );
     });
-    await tap(tester, 'Family');
-    expect(find.text('One budget for all of you'), findsOneWidget);
+    await tap(tester, 'Chat');
+    await tester.pump(const Duration(seconds: 16));
+    await settle(tester);
     expect(find.textContaining('no longer in the family'), findsOneWidget);
+    expect(data.family.inside, isFalse);
     expect(data.personal.balance(data.wallets.single.id), 95200);
+    // What I spent is mine still. What they spent is gone.
+    await shot(tester, '54-taken-out');
+    expect(data.book.entries.map((e) => e.label), ['Lunch', 'Rice']);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });
@@ -585,7 +607,8 @@ void main() {
     expect(find.text('Write what you spend'), findsOneWidget);
     await tap(tester, 'Skip');
     await tap(tester, 'Skip everything');
-    expect(data.familySpace, isTrue);
+    expect(data.joining, isFalse);
+    expect(data.family.inside, isTrue);
     expect(data.book.entries, isEmpty);
     await type(tester, 0, 'Groceries 50');
     await tap(tester, find.bySemanticsLabel('Send'));
@@ -729,7 +752,6 @@ void main() {
       await data.load();
       data.setUp([(name: 'Maybank', sen: 100000)]);
       await data.startFamily('Hisyam');
-      data.set('space', 'family');
     });
     await tester.pumpWidget(
       RepaintBoundary(
@@ -757,9 +779,6 @@ void main() {
     await settle(tester);
     expect(find.text('New version available'), findsOneWidget);
     await shot(tester, '60-new-version');
-    await tap(tester, 'Personal');
-    expect(find.text('New version available'), findsOneWidget);
-    await tap(tester, 'Family');
     await tap(tester, 'Download');
     expect(opened, [Uri.parse(apk)]);
     expect(find.textContaining('Open the downloaded file'), findsOneWidget);
@@ -782,8 +801,6 @@ void main() {
     expect(find.byTooltip('Not now'), findsNothing);
     await tester.pump(const Duration(seconds: 7));
     await shot(tester, '61-behind');
-    await tap(tester, 'Personal');
-    expect(find.textContaining('this version can’t show'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 30));
   });

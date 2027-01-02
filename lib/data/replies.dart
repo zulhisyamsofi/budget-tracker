@@ -19,7 +19,7 @@ enum Mood { noPlan, fine, half, low, empty, over, billsPaid }
   final spent = book.spentAfter(entry);
   final left = budget.monthly - spent;
   final before = left + entry.sen;
-  final bills = budget.id == billsBudget;
+  final bills = isBills(budget.id);
   final planned = budget.monthly > 0;
   final money = rm(planned ? left.abs() : spent);
   final days = switch (daysLeft(parseDay(entry.day))) {

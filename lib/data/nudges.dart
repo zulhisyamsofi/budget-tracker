@@ -4,10 +4,7 @@ import 'money_parser.dart';
 
 /// Small hints for people who skipped a step. Each can be turned down for good.
 extension Nudges on Controller {
-  // The first categories have the same ids in both spaces.
-  String get _noBudgetKey => shared ? 'noBudgetFamily' : 'noBudget';
-
-  Set<String> get _noBudget => (settings[_noBudgetKey] ?? '')
+  Set<String> get _noBudget => (settings['noBudget'] ?? '')
       .split(',')
       .where((s) => s.isNotEmpty)
       .toSet();
@@ -23,7 +20,7 @@ extension Nudges on Controller {
       book.entries.where((e) => e.budget == entry.budget).length == 1;
 
   void dontAskForBudget(String budget) =>
-      set(_noBudgetKey, {..._noBudget, budget}.join(','));
+      set('noBudget', {..._noBudget, budget}.join(','));
 
   /// Nobody said yet how much is in the wallets, so what they show is wrong.
   bool get asksForWallets =>

@@ -82,23 +82,6 @@ void main() {
     expect(c.book.entries, isEmpty);
   });
 
-  test('the family never gets the wallet', () {
-    c.saveWallet('Maybank Savings');
-    final bank = c.wallets.firstWhere((w) => w.name == 'Maybank Savings').id;
-    for (final (text, name, wallet) in [
-      ('lunch 18 cash', 'Lunch', c.wallets[1].id),
-      ('cash lunch 18', 'Lunch', c.wallets[1].id),
-      ('Lunch 18 Maybank', 'Lunch', bank),
-      ('lunch maybank savings 18', 'Lunch', bank),
-      ('lunch 18 paid with my Maybank yesterday', 'Lunch', bank),
-      ('Lunch 18 CIMB', 'Lunch', null),
-      ('18 from maybank', '', bank),
-    ]) {
-      final m = readMessage(text, c.book, c.wallets, private: true);
-      expect((m.sen, m.name, m.wallet), (1800, name, wallet), reason: text);
-    }
-  });
-
   test('two spends in one message', () {
     c.say('Lunch 18, petrol 50 and grab 12');
     expect(c.book.entries.map((e) => e.sen), [1800, 5000, 1200]);

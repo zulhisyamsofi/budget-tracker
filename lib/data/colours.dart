@@ -45,15 +45,24 @@ final allColours = [...usualColours.values, ...moreColours];
 /// The colour of each category by id, given all of them in the order shown.
 /// One that was chosen is kept. The others get one that nobody has.
 Map<String, int> coloursOf(Iterable<Budget> budgets) {
-  final colours = {for (final b in budgets) b.id: ?b.colour};
+  // The family's keep theirs, so that they look the same on every phone.
+  final theirs = {
+    for (final b in budgets)
+      if (b.shared) ?b.colour,
+  };
+  final colours = {
+    for (final b in budgets)
+      if (b.shared || !theirs.contains(b.colour)) b.id: ?b.colour,
+  };
   final used = colours.values.toSet();
   // Those that can keep their place go first, so that one choice does not
   // change the colours of the rest.
   final homeless = <String>[];
   var own = 0;
   for (final b in budgets) {
-    final home = usualColours[b.id] ?? moreColours[own++ % moreColours.length];
-    if (b.colour != null) continue;
+    final home =
+        usualColours[plainId(b.id)] ?? moreColours[own++ % moreColours.length];
+    if (colours.containsKey(b.id)) continue;
     if (used.add(home)) {
       colours[b.id] = home;
     } else {

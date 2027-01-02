@@ -287,7 +287,9 @@ Budget? namedBudget(String said, Iterable<Budget> budgets) {
           .where((b) => b.names.any((n) => _plain(n) == name))
           .firstOrNull ??
       budgets
-          .where((b) => _short[b.id]?.split(' ').contains(name) ?? false)
+          .where(
+            (b) => _short[plainId(b.id)]?.split(' ').contains(name) ?? false,
+          )
           .firstOrNull ??
       only(budgets.where((b) => words(b).contains(name)));
 }

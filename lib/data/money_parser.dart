@@ -6,9 +6,6 @@ import 'spend_parser.dart';
 
 /// What the chat still has to ask about money that isn't a spend.
 enum Ask {
-  /// In the family space: is it for the person's own records?
-  own,
-
   /// "Allowance 300" can come in or go out.
   inOrOut,
 
@@ -68,9 +65,6 @@ abstract final class Fact {
   static const person = 'person';
   static const wallet = 'wallet';
   static const to = 'to';
-
-  /// Set once the person agreed to keep it in their own records.
-  static const own = 'own';
 
   /// What an unclear message was: [spend], [income], [lend] or [borrow].
   static const kind = 'as';

@@ -1139,7 +1139,7 @@ void main() {
       await leave();
       expect(find.text('Start a family'), findsNothing);
       expect(find.text('Share with your family'), findsOneWidget);
-      expect(data.familySpace, isFalse);
+      expect(data.joining, isFalse);
     }
   });
 
@@ -1285,7 +1285,7 @@ void main() {
     await rest(tester);
   });
 
-  testWidgets('one look for the personal and the family side', (tester) async {
+  testWidgets('one look for every page, also in a family', (tester) async {
     final store = Store(NativeDatabase.memory());
     Future<void> start() async {
       await tester.pumpWidget(const SizedBox());
@@ -1324,7 +1324,6 @@ void main() {
     data.setUp([(name: 'Bank', sen: 642000)]);
     await tester.pumpAndSettle();
 
-    // Chosen on the personal side.
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Appearance');
     await tap(tester, 'Dark');
@@ -1332,13 +1331,12 @@ void main() {
     await tap(tester, 'Grid');
     await tap(tester, 'See my budget');
     looksLike(looks['navy']!.dark.back, grid: true);
-    await tap(tester, 'Family');
-    expect(data.shared, isTrue);
-    looksLike(looks['navy']!.dark.back, grid: true);
     await shot(tester, '15-family-grid-dark');
 
-    // Chosen on the family side.
     await tap(tester, find.bySemanticsLabel('Settings'));
+    await tap(tester, 'Your family');
+    looksLike(looks['navy']!.dark.back, grid: true);
+    await tap(tester, find.byTooltip('Back'));
     await tap(tester, 'Appearance');
     await tap(tester, 'Light');
     await tap(tester, 'Green and lime');
@@ -1346,13 +1344,10 @@ void main() {
     await tap(tester, 'Chat');
     await tap(tester, 'See my budget');
     looksLike(looks['lime']!.light.back, grid: false);
-    await tap(tester, 'Personal');
-    looksLike(looks['lime']!.light.back, grid: false);
 
     // It stays on this phone, also after closing the app.
     expect(data.family.unsent, isFalse);
     expect(data.family.book.settings, isEmpty);
-    await tap(tester, 'Family');
     // Saving needs both real time and the test's own clock.
     var saved = false;
     unawaited(data.saved.then((_) => saved = true));
@@ -1362,7 +1357,6 @@ void main() {
     }
     expect(saved, isTrue);
     await start();
-    expect(data.shared, isTrue);
     looksLike(looks['lime']!.light.back, grid: false);
   });
 

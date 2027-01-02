@@ -26,6 +26,7 @@ class Message {
     this.wallet,
     this.yesterday = false,
     this.talk = false,
+    this.either = const [],
   });
   final int? sen;
   final String name;
@@ -35,10 +36,13 @@ class Message {
   /// No amount, and nothing in it that sounds like a spend, such as "hello".
   final bool talk;
 
+  /// See [ParsedSpend.either].
+  final List<String> either;
+
   Missing? get missing => sen == null
       ? Missing.amount
       : name.isEmpty
-      ? budget == billsBudget
+      ? isBills(budget)
             ? Missing.bill
             : Missing.name
       : budget == null
@@ -213,14 +217,7 @@ const _banks = [
 }
 
 /// Reads a message such as "I spent RM 18 on lunch yesterday, from Cash".
-///
-/// [private] is for the family space, see [takeWallet].
-Message readMessage(
-  String text,
-  Book book,
-  Iterable<Wallet> wallets, {
-  bool private = false,
-}) {
+Message readMessage(String text, Book book, Iterable<Wallet> wallets) {
   var rest = text
       .replaceAllMapped(_moneyWord, (m) => 'RM${m[1]}')
       .replaceAll(RegExp(r'[.!?,;:]+(?=\s|$)'), '')
@@ -247,7 +244,7 @@ Message readMessage(
     return words.join(' ');
   }
 
-  final paid = takeWallet(rest, wallets, private: private);
+  final paid = takeWallet(rest, wallets);
   final wallet = paid.wallet;
   rest = paid.text;
 
@@ -257,7 +254,7 @@ Message readMessage(
   var name = strip(first.name);
   final read = parse(sen == null ? name : 'RM${amount(sen)} $name');
   if (read.name.isNotEmpty) name = read.name;
-  if (read.budget == billsBudget && read.bill == null) {
+  if (isBills(read.budget) && read.bill == null) {
     name = name
         .replaceAll(
           RegExp(r'^(bills?|bil)\b|\b(bills?|bil)$', caseSensitive: false),
@@ -272,12 +269,15 @@ Message readMessage(
   return Message(
     sen: sen,
     name: name,
-    budget: name.isEmpty && read.budget != billsBudget ? null : read.budget,
+    budget: name.isEmpty && !isBills(read.budget) ? null : read.budget,
     wallet: wallet,
     yesterday: yesterday,
+    either: name.isEmpty ? const [] : read.either,
     talk:
         sen == null &&
-        (read.budget == null && !_bought.hasMatch(text.trim()) ||
+        (read.budget == null &&
+                read.either.isEmpty &&
+                !_bought.hasMatch(text.trim()) ||
             _question.hasMatch(text.trim())),
   );
 }
@@ -285,7 +285,7 @@ Message readMessage(
 /// The chat's side of the talk: it saves what it understands, and keeps the
 /// rest until its question is answered.
 extension Chat on Controller {
-  String get _key => shared ? 'waitingFamily' : 'waiting';
+  static const _key = 'waiting';
 
   /// Oldest first. Kept with the settings, so closing the app loses nothing.
   List<Waiting> get waiting => [
@@ -359,7 +359,7 @@ extension Chat on Controller {
         sen: entry.sen,
         name: entry.label,
         budget: budget,
-        wallet: (shared ? walletSide(entry)?.wallet : entry.wallet) ?? '',
+        wallet: entry.wallet,
         edit: entry,
       );
     });
@@ -428,24 +428,13 @@ extension Chat on Controller {
   /// Spends whose category was asked for, so the talk still reads the same.
   Set<String> get asked => (settings['asked'] ?? '').split(',').toSet();
 
-  Message read(String text) =>
-      readMessage(text, book, wallets, private: shared);
+  Message read(String text) => readMessage(text, book, wallets);
 
   Message readWaiting(Waiting w) => read(w.text);
 
-  /// Reads money in, a loan or a move. In the family space it first asks to
-  /// keep it apart, because the family must never see it.
-  MoneyMessage? readOwn(String text, {Map<String, String> facts = const {}}) {
-    final money = readMoney(
-      text,
-      personal,
-      spends: [...personal.entries, if (shared) ...book.entries],
-      facts: facts,
-    );
-    return money != null && shared && facts[Fact.own] == null
-        ? MoneyMessage(money.kind, ask: Ask.own)
-        : money;
-  }
+  /// Reads money in, a loan or a move. These are never for the family.
+  MoneyMessage? readOwn(String text, {Map<String, String> facts = const {}}) =>
+      readMoney(text, personal, spends: book.entries, facts: facts);
 
   MoneyMessage? readWaitingOwn(Waiting w) =>
       w.fixes ? null : readOwn(w.text, facts: w.facts);
@@ -458,10 +447,6 @@ extension Chat on Controller {
     const spent = 'spend|spent|paid|pay|out|expense|belanja|bayar|keluar';
     final own = readOwn(text);
     switch (money.ask!) {
-      case Ask.own:
-        return any('yes|ya|yup|yeah|ok|okay|sure|boleh')
-            ? const {Fact.own: '1'}
-            : null;
       case Ask.amount || Ask.tooMuch:
         final sen = readAmount(said);
         return sen == null ? null : {Fact.sen: '$sen'};
@@ -738,7 +723,7 @@ extension Chat on Controller {
   /// Has a name and an amount.
   bool _priced(String part) {
     if (readOwn(part.trim()) case final own?) {
-      return own.sen != null || own.ask == Ask.own;
+      return own.sen != null;
     }
     final m = read(part);
     return m.sen != null && m.name.isNotEmpty;
@@ -1139,8 +1124,8 @@ extension Chat on Controller {
         day: day,
       ),
     };
-    // Its reply is out of sight on another day, and in the family space.
-    return day == today && !shared ? null : undo;
+    // Its reply is out of sight on another day.
+    return day == today ? null : undo;
   }
 
   /// Adds [facts] to the waiting message at [index], and saves it once nothing
@@ -1201,7 +1186,7 @@ extension Chat on Controller {
     final w = all.removeAt(index);
     final read = readWaiting(w);
     if (read.sen == null) return null;
-    if (budget == billsBudget && read.name.isEmpty && bill == null) {
+    if (isBills(budget) && read.name.isEmpty && bill == null) {
       // Bills go by name, so that is the next question.
       _wait(all..insert(index, Waiting('bill ${w.text}', w.day, at: w.at)));
       return null;

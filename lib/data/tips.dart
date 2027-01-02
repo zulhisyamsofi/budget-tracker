@@ -34,8 +34,8 @@ extension Tips on Controller {
   /// Another wallet than the one the last spends came from.
   Wallet? get _otherWallet {
     final used = {
-      for (final e in personal.entries)
-        if (e.kind == Kind.spend || e.kind == Kind.toFamily) e.wallet,
+      for (final e in book.entries)
+        if (e.kind == Kind.spend && e.wallet.isNotEmpty) e.wallet,
     };
     return used.length > 1
         ? null
@@ -60,7 +60,7 @@ extension Tips on Controller {
       Tip.category =>
         asked.contains(newest.id) &&
             !_askedFor(const {Do.newCategory}) &&
-            book.budgets.every((b) => _usual.contains(b.id)),
+            book.budgets.every((b) => _usual.contains(plainId(b.id))),
       Tip.wallet => _otherWallet != null,
       Tip.ask =>
         book.planned.isNotEmpty &&
@@ -75,8 +75,7 @@ extension Tips on Controller {
             }),
       Tip.price => !_askedFor(const {Do.amount}),
       Tip.money =>
-        !shared &&
-            personal.debts.isEmpty &&
+        personal.debts.isEmpty &&
             !personal.entries.any((e) => e.kind == Kind.income),
     };
   }

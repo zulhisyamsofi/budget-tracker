@@ -711,16 +711,16 @@ extension GuideWords on Guide {
       'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.',
     ),
     Guide.leaveFamily => tr(
-      'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.',
+      'Open Settings, then “Your family”. Tap your own name, then “Leave the family”. What you added stays with you, as private.',
     ),
     Guide.removeMember => tr(
-      'Only an owner can do that. On the Family side, open People, tap their name, then “Remove from the family”. What they added stays.',
+      'Only an owner can do that. Open Settings, then “Your family”. Tap their name, then “Remove from the family”. What they added stays.',
     ),
     Guide.familySees => tr(
-      'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side.',
+      'They see the categories and savings you set to Shared, and what you spend in those, with your name. Never your wallets, or anything Private.',
     ),
     Guide.join => tr(
-      'Copy the whole invite message you were sent. Then open the Family side, tap “I have an invite” and paste it.',
+      'Copy the whole invite message you were sent. Then open Settings, “Share with your family”, tap “I have an invite” and paste it.',
     ),
     Guide.split => tr(
       'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”.',
@@ -728,10 +728,10 @@ extension GuideWords on Guide {
     Guide.family =>
       inFamily
           ? tr(
-              'You’re already in one! To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.',
+              'You’re already in one! To add someone, open Settings, then “Your family”, and tap “Invite someone”. Up to six of you can share.',
             )
           : tr(
-              'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private.',
+              'Open Settings, “Share with your family”, and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. You choose which categories you share.',
             ),
     Guide.removeCategory => tr(
       'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.',

@@ -245,8 +245,11 @@ class _RecapScreenState extends State<_RecapScreen>
 
   /// Bills cost more than what is named as the most.
   bool _afterBills(Recap r) =>
-      r.most?.budget.id != billsBudget &&
-      Scope.of(context).data.book.spent(billsBudget, r.month) >
+      !isBills(r.most?.budget.id) &&
+      Scope.of(context).data.book
+              .spends(r.month)
+              .where((e) => isBills(e.budget))
+              .fold(0, (sum, e) => sum + e.sen) >
           (r.most?.sen ?? 0);
 }
 

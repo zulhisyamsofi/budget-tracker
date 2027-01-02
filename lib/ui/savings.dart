@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../data/money.dart';
 import 'money_sheet.dart';
 import 'scope.dart';
+import 'sides.dart';
 import 'widgets.dart';
 import 'win.dart';
 
@@ -123,8 +124,20 @@ class _JarCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  jar.name,
+                Text.rich(
+                  TextSpan(
+                    text: jar.name,
+                    children: [
+                      if (scope.data.isShared(jar))
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: SharedMark(size: 17),
+                          ),
+                        ),
+                    ],
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -266,7 +279,12 @@ class _JarViewState extends State<_JarView> with TickerProviderStateMixin {
               ),
             ],
           ),
-          Quiet(_toGo(jar, saved), size: 18),
+          Quiet(
+            data.isShared(jar)
+                ? '${_toGo(jar, saved)} · ${tr('Shared')}'
+                : _toGo(jar, saved),
+            size: 18,
+          ),
           Expanded(
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 260),
@@ -424,6 +442,9 @@ class _JarSheetState extends State<JarSheet> {
   final _name = TextEditingController();
   final _target = TextEditingController();
 
+  /// Private or shared, once it is changed here.
+  bool? _shared;
+
   @override
   void initState() {
     super.initState();
@@ -448,9 +469,10 @@ class _JarSheetState extends State<JarSheet> {
     final p = scope.palette;
     final sen = parseSen(_target.text) ?? 0;
     final edit = widget.edit;
+    final now = edit != null && scope.data.isShared(edit);
     return SheetFrame(
       title: tr('Your goal'),
-      edits: (_name.text, _target.text),
+      edits: (_name.text, _target.text, _shared),
       children: [
         Field(
           tr('What are you saving for?'),
@@ -466,6 +488,12 @@ class _JarSheetState extends State<JarSheet> {
           money: true,
           saved: edit != null,
         ),
+        if (edit != null || scope.data.family.inside)
+          SidePick(
+            of: edit,
+            shared: _shared ?? now,
+            onPick: (to) => setState(() => _shared = to == now ? null : to),
+          ),
         BigButton(
           tr('Save goal'),
           colour: p.mine,
@@ -473,9 +501,31 @@ class _JarSheetState extends State<JarSheet> {
           onTap: sen == 0 || _name.text.trim().isEmpty
               ? null
               : () {
-                  final undo = scope.data.saveJar(_name.text, sen, edit: edit);
+                  final data = scope.data;
+                  final undo = data.saveJar(
+                    _name.text,
+                    sen,
+                    edit: edit,
+                    share: _shared ?? false,
+                  );
+                  final saved = data.book.jars
+                      .where((j) => j.id == edit?.id)
+                      .firstOrNull;
+                  final back = saved == null
+                      ? null
+                      : changeSide(data, saved, share: _shared ?? now);
                   Navigator.pop(context);
-                  scope.notice.show(tr('Goal saved'), undo);
+                  scope.notice.show(
+                    back == null
+                        ? tr('Goal saved')
+                        : _shared!
+                        ? tr('{name} is shared now', {'name': saved!.name})
+                        : tr('{name} is private now', {'name': saved!.name}),
+                    () {
+                      back?.call();
+                      undo();
+                    },
+                  );
                 },
         ),
         if (edit != null)

@@ -206,7 +206,7 @@ void main() {
     await a.data.startFamily('Aisyah');
     expect(a.data.backup.behind, isTrue);
     await a.data.family.sync();
-    a.data.set('space', 'family');
+    a.data.shareBudget(a.data.book.budget('eating')!);
     a.lunch(4200);
     await a.data.family.sync();
     await a.data.backup.send();
@@ -214,7 +214,7 @@ void main() {
     expect(await restore(b, (await a.data.backup.code())!), isTrue);
     expect(b.data.family.inside, isTrue);
     expect(b.data.family.book.entries.single.sen, 4200);
-    expect(b.data.walletSide(b.data.family.book.entries.single), isNotNull);
+    expect(b.data.book.entries.single.wallet, isNotEmpty);
 
     // Without a connection, nothing here changes before the family is back.
     final c = await phone();

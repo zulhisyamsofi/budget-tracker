@@ -23,7 +23,7 @@ String? shockAt(Book book, Budget budget, Entry entry) {
     if (before < 0) return before + spent.last >= 0 ? '💀' : null;
   }
   // More than twice as much as ever before. Bills differ by nature.
-  if (budget.id == billsBudget || entry.sen < 5000 || earlier.length < 5) {
+  if (isBills(budget.id) || entry.sen < 5000 || earlier.length < 5) {
     return null;
   }
   final most = earlier.fold(0, (most, e) => e.sen > most ? e.sen : most);
@@ -42,11 +42,7 @@ extension Agreed on Controller {
   /// Does [act], a tap on one of the choices in the talk, and remembers the
   /// record it made, or [entry] that it changed.
   T agree<T>(T Function() act, {Entry? entry}) {
-    Set<String> ids() => {
-      for (final e in personal.entries) e.id,
-      if (shared)
-        for (final e in book.entries) e.id,
-    };
+    Set<String> ids() => {for (final e in book.entries) e.id};
     final before = ids();
     final done = act();
     final made = entry == null ? ids().difference(before) : {entry.id};

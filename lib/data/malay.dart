@@ -27,15 +27,12 @@ const malay = <String, String>{
   'What you filled in is not saved yet.': 'Apa yang anda isi belum disimpan.',
   'Keep editing': 'Sambung isi',
   'Discard': 'Buang',
-  'Personal': 'Peribadi',
   'Family': 'Keluarga',
   'Budgets': 'Bajet',
   'Chat': 'Sembang',
   'Wallets': 'Dompet',
   'Owed': 'Hutang',
   'Savings': 'Tabung',
-  'People': 'Ahli',
-  'People ({count})': 'Ahli ({count})',
   'Settings': 'Tetapan',
   'OK': 'OK',
   'Undo': 'Buat asal',
@@ -152,8 +149,6 @@ const malay = <String, String>{
   'Remove it': 'Buang',
   'Removed': 'Dah dibuang',
   'Only {who} can change this.': 'Hanya {who} boleh ubah ini.',
-  'Open the Family side to change this.':
-      'Buka bahagian Keluarga untuk ubah ini.',
   'Pick an emoji': 'Pilih emoji',
   'Close': 'Tutup',
   'Search': 'Cari',
@@ -193,10 +188,6 @@ const malay = <String, String>{
   'I have an invite': 'Saya ada jemputan',
   'I have a recovery code': 'Saya ada kod pemulihan',
   'One budget for all of you': 'Satu bajet untuk semua',
-  'Everyone sees the family budgets, and who paid for what.':
-      'Semua orang nampak bajet keluarga, dan siapa bayar apa.',
-  'Your family never sees your own budget, wallets and balances.':
-      'Keluarga anda tak akan nampak bajet, dompet dan baki anda sendiri.',
   'Family records go online, locked so that only your family can read them.':
       'Rekod keluarga disimpan dalam talian dan dikunci, jadi hanya keluarga anda boleh baca.',
   'No account, email or password.': 'Tak perlu akaun, e-mel atau kata laluan.',
@@ -241,8 +232,6 @@ const malay = <String, String>{
   'This is a new invite. The one before still works too.':
       'Ini jemputan baharu. Yang sebelum ini pun masih boleh dipakai.',
   'Copy the invite': 'Salin jemputan',
-  'Join our family budget. Open Budget Tracker, go to the family side, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.':
-      'Jom sertai bajet keluarga kita. Buka Budget Tracker, pergi ke bahagian Keluarga, pilih “Saya ada jemputan”, dan tampal mesej ini.\n\n{code}\n\nSekali guna sahaja, sampai {time} pada {date}.',
   'Copied. Paste it in a message to them.':
       'Dah disalin. Tampal dalam mesej kepada dia.',
   'Invite another person': 'Jemput seorang lagi',
@@ -278,10 +267,6 @@ const malay = <String, String>{
       'Pemilik boleh benarkan orang masuk dan keluarkan orang. Dia juga boleh keluarkan anda.',
   'Remove from the family': 'Keluarkan dari keluarga',
   'Leave the family?': 'Keluar dari keluarga?',
-  'You are the only one here, so the family budget is erased for good. Your own records and wallets stay.':
-      'Hanya anda seorang di sini, jadi bajet keluarga akan dipadam terus. Rekod dan dompet anda sendiri kekal.',
-  'The family budget goes away on this phone. What you added stays with the others. Your own records and wallets stay with you.':
-      'Bajet keluarga akan hilang dari telefon ini. Apa yang anda dah tambah kekal dengan yang lain. Rekod dan dompet anda sendiri kekal dengan anda.',
   'Leave and erase it': 'Keluar dan padam',
   'Leave': 'Keluar',
   'You left the family': 'Anda dah keluar dari keluarga',
@@ -327,8 +312,6 @@ const malay = <String, String>{
   'See your {name}': 'Lihat bulan {name} anda',
   'Added to another day': 'Ditambah ke hari lain',
   'Tell me what you spend': 'Spend apa hari ni?',
-  'Write it like a message, such as “Lunch 18”.':
-      'Type je macam chat biasa, contohnya “Nasi lemak 8”.',
   'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.':
       'Yang ni belum settle bulan ni. Tap je bila dah bayar, atau type harga baru, macam “{name} {money}”.',
   'One more step': 'Satu langkah lagi',
@@ -492,9 +475,7 @@ const malay = <String, String>{
   'Language': 'Bahasa',
   'Only for you. Your family can pick their own.':
       'Untuk anda sahaja. Keluarga anda boleh pilih bahasa sendiri.',
-  'Family budget': 'Bajet keluarga',
   'Share with your family': 'Kongsi dengan keluarga',
-  'Open the family side': 'Buka bahagian Keluarga',
   'Backup': 'Sandaran',
   'With your backup code or a file': 'Dengan kod sandaran atau fail',
   'Erase everything': 'Padam semua',
@@ -579,8 +560,6 @@ const malay = <String, String>{
   'All of it is planned': 'Semuanya dah dirancang',
   'not planned yet': 'belum dirancang',
   'in your wallets': 'dalam dompet anda',
-  'still to spend in Family': 'lagi untuk dibelanja di Keluarga',
-  'still to spend in Personal': 'lagi untuk dibelanja di Peribadi',
   'still to spend in your budgets': 'lagi untuk dibelanja dalam bajet anda',
   'Others in your family may pay part of it.':
       'Ahli keluarga lain mungkin bayar sebahagiannya.',
@@ -647,8 +626,6 @@ const malay = <String, String>{
       'Bajet anda tak dapat dibuka. Tiada apa yang dipadam. Dalam pelayar web, mod peribadi boleh jadi puncanya.',
   'That could not be saved. Check your free space.':
       'Tak dapat disimpan. Semak ruang kosong telefon anda.',
-  'This phone is no longer in the family. An owner can invite you back.':
-      'Telefon ini dah tiada dalam keluarga. Pemilik boleh jemput anda semula.',
   'One moment, still working.': 'Sekejap, belum siap lagi.',
   'There is no connection. Please try again.':
       'Tiada internet. Sila cuba lagi.',
@@ -826,8 +803,6 @@ const malay = <String, String>{
   'Once a day the app sends its version, the kind of phone, the language, whether sharing and backup are on, and how many errors happened. Never your name, spending or messages.':
       'Sekali sehari, aplikasi hantar versinya, jenis telefon, bahasa, sama ada perkongsian dan sandaran dihidupkan, dan berapa banyak ralat berlaku. Nama, belanja dan mesej anda tak dihantar.',
   'What your family sees': 'Apa yang keluarga anda nampak',
-  'Your name in the family, and the spends, budgets, bills, savings and reactions on the family side. Never your wallets or your personal records.':
-      'Nama anda dalam keluarga, serta belanja, bajet, bil, tabung dan reaksi di bahagian Keluarga. Dompet dan rekod peribadi anda tidak sekali-kali ditunjukkan.',
   'Who else is contacted': 'Siapa lagi yang dihubungi',
   'Sharing and backup use a hidden ID from Google, which handles it in the United States and keeps IP addresses for a few weeks. The Android app asks GitHub for new versions. The web app comes from GitHub, and gets some fonts from Google. Like any website, they can see your IP address and type of device. Your records are not sent to GitHub, and only locked ones go to Google.':
       'Perkongsian dan sandaran menggunakan ID tersembunyi daripada Google, yang mengendalikannya di Amerika Syarikat dan menyimpan alamat IP selama beberapa minggu. Aplikasi Android bertanya GitHub tentang versi baharu. Aplikasi web datang dari GitHub, dan mengambil beberapa fon dari Google. Seperti mana-mana laman web, mereka boleh melihat alamat IP dan jenis peranti anda. Rekod anda tidak dihantar ke GitHub, dan hanya rekod yang dikunci dihantar ke Google.',
@@ -882,8 +857,6 @@ const malay = <String, String>{
       'Done! Dah pindah ke {name}. Bajet tak berubah pun.',
   'Done! {name} now has {money}. Your budgets stay the same.':
       'Done! {name} sekarang ada {money}. Bajet tak berubah pun.',
-  'This looks like your own money, so I won’t show it to your family. Add it to your own records?':
-      'Ni macam duit sendiri, so family takkan nampak. Nak masuk rekod peribadi?',
   'Did this come in, or did you pay it?': 'Ni duit masuk ke duit keluar?',
   'Did you lend it, or borrow it?': 'Ni bagi pinjam ke pinjam?',
   'Who did you lend it to?': 'Bagi pinjam kat siapa?',
@@ -910,9 +883,6 @@ const malay = <String, String>{
   'Which wallet did it go into?': 'Masuk ke dompet mana?',
   'I don’t have a wallet called “{name}”. Pick one of these, or add it.':
       'Dompet “{name}” takde lagi. Pilih satu kat bawah, atau add baru.',
-  'Added to your own records': 'Ditambah ke rekod peribadi anda',
-  'Yes, add it': 'Ya, tambah',
-  'No, it’s a family spend': 'Tak, ini belanja keluarga',
   'It came in': 'Duit masuk',
   'I paid it': 'Duit keluar',
   'I lent it': 'Saya bagi pinjam',
@@ -1003,7 +973,6 @@ const malay = <String, String>{
   'Add {count} records': 'Tambah {count} rekod',
   'Coming from another app? (Beta)': 'Datang dari aplikasi lain? (Beta)',
   'Import from another app (Beta)': 'Import dari aplikasi lain (Beta)',
-  'Into your personal side': 'Ke bahagian peribadi anda',
   'Spendee or Money Manager': 'Spendee atau Money Manager',
   'Other': 'Lain-lain',
   'Step {step} of {of}': 'Langkah {step} daripada {of}',
@@ -1422,20 +1391,8 @@ const malay = <String, String>{
       'Boleh pilih warna, cerah atau gelap, dan Sembang atau Grid. Semua kat Tetapan, bahagian Paparan.',
   'Tap the eye in Wallets, and your wallet amounts are covered everywhere. Tap it again to show them.':
       'Tap ikon mata kat Dompet, terus jumlah dompet kena sorok kat semua tempat. Tap lagi sekali kalau nak tunjuk.',
-  'On the Family side, open People, tap your own name, then “Leave the family”. Your own records and wallets stay with you.':
-      'Kat bahagian Keluarga, buka Ahli, tap nama sendiri, lepas tu “Keluar dari keluarga”. Rekod dan dompet sendiri tetap ada.',
-  'Only an owner can do that. On the Family side, open People, tap their name, then “Remove from the family”. What they added stays.':
-      'Pemilik je boleh. Kat bahagian Keluarga, buka Ahli, tap nama dia, lepas tu “Keluarkan dari keluarga”. Apa yang dia dah tambah tetap ada.',
-  'They see what you put on the Family side: spends, budgets, bills and savings, with your name. Never your wallets or anything on your Personal side.':
-      'Diorang nampak apa yang ada kat bahagian Keluarga je: spending, bajet, bil dan tabung, dengan nama kau. Dompet dan bahagian Peribadi memang tak nampak langsung.',
-  'Copy the whole invite message you were sent. Then open the Family side, tap “I have an invite” and paste it.':
-      'Copy semua mesej jemputan yang dapat tu. Lepas tu buka bahagian Keluarga, tap “Saya ada jemputan” dan paste.',
   'Type your own part as the spend, and the rest as a loan. Paid 90 and Ali owes you 40? Type “Dinner 50”, then “Lent Ali 40”.':
       'Type bahagian sendiri sebagai spending, yang lebih tu sebagai hutang. Bayar 90, Ali hutang 40? Type “Dinner 50”, lepas tu “Pinjamkan Ali 40”.',
-  'You’re already in one! To add someone, open People on the Family side and tap “Invite someone”. Up to six of you can share.':
-      'Dah ada family pun! Nak tambah orang, buka Ahli kat bahagian Keluarga dan tap “Jemput seseorang”. Boleh sampai enam orang.',
-  'Open the Family side and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. Your own wallets stay private.':
-      'Buka bahagian Keluarga dan tap “Mulakan keluarga”. Lepas tu hantar jemputan kat partner atau sesiapa, sampai enam orang. Dompet sendiri tetap private.',
   'Type “Delete category Pets”. It has to be empty first, and the usual six always stay.':
       'Type “Padam kategori Kucing”. Kena kosong dulu, dan enam kategori biasa tu memang kekal.',
   'Type “Rename Pets to Cats”. Done!':
@@ -1633,4 +1590,86 @@ const malay = <String, String>{
   'Keep a backup, change the look, or play this again under “Show me around”.':
       'Buat sandaran, tukar paparan, atau main semula panduan ini di “Tunjuk cara guna”.',
   '{step} of {of}': '{step} daripada {of}',
+  'Waiting to be let in': 'Menunggu untuk dibenarkan masuk',
+  'Tell your family the number {number}':
+      'Beritahu keluarga anda nombor {number}',
+  'Tap to let them in': 'Tap untuk benarkan masuk',
+  '{name} is shared now': '{name} dah dikongsi sekarang',
+  '{name} is private now': '{name} dah peribadi sekarang',
+  'still to spend in private categories':
+      'lagi untuk dibelanja dalam kategori peribadi',
+  'still to spend in shared categories':
+      'lagi untuk dibelanja dalam kategori dikongsi',
+  'Shared': 'Dikongsi',
+  'Who is in it, and invites': 'Siapa ada di dalamnya, dan jemputan',
+  'Choose which categories you share': 'Pilih kategori yang anda kongsi',
+  'Private': 'Peribadi',
+  'You need a family first. Then your family can use it too.':
+      'Anda perlukan keluarga dulu. Lepas itu keluarga anda boleh guna juga.',
+  '{name} put money in it too, so it stays shared.':
+      '{name} pun dah masukkan duit di sini, jadi ia kekal dikongsi.',
+  '{name} has spends in it too, so it stays shared.':
+      '{name} pun ada belanja di sini, jadi ia kekal dikongsi.',
+  'It becomes one with the {name} you already share.':
+      'Ia jadi satu dengan {name} yang anda dah kongsi.',
+  'It becomes one with your private {name}.':
+      'Ia jadi satu dengan {name} peribadi anda.',
+  'Your family sees it and can add to it.':
+      'Keluarga anda nampak dan boleh tambah di sini.',
+  'Only you see it.': 'Hanya anda yang nampak.',
+  'Your family will see what is in it, and can add to it. Never your wallets.':
+      'Keluarga anda akan nampak isinya, dan boleh tambah. Dompet anda tak akan ditunjukkan.',
+  'Your family will see it and can add to it.':
+      'Keluarga anda akan nampak dan boleh tambah di sini.',
+  'It goes away on your family’s phones, and stays on yours.':
+      'Ia hilang dari telefon keluarga anda, dan kekal di telefon anda.',
+  'Who can see it': 'Siapa boleh nampak',
+  'Set up your family': 'Sediakan keluarga anda',
+  'Only new spends': 'Belanja baharu sahaja',
+  'My past one too': 'Yang lepas juga',
+  'My {count} past ones too': '{count} yang lepas juga',
+  'Your family will see your past spends in it, without the wallet.':
+      'Keluarga anda akan nampak belanja lepas anda di sini, tanpa nama dompet.',
+  'What you spent before stays private.':
+      'Apa yang anda belanja sebelum ini kekal peribadi.',
+  'Personal and Family are one now': 'Peribadi dan Keluarga kini jadi satu',
+  'Everything is in one chat. Each category and savings jar is Private or Shared, and a spend follows its category.':
+      'Semuanya dalam satu chat. Setiap kategori dan tabung adalah Peribadi atau Dikongsi, dan belanja ikut kategorinya.',
+  'Nothing of yours was shared by this. The big number now counts both.':
+      'Tiada rekod peribadi anda yang dikongsi kerana ini. Jumlah besar kini mengira kedua-duanya.',
+  'These are there twice, a private and a shared one:':
+      'Ini ada dua, satu peribadi dan satu dikongsi:',
+  'Keep both': 'Simpan dua-dua',
+  'Only the shared one': 'Yang dikongsi sahaja',
+  'With only the shared one, new spends go to your family. What you spent before stays private.':
+      'Dengan yang dikongsi sahaja, belanja baharu pergi kepada keluarga anda. Apa yang anda belanja sebelum ini kekal peribadi.',
+  'You choose which categories and savings to share. Your family sees what is spent in those, and who paid.':
+      'Anda pilih kategori dan tabung mana untuk dikongsi. Keluarga anda nampak belanja di dalamnya, dan siapa yang bayar.',
+  'Everything else stays private. Nobody sees your wallets and balances.':
+      'Yang lain semua kekal peribadi. Tiada siapa nampak dompet dan baki anda.',
+  'Join our family budget. Open Budget Tracker, go to Settings, then “Share with your family”, choose “I have an invite”, and paste this message.\n\n{code}\n\nIt works once, until {time} on {date}.':
+      'Jom sertai bajet keluarga kita. Buka Budget Tracker, pergi ke Tetapan, kemudian “Kongsi dengan keluarga”, pilih “Saya ada jemputan”, dan tampal mesej ini.\n\n{code}\n\nSekali guna sahaja, sampai {time} pada {date}.',
+  'What you share': 'Apa yang anda kongsi',
+  'Nothing yet. Tap a category and set it to Shared.':
+      'Belum ada. Tap satu kategori dan tukar kepada Dikongsi.',
+  'You are the only one here, so sharing ends and is erased online. What you added stays on this phone, as private.':
+      'Hanya anda seorang di sini, jadi perkongsian tamat dan dipadam dari internet. Apa yang anda tambah kekal di telefon ini, sebagai peribadi.',
+  'What the others added goes away on this phone. What you added stays with them, and with you as private.':
+      'Apa yang orang lain tambah akan hilang dari telefon ini. Apa yang anda tambah kekal dengan mereka, dan dengan anda sebagai peribadi.',
+  'This phone is no longer in the family. An owner can invite you back. What you added yourself is still here.':
+      'Telefon ini dah tiada dalam keluarga. Pemilik boleh jemput anda semula. Apa yang anda tambah sendiri masih ada di sini.',
+  'Open Settings, then “Your family”. Tap your own name, then “Leave the family”. What you added stays with you, as private.':
+      'Buka Tetapan, lepas tu “Keluarga anda”. Tap nama sendiri, lepas tu “Keluar dari keluarga”. Apa yang kau tambah tetap ada, jadi peribadi.',
+  'Only an owner can do that. Open Settings, then “Your family”. Tap their name, then “Remove from the family”. What they added stays.':
+      'Pemilik je boleh. Buka Tetapan, lepas tu “Keluarga anda”. Tap nama dia, lepas tu “Keluarkan dari keluarga”. Apa yang dia dah tambah tetap ada.',
+  'They see the categories and savings you set to Shared, and what you spend in those, with your name. Never your wallets, or anything Private.':
+      'Diorang nampak kategori dan tabung yang kau set Dikongsi, dengan spending kau kat situ dan nama kau. Dompet dan apa-apa yang Peribadi memang tak nampak langsung.',
+  'Copy the whole invite message you were sent. Then open Settings, “Share with your family”, tap “I have an invite” and paste it.':
+      'Copy semua mesej jemputan yang dapat tu. Lepas tu buka Tetapan, “Kongsi dengan keluarga”, tap “Saya ada jemputan” dan paste.',
+  'You’re already in one! To add someone, open Settings, then “Your family”, and tap “Invite someone”. Up to six of you can share.':
+      'Dah ada family pun! Nak tambah orang, buka Tetapan, lepas tu “Keluarga anda”, dan tap “Jemput seseorang”. Boleh sampai enam orang.',
+  'Open Settings, “Share with your family”, and tap “Start a family”. Then send an invite to your partner or anyone else, up to six of you. You choose which categories you share.':
+      'Buka Tetapan, “Kongsi dengan keluarga”, dan tap “Mulakan keluarga”. Lepas tu hantar jemputan kat partner atau sesiapa, sampai enam orang. Kau pilih kategori mana nak share.',
+  'Your name in the family, your reactions, and the categories and savings you set to Shared, with their bills and spends. Never your wallets or anything private.':
+      'Nama anda dalam keluarga, reaksi anda, serta kategori dan tabung yang anda tukar kepada Dikongsi, dengan bil dan belanjanya. Dompet dan apa-apa yang peribadi tidak sekali-kali ditunjukkan.',
 };

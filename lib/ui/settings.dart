@@ -26,7 +26,7 @@ class SettingsScreen extends StatefulWidget {
   });
   final VoidCallback onDone;
 
-  /// Opens the family side.
+  /// Opens the people in the family, or how to start one.
   final VoidCallback onFamily;
 
   /// Opens every question with its answer.
@@ -73,15 +73,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.translate_rounded,
           onTap: () => openSheet(context, const LanguageSheet()),
         ),
-        if (data.family.available && !data.familySpace) ...[
+        if (data.family.available) ...[
           const SizedBox(height: 8),
           RowCard(
             data.family.inside
-                ? tr('Family budget')
+                ? tr('Your family')
                 : tr('Share with your family'),
             sub: data.family.inside
-                ? tr('Open the family side')
-                : tr('One budget for all of you'),
+                ? tr('Who is in it, and invites')
+                : data.family.waiting
+                ? tr('Waiting to be let in')
+                : tr('Choose which categories you share'),
             icon: Icons.chevron_right_rounded,
             onTap: widget.onFamily,
           ),
@@ -103,9 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 8),
         RowCard(
           tr('Import from another app (Beta)'),
-          sub: data.shared
-              ? tr('Into your personal side')
-              : tr('Spendee or Money Manager'),
+          sub: tr('Spendee or Money Manager'),
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const ImportSheet()),
         ),

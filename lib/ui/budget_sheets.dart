@@ -12,6 +12,7 @@ import 'motion.dart';
 import 'palette.dart';
 import 'reactions.dart';
 import 'scope.dart';
+import 'sides.dart';
 import 'wallet_plan.dart';
 import 'widgets.dart';
 
@@ -24,8 +25,12 @@ class BudgetSheet extends StatefulWidget {
 }
 
 class _BudgetSheetState extends State<BudgetSheet> {
-  late final _name = TextEditingController(text: widget.budget.name);
+  late final _name = TextEditingController(text: widget.budget.plainName);
   int? _colour;
+
+  /// Private or shared, once it is changed here.
+  bool? _shared;
+  var _past = false;
   late final _amount = TextEditingController(
     text: widget.budget.monthly == 0 ? '' : amount(widget.budget.monthly),
   );
@@ -57,9 +62,10 @@ class _BudgetSheetState extends State<BudgetSheet> {
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     final left = book.left(b, month);
     final colours = coloursOf(book.budgets);
+    final bills = scope.data.billsOf(b).toList();
     return SheetFrame(
       title: b.name,
-      edits: (_name.text, _amount.text, _colour),
+      edits: (_name.text, _amount.text, _colour, _shared, _past),
       children: [
         Row(
           spacing: 8,
@@ -73,13 +79,13 @@ class _BudgetSheetState extends State<BudgetSheet> {
             Expanded(child: Total(tr('Spent'), rm(book.spent(b.id, month)))),
           ],
         ),
-        if (b.id == billsBudget && book.bills.isNotEmpty)
+        if (isBills(b.id) && bills.isNotEmpty)
           Labelled(
             tr('Remembered bills'),
             Column(
               spacing: 6,
               children: [
-                for (final bill in book.bills)
+                for (final bill in bills)
                   Container(
                     padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
                     decoration: BoxDecoration(
@@ -123,6 +129,13 @@ class _BudgetSheetState extends State<BudgetSheet> {
           onPick: (colour) =>
               setState(() => _colour = colour == colours[b.id] ? null : colour),
         ),
+        SidePick(
+          of: b,
+          shared: _shared ?? b.shared,
+          onPick: (to) => setState(() => _shared = to == b.shared ? null : to),
+          past: _past,
+          onPast: (to) => setState(() => _past = to),
+        ),
         BigButton(
           tr('Save budget'),
           colour: p.mine,
@@ -137,8 +150,27 @@ class _BudgetSheetState extends State<BudgetSheet> {
                     sen: sen,
                     colour: _colour,
                   );
+                  final saved = scope.data.book.budget(b.id) ?? b;
+                  final back = changeSide(
+                    scope.data,
+                    saved,
+                    share: _shared ?? b.shared,
+                    past: _past,
+                  );
                   Navigator.pop(context);
-                  scope.notice.show(tr('Budget saved'), undo);
+                  scope.notice.show(
+                    back == null
+                        ? tr('Budget saved')
+                        : _shared!
+                        ? tr('{name} is shared now', {'name': saved.plainName})
+                        : tr('{name} is private now', {
+                            'name': saved.plainName,
+                          }),
+                    () {
+                      back?.call();
+                      undo();
+                    },
+                  );
                 },
         ),
         if (scope.data.canRemoveBudget(b))
@@ -152,7 +184,7 @@ class _BudgetSheetState extends State<BudgetSheet> {
               },
             ),
           )
-        else if (!starterBudgets.containsKey(b.id))
+        else if (!starterBudgets.containsKey(plainId(b.id)))
           Quiet(tr('It can be removed once nothing is recorded in it.')),
       ],
     );
@@ -172,7 +204,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
   late final _name = TextEditingController(text: widget.name);
   final _amount = TextEditingController();
   int? _colour;
-  var _saved = false;
+  var _saved = false, _shared = false;
 
   @override
   void initState() {
@@ -200,7 +232,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
     final sen = _amount.text.trim().isEmpty ? 0 : parseSen(_amount.text);
     return SheetFrame(
       title: tr('New category'),
-      edits: (_name.text, _amount.text, _colour),
+      edits: (_name.text, _amount.text, _colour, _shared),
       children: [
         Field(tr('Name'), _name, hint: tr('Pets'), autofocus: true),
         if (taken)
@@ -210,7 +242,7 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
           _amount,
           hint: '0',
           money: true,
-          info: WalletPlanButton(extra: sen ?? 0),
+          info: WalletPlanButton(extra: sen ?? 0, extraShared: _shared),
         ),
         Quiet(tr('You can leave the amount empty and set it later.')),
         ColourPick(
@@ -218,6 +250,11 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
           picked: _colour ?? nextColour(data.book.budgets),
           onPick: (colour) => setState(() => _colour = colour),
         ),
+        if (data.family.inside)
+          SidePick(
+            shared: _shared,
+            onPick: (to) => setState(() => _shared = to),
+          ),
         BigButton(
           tr('Add category'),
           colour: p.mine,
@@ -226,7 +263,12 @@ class _NewBudgetSheetState extends State<NewBudgetSheet> {
               ? null
               : () {
                   _saved = true;
-                  final added = data.addBudget(name, sen: sen, colour: _colour);
+                  final added = data.addBudget(
+                    name,
+                    sen: sen,
+                    colour: _colour,
+                    share: _shared,
+                  );
                   Navigator.pop(context);
                   if (widget.onAdded case final tell?) {
                     tell(added.id);
@@ -582,7 +624,6 @@ class EntrySheet extends StatelessWidget {
     final wholeDebt = entry.kind == Kind.lend || entry.kind == Kind.borrow;
     // Whether the wallet can be changed here.
     final moves =
-        !data.shared &&
         const {
           Kind.income,
           Kind.lend,
@@ -597,7 +638,7 @@ class EntrySheet extends StatelessWidget {
         Quiet(
           [
             dayName(entry.day, scope.data.now),
-            if (data.shared)
+            if (entry.by != null)
               tr('by {who}', {'who': data.family.nameOf(entry.by)})
             else if (!moves)
               ?book.wallet(entry.wallet)?.name,
@@ -632,11 +673,9 @@ class EntrySheet extends StatelessWidget {
           )
         else
           Quiet(
-            data.shared
-                ? tr('Only {who} can change this.', {
-                    'who': data.family.nameOf(entry.by),
-                  })
-                : tr('Open the Family side to change this.'),
+            tr('Only {who} can change this.', {
+              'who': data.family.nameOf(entry.by),
+            }),
             size: 17,
           ),
       ],

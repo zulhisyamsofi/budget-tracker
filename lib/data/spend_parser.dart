@@ -3,13 +3,23 @@ import 'money.dart';
 import 'small_talk.dart';
 
 class ParsedSpend {
-  const ParsedSpend({this.sen, this.name = '', this.budget, this.bill});
+  const ParsedSpend({
+    this.sen,
+    this.name = '',
+    this.budget,
+    this.bill,
+    this.either = const [],
+  });
   final int? sen;
   final String name;
   final String? budget;
 
   /// The remembered bill this is, when the name matches one exactly.
   final Bill? bill;
+
+  /// The private and the shared budget with the same name, when it is for one
+  /// of these two and only the person knows which.
+  final List<String> either;
 }
 
 /// Words that point at one of the usual budgets, in English and Malay.
@@ -193,7 +203,7 @@ String? _corrected(String low, Set<String> words, Iterable<Entry> history) {
   for (final MapEntry(key: label, value: e) in chosen.entries) {
     final said = _stems(label);
     if (said.length < most || !words.containsAll(said)) continue;
-    if (_usual(label, said) == e.budget) continue;
+    if (_usual(label, said) == plainId(e.budget!)) continue;
     most = said.length;
     budget = e.budget;
   }
@@ -237,7 +247,15 @@ String? parseBudget(
       }) ??
       _usual(low, words) ??
       _before(words, history);
-  return budgets.any((b) => b.id == found) ? found : null;
+  return _there(found, budgets)?.id;
+}
+
+/// The budget that [id] stands for. One the app knows by heart can be private
+/// or shared, and has another id then.
+Budget? _there(String? id, Iterable<Budget> budgets) {
+  if (id == null) return null;
+  return budgets.where((b) => b.id == id).firstOrNull ??
+      budgets.where((b) => plainId(b.id) == plainId(id)).firstOrNull;
 }
 
 String _clean(String text) =>
@@ -285,18 +303,28 @@ ParsedSpend parseSpend(
   for (final bill in bills) {
     final known = _clean(bill.name);
     if (known == low || known == plain) {
+      final paid = history.where((e) => e.bill == bill.id);
+      final (budget, either) = _oneOf(
+        paid.lastOrNull?.budget ?? billsBudget,
+        budgets,
+        mine: paid.where((e) => e.wallet.isNotEmpty).lastOrNull?.budget,
+      );
       return ParsedSpend(
         sen: sen,
         name: bill.name,
-        budget: billsBudget,
+        // Without a list of budgets, a bill is still a bill.
+        budget: budget ?? (either.isEmpty ? billsBudget : null),
+        either: either,
         bill: bill,
       );
     }
   }
-  String? budget;
+  String? budget, mine;
   for (final entry in history) {
     if (entry.kind == Kind.spend && _clean(entry.label) == low) {
       budget = entry.budget;
+      // Only one's own spends have a wallet here.
+      if (entry.wallet.isNotEmpty) mine = entry.budget;
     }
   }
   for (final b in budgets) {
@@ -321,6 +349,25 @@ ParsedSpend parseSpend(
       _corrected(low, words, history) ??
       _usual(low, words) ??
       _before(words, history);
-  if (budget != null && !budgets.any((b) => b.id == budget)) budget = null;
-  return ParsedSpend(sen: sen, name: name, budget: budget);
+  final (one, either) = _oneOf(budget, budgets, mine: mine);
+  return ParsedSpend(sen: sen, name: name, budget: one, either: either);
+}
+
+/// With a private and a shared budget of the same name, the words alone can't
+/// tell which one is meant. It goes where the same thing of [mine] went before.
+/// Otherwise there is no budget, and these two to ask for.
+(String?, List<String>) _oneOf(
+  String? id,
+  Iterable<Budget> budgets, {
+  String? mine,
+}) {
+  final found = _there(id, budgets);
+  if (found == null || !found.twin) return (found?.id, const []);
+  final like = _clean(found.plainName);
+  final either = [
+    for (final b in budgets)
+      if (b.twin && _clean(b.plainName) == like) b.id,
+  ];
+  final before = _there(mine, budgets)?.id;
+  return either.contains(before) ? (before, const []) : (null, either);
 }

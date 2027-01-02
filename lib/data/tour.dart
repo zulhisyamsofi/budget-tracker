@@ -19,7 +19,7 @@ extension Touring on Controller {
   void endTour() => set('tour', 'done');
 
   /// Set up, and not still on the way into a family.
-  bool get _settled => !familySpace || shared;
+  bool get _settled => !joining;
 
   /// Shows "You're all set". Someone who chose a family is that once they are
   /// in one, or when they turn to their own side.

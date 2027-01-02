@@ -6,10 +6,8 @@ import 'recap.dart';
 
 /// Bills that come back each month.
 extension Bills on Controller {
-  String get _laterKey => shared ? 'billsLaterFamily' : 'billsLater';
-
   /// Bills put away until next month, by id.
-  Set<String> get _later => switch ((settings[_laterKey] ?? '').split(' ')) {
+  Set<String> get _later => switch ((settings['billsLater'] ?? '').split(' ')) {
     [final month, final ids] when month == this.month => ids.split(',').toSet(),
     _ => {},
   };
@@ -33,22 +31,22 @@ extension Bills on Controller {
   /// paid from this phone.
   Undo payBill(Bill bill) {
     final last = book.entries.lastWhere((e) => e.bill == bill.id);
-    final paidFrom = shared ? walletSide(last)?.wallet : last.wallet;
     final wallet =
-        personal.wallet(paidFrom) ??
+        personal.wallet(last.wallet) ??
         personal.wallet(settings['wallet']) ??
         wallets.first;
     return spend(
       sen: last.sen,
       name: bill.name,
-      budget: billsBudget,
+      budget: book.onShow(last.budget)?.id ?? last.budget!,
       wallet: wallet.id,
     );
   }
 
   /// Stops asking about the bills on show until next month.
   Undo putBillsAway() {
-    final key = _laterKey, before = settings[key] ?? '';
+    const key = 'billsLater';
+    final before = settings[key] ?? '';
     set(
       key,
       '$month ${{..._later, for (final b in billsToPay) b.bill.id}.join(',')}',

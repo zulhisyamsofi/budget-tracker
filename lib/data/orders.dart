@@ -223,7 +223,7 @@ const _kept = 60, _undoable = 12;
 
 /// Does what someone asks for in the chat, and answers.
 extension Orders on Controller {
-  String get _key => shared ? 'notesFamily' : 'notes';
+  static const _key = 'notes';
 
   List<Note> get _notes {
     final saved = settings[_key];
@@ -235,13 +235,7 @@ extension Orders on Controller {
       // Damaged. The talk goes on without them.
       return const [];
     }
-    return [
-      for (final n in all)
-        ?switch (Note.read(n)) {
-          final note? when !shared || note.me == family.me => note,
-          _ => null,
-        },
-    ];
+    return [for (final n in all) ?Note.read(n)];
   }
 
   /// What was asked and answered, oldest first.
@@ -267,7 +261,7 @@ extension Orders on Controller {
   Map<String, Item> _shot() => {
     for (final i in personal.items)
       if (i is! Setting) 'own ${i.table} ${i.id}': i,
-    if (shared)
+    if (family.inside)
       for (final i in family.book.items)
         if (i is! Setting) 'family ${i.table} ${i.id}': i,
   };
@@ -299,7 +293,7 @@ extension Orders on Controller {
         day: today,
         at: now.millisecondsSinceEpoch,
         change: change,
-        me: shared ? family.me : null,
+        me: family.me,
       ),
     );
   }
@@ -316,28 +310,29 @@ extension Orders on Controller {
     }
 
     look('own', personal.items);
-    if (shared) look('family', family.book.items);
+    if (family.inside) look('family', family.book.items);
     for (final MapEntry(:key, :value) in change.parts.entries) {
-      if (key.startsWith('family ') && !shared) return false;
+      if (key.startsWith('family ') && !family.inside) return false;
       if (jsonEncode(now[key]?.toJson()) != jsonEncode(value.after)) {
         return false;
       }
       // Something new that is in use by now.
       if (value.before != null) continue;
       final [_, table, id] = key.split(' ');
-      final used = [...personal.entries, if (shared) ...book.entries].any(
-        (e) =>
-            !change.parts.containsKey('own entry ${e.id}') &&
-            !change.parts.containsKey('family entry ${e.id}') &&
-            switch (table) {
-              'budget' => e.budget == id,
-              'wallet' => e.wallet == id || e.to == id,
-              'jar' => e.jar == id,
-              'debt' => e.debt == id,
-              'bill' => e.bill == id,
-              _ => false,
-            },
-      );
+      final used =
+          [...personal.entries, if (family.inside) ...family.book.entries].any(
+            (e) =>
+                !change.parts.containsKey('own entry ${e.id}') &&
+                !change.parts.containsKey('family entry ${e.id}') &&
+                switch (table) {
+                  'budget' => e.budget == id,
+                  'wallet' => e.wallet == id || e.to == id,
+                  'jar' => e.jar == id,
+                  'debt' => e.debt == id,
+                  'bill' => e.bill == id,
+                  _ => false,
+                },
+          );
       if (used || table == 'wallet' && personal.wallets.length == 1) {
         return false;
       }
@@ -376,14 +371,6 @@ extension Orders on Controller {
     final mine = [
       for (final e in book.entries.reversed)
         if (canChange(e)) e,
-      // Money of one's own that was just written in the family's talk.
-      if (shared)
-        for (final e in personal.entries.reversed)
-          if (!e.kind.ofFamily &&
-              e.kind != Kind.spend &&
-              e.label.isNotEmpty &&
-              now.millisecondsSinceEpoch - e.at < 600000)
-            e,
     ];
     final place = {for (final (i, e) in mine.indexed) e.id: i};
     return mine..sort((a, b) {
@@ -392,16 +379,12 @@ extension Orders on Controller {
     });
   }
 
-  bool _isOwn(Entry e) => !shared || personal.entries.any((o) => o.id == e.id);
-  Book _bookOf(Entry e) =>
-      shared && book.entries.any((o) => o.id == e.id) ? book : personal;
-
   /// What [e] is called in the talk.
   String nameOf(Entry e) {
     if (e.kind == Kind.spend || e.kind == Kind.income && e.label.isNotEmpty) {
       return e.label;
     }
-    final own = _bookOf(e);
+    final own = book;
     final to = personal.wallet(e.to);
     final jar = own.jars.where((j) => j.id == e.jar).firstOrNull;
     return jar != null
@@ -443,16 +426,7 @@ extension Orders on Controller {
     final last = _notes.lastOrNull;
     if (last == null || last.reply.isEmpty) return null;
     bool newer(Entry e) => canChange(e) && e.at > last.at;
-    return book.entries.any(newer) ||
-            shared &&
-                personal.entries.any(
-                  (e) =>
-                      !e.kind.ofFamily &&
-                      e.kind != Kind.spend &&
-                      e.at > last.at,
-                )
-        ? null
-        : last;
+    return book.entries.any(newer) ? null : last;
   }
 
   /// Whether [note] still waits for an answer.
@@ -510,7 +484,7 @@ extension Orders on Controller {
             sen: other.sen,
             name: other.label,
             budget: other.budget!,
-            wallet: (shared ? walletSide(other)?.wallet : other.wallet) ?? '',
+            wallet: other.wallet,
             day: day,
             edit: other,
           ),
@@ -939,7 +913,7 @@ extension Orders on Controller {
       order: order,
       want: answer.want,
       change: change,
-      me: shared ? family.me : null,
+      me: family.me,
       wallets: answer.wallets,
       tapped: tapped,
     ),
@@ -1466,21 +1440,6 @@ extension Orders on Controller {
 
   void _takeOut(Entry e) {
     final bill = book.bills.where((b) => b.id == e.bill).firstOrNull;
-    if (shared && !book.entries.any((o) => o.id == e.id)) {
-      // My own record, while the family's are on screen.
-      restoreItems(
-        put: const [],
-        remove: [
-          ...personal.entries.where(
-            (o) => o.id == e.id || _opens(e) && o.debt == e.debt,
-          ),
-          if (_opens(e)) ...personal.debts.where((d) => d.id == e.debt),
-        ],
-        putFamily: const [],
-        removeFamily: const [],
-      );
-      return;
-    }
     removeEntry(e);
     // A bill that was only written down by mistake.
     if (bill != null &&
@@ -1489,8 +1448,6 @@ extension Orders on Controller {
       forgetBill(bill);
     }
   }
-
-  static bool _opens(Entry e) => e.kind == Kind.lend || e.kind == Kind.borrow;
 
   /// How much of [budget] there is, as a sentence.
   String _standing(Budget budget) {
@@ -1514,7 +1471,7 @@ extension Orders on Controller {
           sen: e.sen,
           name: e.label,
           budget: e.budget!,
-          wallet: (shared ? walletSide(e)?.wallet : e.wallet) ?? '',
+          wallet: e.wallet,
           day: day,
           edit: e,
         );
@@ -1532,8 +1489,8 @@ extension Orders on Controller {
     final e = named.firstOrNull ?? _mine.first;
     final order = o.plus({Say.items: e.id});
     final values = {'item': '“${nameOf(e)}”'};
-    final own = _isOwn(e) && e.kind != Kind.spend;
-    final wallet = shared ? walletSide(e)?.wallet : e.wallet;
+    final own = e.kind != Kind.spend;
+    final wallet = e.wallet;
     void spendAs({
       int? sen,
       String? name,
@@ -1544,7 +1501,7 @@ extension Orders on Controller {
       sen: sen ?? e.sen,
       name: name ?? e.label,
       budget: budget ?? e.budget!,
-      wallet: from ?? wallet ?? '',
+      wallet: from ?? wallet,
       day: day,
       edit: e,
     );
@@ -1618,7 +1575,7 @@ extension Orders on Controller {
           );
         }
         // A family record from a lost phone has no wallet here.
-        if (wallet == null || e.kind.ofFamily) return no;
+        if (wallet.isEmpty || e.kind.ofFamily) return no;
         if (e.kind == Kind.move) return no;
         if (e.kind == Kind.spend) {
           spendAs(from: to.id);
@@ -1644,7 +1601,7 @@ extension Orders on Controller {
           );
         }
         if (e.kind == Kind.spend) {
-          final budget = book.budget(o[Say.budget]);
+          final budget = book.onShow(o[Say.budget]);
           spendAs(name: name, budget: budget?.id);
           if (budget != null && budget.id != e.budget) {
             return _Answer(
@@ -1673,7 +1630,7 @@ extension Orders on Controller {
       return _Answer(tr('There is nothing to change yet.'));
     }
     final values = {'item': nameOf(e)};
-    final budget = book.budget(o[Say.budget]);
+    final budget = book.onShow(o[Say.budget]);
     if (budget == null) {
       return _Answer(
         tr('Oops, my bad! Where should “{item}” go?', values),
@@ -1685,7 +1642,7 @@ extension Orders on Controller {
       sen: e.sen,
       name: e.label,
       budget: budget.id,
-      wallet: (shared ? walletSide(e)?.wallet : e.wallet) ?? '',
+      wallet: e.wallet,
       edit: e,
     );
     return _Answer(
@@ -1714,9 +1671,7 @@ extension Orders on Controller {
       sen: e.sen,
       name: e.label,
       budget: e.budget!,
-      wallet:
-          personal.wallet(shared ? walletSide(e)?.wallet : e.wallet)?.id ??
-          personal.ownWallets.first.id,
+      wallet: personal.wallet(e.wallet)?.id ?? personal.ownWallets.first.id,
     );
     final budget = book.budget(e.budget);
     return _Answer(
@@ -1782,7 +1737,7 @@ extension Orders on Controller {
   }
 
   _Answer _renameCategory(Order o) {
-    final budget = book.budget(o[Say.budget]);
+    final budget = book.onShow(o[Say.budget]);
     final name = o[Say.name];
     if (budget == null && o[Say.unknown] != null) {
       return _unknown(o[Say.unknown]!);
@@ -1801,7 +1756,7 @@ extension Orders on Controller {
   }
 
   _Answer _removeCategory(Order o) {
-    final budget = book.budget(o[Say.budget]);
+    final budget = book.onShow(o[Say.budget]);
     if (budget == null) {
       final name = o[Say.unknown];
       return _Answer(
@@ -1814,7 +1769,7 @@ extension Orders on Controller {
       );
     }
     final values = {'name': budget.name};
-    if (starterBudgets.containsKey(budget.id)) {
+    if (starterBudgets.containsKey(plainId(budget.id))) {
       return _Answer(
         tr(
           '{name} is one of the usual six, so it stays. You can rename it, like “Rename {name} to Snacks”.',
@@ -1841,11 +1796,11 @@ extension Orders on Controller {
     if (o[Say.skip] != null) {
       return _Answer(
         tr('Okay! You can set it any time, like “{name} budget 200”.', {
-          'name': book.budget(o[Say.budget])?.name ?? '',
+          'name': book.onShow(o[Say.budget])?.name ?? '',
         }),
       );
     }
-    final budget = book.budget(o[Say.budget]);
+    final budget = book.onShow(o[Say.budget]);
     if (budget == null) {
       final name = o[Say.unknown];
       return _Answer(
@@ -2061,7 +2016,7 @@ extension Orders on Controller {
       if (o[Say.daily] != null && book.leftTotal(month) > 0) return _daily();
     }
     final budget =
-        book.budget(o[Say.budget]) ??
+        book.onShow(o[Say.budget]) ??
         (o[Say.unknown] == null
             ? null
             : book.budget(parseBudget(o[Say.unknown]!, book.budgets)));
@@ -2102,7 +2057,7 @@ extension Orders on Controller {
     }
     final left = book.leftTotal(month);
     // The one to look out for.
-    final low = book.planned.where((b) => b.id != billsBudget).toList()
+    final low = book.planned.where((b) => !isBills(b.id)).toList()
       ..sort(
         (a, b) => (book.left(a, month) / a.monthly).compareTo(
           book.left(b, month) / b.monthly,
@@ -2120,7 +2075,7 @@ extension Orders on Controller {
   }
 
   _Answer _afford(Order o) {
-    final budget = book.budget(o[Say.budget]);
+    final budget = book.onShow(o[Say.budget]);
     final sen = o.sen!;
     if (budget == null) {
       return _Answer(
@@ -2195,7 +2150,7 @@ extension Orders on Controller {
       );
     }
     final from = o[Say.from]!, until = o[Say.until]!;
-    var budget = book.budget(o[Say.budget]);
+    var budget = book.onShow(o[Say.budget]);
     final when = _when(from, until);
     var spends = [
       for (final e in book.entries)

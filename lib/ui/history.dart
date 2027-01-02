@@ -118,16 +118,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final month = monthAt(_back);
     final searching = _search.text.trim().isNotEmpty;
 
+    // With what was spent in it before it was shared.
+    final like = book.alike(_budget);
     List<Entry> spendsOf(String month) =>
         book.spends(month).toList().reversed.toList();
     List<Entry> narrow(List<Entry> all) {
       // The one picked may have nothing in this month.
-      if (all.every((e) => e.budget != _budget)) return all;
-      return all.where((e) => e.budget == _budget).toList();
+      if (all.every((e) => !like.contains(e.budget))) return all;
+      return all.where((e) => like.contains(e.budget)).toList();
     }
 
     final all = searching ? book.find(_search.text) : spendsOf(month);
-    final used = {for (final e in all) e.budget};
+    final used = {for (final e in all) book.onShow(e.budget)?.id};
     final budgets = book.budgets.where((b) => used.contains(b.id)).toList();
     final picked = used.contains(_budget) ? _budget : '';
     final spends = narrow(all);
@@ -151,7 +153,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final spends = narrow(all);
       final recap = spends.length < all.length ? null : data.recap(month);
       return _SpendList(
-        key: ValueKey((data.shared, month)),
+        key: ValueKey(month),
         spends,
         rise: _first,
         inMonth: true,
@@ -322,7 +324,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
                 if (searching)
                   _SpendList(
-                    key: ValueKey(data.shared),
+                    key: const ValueKey('found'),
                     spends,
                     rise: true,
                     inMonth: false,
@@ -826,7 +828,7 @@ class _Row extends StatelessWidget {
     final budget = book.budget(entry.budget);
     final sub = [
       if (budget != null && budget.name != entry.label) budget.name,
-      if (data.shared) data.family.nameOf(entry.by),
+      if (entry.by != null) data.family.nameOf(entry.by),
     ].join(', ');
     return Tap(
       onTap: () => openSheet(
@@ -846,7 +848,10 @@ class _Row extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 14),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: rowColour(budget, book.budgets),
+                  color: rowColour(
+                    book.onShow(budget.id) ?? budget,
+                    book.budgets,
+                  ),
                 ),
               ),
             Expanded(
