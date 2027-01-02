@@ -329,6 +329,20 @@ class Choice<T> extends StatelessWidget {
   }
 }
 
+/// Names the group of rows under it.
+class Heading extends StatelessWidget {
+  const Heading(this.text, {super.key});
+  final String text;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      child: Quiet(text, size: 16),
+    ),
+  );
+}
+
 class Labelled extends StatelessWidget {
   const Labelled(this.label, this.child, {super.key, this.info});
   final String label;

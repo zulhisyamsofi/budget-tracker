@@ -1200,7 +1200,9 @@ class Controller extends ChangeNotifier {
       if (!kept.contains(b.id)) continue;
       final own = personal.budget(b.id);
       // It is the family's again if they come back.
-      if (own == null || own.past || own.gone) parts.put.add(b.change(past: true));
+      if (own == null || own.past || own.gone) {
+        parts.put.add(b.change(past: true));
+      }
     }
     final there = {for (final b in personal.bills) b.id};
     parts.put.addAll([

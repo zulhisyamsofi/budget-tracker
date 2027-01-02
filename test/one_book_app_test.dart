@@ -9,6 +9,8 @@ import 'package:budget_tracker/data/models.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
+import 'package:budget_tracker/ui/home.dart';
+import 'package:budget_tracker/ui/sides.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -249,6 +251,59 @@ void main() {
       data.book.saved(data.book.jars.firstWhere((j) => j.id == 'phone')),
       60000,
     );
+    await close(tester);
+  });
+
+  testWidgets('a held category shows its mark beside the delete button', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'OK');
+    data.addBudget('Transport and parking', sen: 20000, share: true);
+    await tap(tester, 'All categories');
+    await shot(tester, 'h0-rest');
+    for (final name in ['Bills', 'Groceries', 'Transport and parking']) {
+      final card = find
+          .ancestor(of: find.text(name).first, matching: find.byType(Stack))
+          .last;
+      final height = tester.getSize(card).height;
+      await tester.longPress(find.text(name).first);
+      await tester.pumpAndSettle();
+      await shot(tester, 'h-$name');
+      final cross = find
+          .descendant(
+            of: find.byType(BudgetTiles),
+            matching: find.byIcon(Icons.close_rounded),
+          )
+          .hitTestable();
+      final dot = tester.getRect(cross).inflate(3);
+      final mark = find.descendant(
+        of: find
+            .ancestor(of: find.text(name).first, matching: find.byType(Row))
+            .first,
+        matching: find.byType(SharedMark),
+      );
+      expect(tester.getRect(mark).overlaps(dot), isFalse, reason: name);
+      expect(tester.getSize(card).height, height);
+      // The first tap only lets go.
+      await tap(tester, name);
+      expect(cross, findsNothing);
+    }
+    await close(tester);
+  });
+
+  testWidgets('Settings has a name for each group', (tester) async {
+    await open(tester);
+    await tap(tester, 'OK');
+    await tap(tester, find.bySemanticsLabel('Settings'));
+    for (final name in ['General', 'Family', 'Backup', 'Help']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    await shot(tester, 's1-settings');
+    await tap(tester, 'Your family');
+    for (final name in ['Sharing', 'Members', 'Recovery']) {
+      expect(find.text(name), findsOneWidget);
+    }
     await close(tester);
   });
 

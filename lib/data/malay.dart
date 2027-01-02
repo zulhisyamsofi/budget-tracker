@@ -1671,4 +1671,9 @@ const malay = <String, String>{
       'Buka Tetapan, “Kongsi dengan keluarga”, dan tap “Mulakan keluarga”. Lepas tu hantar jemputan kat partner atau sesiapa, sampai enam orang. Kau pilih kategori mana nak share.',
   'Your name in the family, your reactions, and the categories and savings you set to Shared, with their bills and spends. Never your wallets or anything private.':
       'Nama anda dalam keluarga, reaksi anda, serta kategori dan tabung yang anda tukar kepada Dikongsi, dengan bil dan belanjanya. Dompet dan apa-apa yang peribadi tidak sekali-kali ditunjukkan.',
+  'General': 'Umum',
+  'Members': 'Ahli',
+  'Sharing': 'Perkongsian',
+  'Asking to join': 'Minta masuk',
+  'Recovery': 'Pemulihan',
 };

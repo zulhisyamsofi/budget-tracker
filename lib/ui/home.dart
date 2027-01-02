@@ -211,36 +211,49 @@ class _BudgetTilesState extends State<BudgetTiles> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // A little smaller before it is cut off.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: (width / 3 - 28) * 1.3),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      Flexible(
-                        child: Words(
-                          b.plainName,
-                          lines: 1,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
+              // A little smaller before it is cut off, and while it is held, to
+              // stay clear of the delete button.
+              Stack(
+                alignment: Alignment.centerLeft,
+                children: [
+                  // Keeps the line as high as it was.
+                  const Text(' ', style: TextStyle(fontSize: 14)),
+                  Padding(
+                    padding: EdgeInsets.only(right: _held == b.id ? 14 : 0),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: (width / 3 - 28) * 1.3,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 4,
+                          children: [
+                            Flexible(
+                              child: Words(
+                                b.plainName,
+                                lines: 1,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (b.shared)
+                              const SharedMark()
+                            else if (b.twin)
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 14,
+                                semanticLabel: tr('Private'),
+                              ),
+                          ],
                         ),
                       ),
-                      if (b.shared)
-                        const SharedMark()
-                      else if (b.twin)
-                        Icon(
-                          Icons.lock_rounded,
-                          size: 14,
-                          semanticLabel: tr('Private'),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
               FittedBox(
                 fit: BoxFit.scaleDown,

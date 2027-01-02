@@ -707,7 +707,7 @@ class PeopleScreen extends StatelessWidget {
         children: [
           BackArrow(onTap: onBack),
           Text(tr('Your family'), style: big(34)),
-          const SizedBox(height: 18),
+          Heading(tr('Sharing')),
           RowCard(
             tr('What you share'),
             sub: switch ([
@@ -722,11 +722,12 @@ class PeopleScreen extends StatelessWidget {
             icon: Icons.chevron_right_rounded,
             onTap: () => openSheet(context, const EveryBudgetSheet()),
           ),
-          const SizedBox(height: 18),
+          if (family.asking.isNotEmpty) Heading(tr('Asking to join')),
           for (final who in family.asking) ...[
             _AskingCard(who, key: ValueKey(who.invite)),
             const SizedBox(height: 12),
           ],
+          Heading(tr('Members')),
           if (family.places.isEmpty)
             Quiet(
               family.trouble == null
@@ -752,25 +753,26 @@ class PeopleScreen extends StatelessWidget {
                     : null,
               ),
             ),
+          if (family.owner &&
+              family.places.length > 1 &&
+              family.places.where((p) => p.owner).length == 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+              child: Text(
+                tr(
+                  'You are the only owner. Tap someone to make them an owner too, so they can help you back in.',
+                ),
+                style: TextStyle(color: p.quiet),
+              ),
+            ),
           if (family.owner) ...[
-            const SizedBox(height: 14),
+            Heading(tr('Recovery')),
             RowCard(
               tr('Your recovery code'),
               sub: tr('Your way back if you lose this phone'),
               icon: Icons.key_rounded,
               onTap: () => openSheet(context, const RecoverySheet()),
             ),
-            if (family.places.length > 1 &&
-                family.places.where((p) => p.owner).length == 1)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-                child: Text(
-                  tr(
-                    'You are the only owner. Tap someone to make them an owner too, so they can help you back in.',
-                  ),
-                  style: TextStyle(color: p.quiet),
-                ),
-              ),
           ],
         ],
       ),

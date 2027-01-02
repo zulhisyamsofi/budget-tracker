@@ -55,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Screen(
       children: [
         Text(tr('Settings'), style: big(34)),
-        const SizedBox(height: 16),
+        Heading(tr('General')),
         RowCard(
           tr('Appearance'),
           sub: [
@@ -73,7 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onTap: () => openSheet(context, const LanguageSheet()),
         ),
         if (data.family.available) ...[
-          const SizedBox(height: 8),
+          Heading(tr('Family')),
           RowCard(
             data.family.inside
                 ? tr('Your family')
@@ -87,7 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: widget.onFamily,
           ),
         ],
-        _Heading(tr('Backup')),
+        Heading(tr('Backup')),
         RowCard(
           tr('Automatic backup'),
           sub: backupStatus(data),
@@ -108,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const ImportSheet()),
         ),
-        _Heading(tr('Help')),
+        Heading(tr('Help')),
         RowCard(
           tr('Questions and answers'),
           sub: tr('How everything works'),
@@ -129,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           icon: Icons.chevron_right_rounded,
           onTap: () => openSheet(context, const BugSheet()),
         ),
-        _Heading(tr('About')),
+        Heading(tr('About')),
         RowCard(
           tr('About this app'),
           sub: tr('Privacy, disclaimer and copyright'),
@@ -331,16 +331,6 @@ Future<void> confirm(
   );
 }
 
-class _Heading extends StatelessWidget {
-  const _Heading(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-    child: Quiet(text, size: 16),
-  );
-}
-
 class Appearance extends StatelessWidget {
   const Appearance({super.key, required this.onBack, required this.onDone});
   final VoidCallback onBack, onDone;
@@ -427,7 +417,7 @@ class Appearance extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ChatSample(p),
-        _Heading(tr('Light or dark')),
+        Heading(tr('Light or dark')),
         Choice(
           {for (final MapEntry(:key, :value) in modes.entries) key: tr(value)},
           s['mode'] ?? 'auto',
@@ -436,7 +426,7 @@ class Appearance extends StatelessWidget {
             Spread.show(context, () => scope.data.set('mode', mode));
           },
         ),
-        _Heading(tr('Colours')),
+        Heading(tr('Colours')),
         row(
           tr('Your messages'),
           mineKey,
