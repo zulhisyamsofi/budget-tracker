@@ -372,8 +372,14 @@ class Labelled extends StatelessWidget {
 
 /// A small "i" that opens more about what it stands next to.
 class InfoButton extends StatelessWidget {
-  const InfoButton(this.tooltip, {super.key, required this.onTap});
+  const InfoButton(
+    this.tooltip, {
+    super.key,
+    required this.onTap,
+    this.size = 21,
+  });
   final String tooltip;
+  final double size;
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => IconButton(
@@ -384,7 +390,7 @@ class InfoButton extends StatelessWidget {
     style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
     icon: Icon(
       Icons.info_outline_rounded,
-      size: 21,
+      size: size,
       color: Scope.of(context).palette.link,
     ),
   );

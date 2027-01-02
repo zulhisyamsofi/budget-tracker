@@ -358,7 +358,7 @@ String leftText(Book book, Budget budget, String month) {
   );
 }
 
-class _BigNumber extends StatelessWidget {
+class _BigNumber extends StatefulWidget {
   const _BigNumber(
     this.sen,
     this.size,
@@ -374,31 +374,90 @@ class _BigNumber extends StatelessWidget {
   /// Opens the history.
   final VoidCallback onTap;
   @override
+  State<_BigNumber> createState() => _BigNumberState();
+}
+
+class _BigNumberState extends State<_BigNumber> {
+  final _info = LayerLink();
+
+  @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final data = scope.data;
     final plan = data.book.planTotal();
+    final parts = data.book.leftParts(data.month);
     final number = MoneyText(
       // A new month or another plan is not a spend.
       key: ValueKey((data.month, plan)),
-      sen,
-      size: size,
-      label: label,
-      beside: beside,
-      colour: sen < 0 ? scope.palette.down : null,
+      widget.sen,
+      size: widget.size,
+      label: widget.label,
+      beside: widget.beside,
+      info: parts == null ? null : _info,
+      colour: widget.sen < 0 ? scope.palette.down : null,
       // Without a plan it adds up what was spent, and nothing goes down.
       still: plan == 0,
     );
-    return MergeSemantics(
-      child: Semantics(
-        hint: tr('Opens your history'),
-        child: Tap(
-          onTap: onTap,
-          radius: 16,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: number,
+    return Stack(
+      children: [
+        MergeSemantics(
+          child: Semantics(
+            hint: tr('Opens your history'),
+            child: Tap(
+              onTap: widget.onTap,
+              radius: 16,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: number,
+            ),
+          ),
         ),
-      ),
+        // A button of its own, over the one that opens the history.
+        if (parts != null)
+          Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: _info,
+              showWhenUnlinked: false,
+              targetAnchor: Alignment.center,
+              followerAnchor: Alignment.center,
+              child: InfoButton(
+                tr('Private and shared'),
+                size: 16,
+                onTap: () => openSheet(context, const _PartsSheet()),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What the big number is made of, for someone with budgets on both sides.
+class _PartsSheet extends StatelessWidget {
+  const _PartsSheet();
+  @override
+  Widget build(BuildContext context) {
+    final data = Scope.of(context).data;
+    final parts = data.book.leftParts(data.month);
+    return SheetFrame(
+      title: tr('Private and shared'),
+      children: [
+        // Someone in the family may have just changed it.
+        if (parts != null)
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(child: Total(tr('Private'), rm(parts.private))),
+              Expanded(child: Total(tr('Shared'), rm(parts.shared))),
+            ],
+          ),
+        Quiet(
+          tr(
+            'Together they make the big number. Shared counts what everyone in your family spends.',
+          ),
+        ),
+      ],
     );
   }
 }
@@ -885,24 +944,6 @@ class _ChatState extends State<_Chat> {
                   onTap: widget.onHistory,
                 ),
               ),
-            if (screen.maxHeight >= 300)
-              if (book.leftParts(scope.data.month) case final parts?)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Quiet(
-                      // It only breaks between the two.
-                      tr('Private {private} · Shared {shared}', {
-                            'private': rm(parts.private),
-                            'shared': rm(parts.shared),
-                          })
-                          .replaceAll(' ', '\u00a0')
-                          .replaceAll('\u00a0·\u00a0', ' · '),
-                      size: 14,
-                    ),
-                  ),
-                ),
             // On a small phone, or one on its side, it only makes way for the
             // keyboard.
             if (screen.maxHeight >= _roomy || !_typing(context))

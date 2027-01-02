@@ -10,6 +10,7 @@ import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
 import 'package:budget_tracker/ui/home.dart';
+import 'package:budget_tracker/ui/money_text.dart';
 import 'package:budget_tracker/ui/sides.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -216,12 +217,16 @@ void main() {
       ..say('Rice 30 Maybank');
     await tester.pumpAndSettle();
     expect(data.family.book.entries, hasLength(3));
-    String split() => tester
-        .widget<Text>(find.textContaining('Private\u00a0RM'))
-        .data!
-        .replaceAll('\u00a0', ' ');
-    expect(split(), 'Private RM 518.50 · Shared RM 1,540');
     await shot(tester, 'o2-chat');
+    // What is in the big number, a tap away. Around it is still the history.
+    await tap(tester, find.byTooltip('Private and shared'));
+    expect(find.text('RM 518.50'), findsOneWidget);
+    expect(find.text('RM 1,540'), findsOneWidget);
+    await shot(tester, 'o2-parts');
+    await tap(tester, find.byTooltip('Close'));
+    await tap(tester, find.byType(MoneyText));
+    expect(find.text('December'), findsOneWidget);
+    await tap(tester, find.byTooltip('Back'));
     await tap(tester, 'All categories');
     await shot(tester, 'o3-categories');
     await tap(tester, 'Fun');

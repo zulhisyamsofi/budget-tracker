@@ -20,6 +20,7 @@ class MoneyText extends StatefulWidget {
     this.gap = 0,
     this.colour,
     this.still = false,
+    this.info,
   });
   final int sen;
   final double size;
@@ -31,6 +32,9 @@ class MoneyText extends StatefulWidget {
   /// Between the number and a label under it.
   final double gap;
   final Color? colour;
+
+  /// Where a small icon goes, at the top right of the number.
+  final LayerLink? info;
 
   /// Changes without showing how.
   final bool still;
@@ -226,7 +230,22 @@ class _MoneyTextState extends State<MoneyText>
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: number),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(child: number),
+                      if (widget.info case final info?)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 5, top: 4),
+                          child: CompositedTransformTarget(
+                            link: info,
+                            child: const SizedBox.square(dimension: 16),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: 12),
                 label,
               ],
