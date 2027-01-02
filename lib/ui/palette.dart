@@ -218,7 +218,7 @@ Color solid(int rgb) => Color(0xFF000000 | rgb);
 
 /// The colour of [budget] among all [budgets].
 Color rowColour(Budget budget, Iterable<Budget> budgets) =>
-    solid(coloursOf(budgets)[budget.id] ?? moreColours.first);
+    solid(coloursOf(budgets)[budget.id] ?? budget.colour ?? moreColours.first);
 
 /// [colour] as a text colour that is easy to read on [back]: the same hue, as
 /// much darker or lighter as it takes.
@@ -244,11 +244,15 @@ Color inkOf(Color colour, Color back) {
 }
 
 /// The text colour of each category on [back], by name.
-Map<String, Color> categoryInks(List<Budget> budgets, Color back) {
-  final colours = coloursOf(budgets);
+/// [gone] are deleted ones, which old replies still name.
+Map<String, Color> categoryInks(
+  List<Budget> budgets,
+  Color back, {
+  List<Budget> gone = const [],
+}) {
   return {
-    for (final b in budgets)
-      if (b.name.trim().isNotEmpty) b.name: inkOf(solid(colours[b.id]!), back),
+    for (final b in gone.followedBy(budgets))
+      if (b.name.trim().isNotEmpty) b.name: inkOf(rowColour(b, budgets), back),
   };
 }
 

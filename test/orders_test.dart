@@ -13,6 +13,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 void main() {
   late Controller c;
   var now = DateTime(2026);
@@ -25,7 +27,7 @@ void main() {
       clock: () => now = now.add(const Duration(milliseconds: 1)),
     );
     await c.load();
-    c.setUp([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Bank', sen: 100000), (name: 'Cash', sen: 5000)]);
     c.saveBudgets({'eating': 60000, 'transport': 20000});
   });
   tearDown(() => language = Language.en);
@@ -391,9 +393,13 @@ void main() {
       say('Gifts');
       tap('Not now');
       expect(category('Gifts')!.monthly, 0);
-      // In use, so it can't go.
+      // What was spent there keeps its name, and "undo" brings it back.
       say('delete category pets');
-      expect(category('Pets'), isNotNull);
+      expect(category('Pets'), isNull);
+      expect(said(), contains('stays in your history'));
+      expect(c.book.budget(c.book.entries.single.budget)!.name, 'Pets');
+      say('undo');
+      expect(category('Pets')!.monthly, 20000);
       say('delete the gifts category');
       expect(category('Gifts'), isNull);
     });
@@ -438,7 +444,7 @@ void main() {
       say('rename fun to Hobbies');
       expect(category('Hobbies')!.id, 'fun');
       say('delete category health');
-      expect(category('Health'), isNotNull);
+      expect(category('Health'), isNull);
     });
   });
 

@@ -17,7 +17,8 @@ budgets answer.
 ## What it does
 
 - **Budgets** for each month, with what is left and a reminder when one runs low.
-  Add your own categories and pick their colours. The six used most stay in front.
+  You start with no categories: add your own and pick their colours, or let the chat suggest one. Hold one to
+  delete it. The six used most stay in front.
 - **A recap** when each month ends, with what you spent and which budgets you kept.
 - **History** of every month, with a search.
 - **Bill reminders** for the bills you pay each month, recorded with one tap.

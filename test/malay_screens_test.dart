@@ -16,6 +16,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save a picture of each screen.
 final shots = Platform.environment['SHOTS'];
 
@@ -129,7 +131,8 @@ void main() {
       await tap(tr('Got it'));
       expect(find.textContaining('Spend apa hari ni'), findsOneWidget);
       await shot('03-empty');
-      await look('Tetapkan bajet anda', '04-budgets');
+      await look('Tambah kategori pertama', '04-first-category');
+      await look('Semua kategori', '04-none');
 
       data.saveBudgets(const {
         'groceries': 90000,

@@ -589,3 +589,57 @@ class _RiseState extends State<Rise> with SingleTickerProviderStateMixin {
     child: widget.child,
   );
 }
+
+/// Tilts [child] to and fro while it is [on], to show that it is held.
+class Wiggle extends StatefulWidget {
+  const Wiggle({super.key, required this.on, required this.child});
+  final bool on;
+  final Widget child;
+  @override
+  State<Wiggle> createState() => _WiggleState();
+}
+
+class _WiggleState extends State<Wiggle> with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(Wiggle old) {
+    super.didUpdateWidget(old);
+    _follow();
+  }
+
+  void _follow() {
+    if (!widget.on || isStill(context)) {
+      _turn
+        ..stop()
+        ..value = 0;
+    } else if (!_turn.isAnimating) {
+      _turn.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _turn,
+    builder: (context, child) => Transform.rotate(
+      angle: sin(_turn.value * 2 * pi) * 0.022,
+      child: child,
+    ),
+    child: widget.child,
+  );
+}

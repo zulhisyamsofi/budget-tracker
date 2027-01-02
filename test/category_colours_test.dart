@@ -26,6 +26,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save pictures.
 final shots = Platform.environment['SHOTS'];
 
@@ -88,7 +90,7 @@ void main() {
     addTearDown(data.dispose);
     await tester.runAsync(data.load);
     data
-      ..setUp([(name: 'Bank', sen: 642000)])
+      ..setUpUsual([(name: 'Bank', sen: 642000)])
       ..set('mode', 'light')
       ..saveBudgets(const {
         'groceries': 90000,
@@ -415,7 +417,6 @@ void main() {
     await sheet(const SpendSheet(), 0, 'new-spend');
     await sheet(WalletSheet(edit: data.wallets.first), 2, 'wallet');
     await sheet(const WalletSheet(), 0, 'new-wallet');
-    await sheet(const AllBudgetsSheet(), 6, 'budgets');
     await sheet(const NewBudgetSheet(), 0, 'new-category');
   });
 

@@ -36,6 +36,7 @@ import 'iphone_field.dart';
 import 'money_text.dart';
 import 'motion.dart';
 import 'move_motion.dart';
+import 'notice.dart';
 import 'nudges.dart';
 import 'palette.dart';
 import 'reactions.dart';
@@ -103,22 +104,28 @@ class SeeAll extends StatelessWidget {
 class EveryBudgetSheet extends StatelessWidget {
   const EveryBudgetSheet({super.key});
   @override
-  Widget build(BuildContext context) => SheetFrame(
-    title: tr('All categories'),
-    children: [
-      BudgetTiles(Scope.of(context).data.book.budgets),
-      Wrap(
-        spacing: 24,
-        children: [
-          LinkButton(
-            tr('Edit all budgets'),
-            onTap: () => openSheet(context, const AllBudgetsSheet()),
-          ),
-          const AddCategory(),
+  Widget build(BuildContext context) {
+    final budgets = Scope.of(context).data.book.budgets;
+    return SheetFrame(
+      title: tr('All categories'),
+      children: [
+        if (budgets.isEmpty)
+          Quiet(
+            tr(
+              'Nothing here yet. Add your own, or write a spend and I’ll suggest one.',
+            ),
+            size: 17,
+          )
+        else ...[
+          BudgetTiles(budgets),
+          Quiet(tr('Tap one to change it. Hold it to delete it.')),
         ],
-      ),
-    ],
-  );
+        const Align(alignment: Alignment.centerLeft, child: AddCategory()),
+        // The one on the page is behind this sheet.
+        const NoticeBar(),
+      ],
+    );
+  }
 }
 
 class AddCategory extends StatelessWidget {
@@ -130,70 +137,152 @@ class AddCategory extends StatelessWidget {
   );
 }
 
-/// Budgets three to a row, each with what is left.
-class BudgetTiles extends StatelessWidget {
+/// Budgets three to a row, each with what is left. Holding one picks it out, and
+/// shows a button to delete it.
+class BudgetTiles extends StatefulWidget {
   const BudgetTiles(this.budgets, {super.key});
   final List<Budget> budgets;
+  @override
+  State<BudgetTiles> createState() => _BudgetTilesState();
+}
+
+class _BudgetTilesState extends State<BudgetTiles> {
+  String? _held;
+
+  void _let() => setState(() => _held = null);
+
   @override
   Widget build(BuildContext context) {
     final scope = Scope.of(context);
     final book = scope.data.book;
     final colours = coloursOf(book.budgets);
-    return LayoutBuilder(
-      builder: (context, box) => Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final b in budgets)
-            SizedBox(
-              width: (box.maxWidth - 12.01) / 3,
-              child: Tap(
-                onTap: () => openSheet(context, BudgetSheet(b)),
-                colour: solid(colours[b.id]!),
-                ink: rowInk,
-                radius: 16,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // A little smaller before it is cut off.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: (box.maxWidth / 3 - 28) * 1.3,
-                        ),
-                        child: Words(
-                          b.name,
-                          lines: 1,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+    return TapRegion(
+      onTapOutside: _held == null ? null : (_) => _let(),
+      child: LayoutBuilder(
+        builder: (context, box) => Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final b in widget.budgets)
+              SizedBox(
+                key: ValueKey(b.id),
+                width: (box.maxWidth - 12.01) / 3,
+                child: Wiggle(
+                  on: _held == b.id,
+                  child: Stack(
+                    children: [
+                      _tile(b, solid(colours[b.id]!), box.maxWidth),
+                      if (_held == b.id)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: _DeleteCorner(
+                            tr('Delete {name}', {'name': b.name}),
+                            onTap: () {
+                              _let();
+                              deleteCategory(context, b);
+                            },
                           ),
                         ),
-                      ),
-                    ),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        leftText(book, b, scope.data.month),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  Widget _tile(Budget b, Color colour, double width) {
+    final data = Scope.of(context).data;
+    return Semantics(
+      onLongPressHint: tr('Delete'),
+      child: Tap(
+        // The first tap after holding only lets go.
+        onTap: _held != null ? _let : () => openSheet(context, BudgetSheet(b)),
+        onHold: () {
+          HapticFeedback.mediumImpact();
+          setState(() => _held = b.id);
+        },
+        colour: colour,
+        ink: rowInk,
+        radius: 16,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // A little smaller before it is cut off.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: (width / 3 - 28) * 1.3),
+                  child: Words(
+                    b.name,
+                    lines: 1,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  leftText(data.book, b, data.month),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The button at the top right of a category that is held. It can be hit a good
+/// way around the dot that shows.
+class _DeleteCorner extends StatelessWidget {
+  const _DeleteCorner(this.label, {required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: tapSize,
+        height: tapSize,
+        child: Align(
+          alignment: Alignment.topRight,
+          child: Container(
+            width: 26,
+            height: 26,
+            margin: const EdgeInsets.all(5),
+            decoration: const BoxDecoration(
+              color: rowInk,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 String leftText(Book book, Budget budget, String month) {
@@ -291,14 +380,22 @@ class _BigNumber extends StatelessWidget {
 class _SetBudgets extends StatelessWidget {
   const _SetBudgets();
   @override
-  Widget build(BuildContext context) => Glow(
-    child: RowCard(
-      tr('Set your budgets'),
-      sub: tr('See what you have left, not only what you spent.'),
-      icon: Icons.chevron_right_rounded,
-      onTap: () => openSheet(context, const AllBudgetsSheet()),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final none = Scope.of(context).data.book.budgets.isEmpty;
+    return Glow(
+      child: RowCard(
+        none ? tr('Add your first category') : tr('Set your budgets'),
+        sub: none
+            ? tr('Like Food or Transport, with a budget if you want.')
+            : tr('See what you have left, not only what you spent.'),
+        icon: Icons.chevron_right_rounded,
+        onTap: () => openSheet(
+          context,
+          none ? const NewBudgetSheet() : const EveryBudgetSheet(),
+        ),
+      ),
+    );
+  }
 }
 
 /// Closes a month in the talk.
@@ -1288,6 +1385,9 @@ class _ChatBarState extends State<_ChatBar> {
   }
 }
 
+/// Stands for the chip that makes the category the app would pick.
+const _usual = '+usual';
+
 /// A message the app has a question about.
 class _WaitingView extends StatelessWidget {
   const _WaitingView(
@@ -1334,14 +1434,24 @@ class _WaitingView extends StatelessWidget {
     final read = data.readWaiting(waiting);
     final missing = read.missing ?? Missing.budget;
     final tried = waiting.tried;
-    void take(String budget, {String? bill}) {
-      final undo = data.agree(() => data.answer(index, budget, bill: bill));
+    void save(Undo? Function() act) {
+      final undo = data.agree(act);
       scope.notice.clear();
       if (undo != null) scope.notice.show(tr('Added to another day'), undo);
     }
 
+    void take(String budget, {String? bill}) =>
+        save(() => data.answer(index, budget, bill: bill));
+    // A new one can be what the other messages wait for too.
+    void takeNew(String budget) => save(() {
+      final undo = data.answer(index, budget);
+      data.settleWaiting();
+      return undo;
+    });
+    final usual = starterBudgets[read.suggest];
+
     void add(String name) =>
-        openSheet(context, NewBudgetSheet(name: name, onAdded: take));
+        openSheet(context, NewBudgetSheet(name: name, onAdded: takeNew));
     final shown = book.mostUsed(shortList, data.now);
     Widget answers(Widget chips) => low
         ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: chips)
@@ -1417,6 +1527,8 @@ class _WaitingView extends StatelessWidget {
                   answers(
                     Chips<String>(
                       {
+                        if (usual != null)
+                          _usual: tr('+ {name}', {'name': tr(usual)}),
                         for (final b in shown) b.id: b.name,
                         if (shown.length < book.budgets.length)
                           '': tr('See all {count}', {
@@ -1429,6 +1541,9 @@ class _WaitingView extends StatelessWidget {
                       null,
                       (id) => switch (id) {
                         '' => openSheet(context, _PickBudget(take)),
+                        _usual => save(
+                          () => data.answerUsual(index, read.suggest!),
+                        ),
                         '+' => add(
                           tried == null
                               ? ''
@@ -1917,16 +2032,18 @@ class Bubble extends StatelessWidget {
                         text!,
                         inks: mine || other
                             ? const {}
-                            : categoryInks(switch (Scope.of(
-                                context,
-                              ).data.book.budgets) {
-                                // The first screen shows examples.
-                                [] => [
-                                  for (final b in starterBudgets.entries)
-                                    Budget(b.key, name: b.value),
-                                ],
-                                final own => own,
-                              }, p.theirs),
+                            : categoryInks(
+                                switch (Scope.of(context).data.book.budgets) {
+                                  // The first screen shows examples.
+                                  [] => [
+                                    for (final b in starterBudgets.entries)
+                                      Budget(b.key, name: b.value),
+                                  ],
+                                  final own => own,
+                                },
+                                p.theirs,
+                                gone: Scope.of(context).data.book.goneBudgets,
+                              ),
                         style: mine || other
                             ? const TextStyle(fontSize: 14)
                             : TextStyle(

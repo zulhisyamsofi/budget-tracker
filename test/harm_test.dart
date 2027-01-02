@@ -16,6 +16,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// What someone might type, paste, or put in a file to do harm.
 void main() {
   late Store store;
@@ -26,7 +28,7 @@ void main() {
     store = Store(NativeDatabase.memory());
     c = Controller(store, clock: () => now);
     await c.load();
-    c.setUp([(name: 'Bank', sen: 100000)]);
+    c.setUpUsual([(name: 'Bank', sen: 100000)]);
   });
   tearDown(() async {
     await c.saved;

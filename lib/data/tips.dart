@@ -60,6 +60,10 @@ extension Tips on Controller {
       Tip.category =>
         asked.contains(newest.id) &&
             !_askedFor(const {Do.newCategory}) &&
+            // Not when it was just made for this one.
+            book.entries.any(
+              (e) => e.id != newest.id && e.budget == newest.budget,
+            ) &&
             book.budgets.every((b) => _usual.contains(b.id)),
       Tip.wallet => _otherWallet != null,
       Tip.ask =>

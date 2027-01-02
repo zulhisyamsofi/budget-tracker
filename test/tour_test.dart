@@ -23,6 +23,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set SHOTS to a folder to save a picture of each screen.
 final shots = Platform.environment['SHOTS'];
 
@@ -205,7 +207,7 @@ void main() {
 
   testWidgets('everything moves, and it still finds its way', (tester) async {
     await open(tester, still: false);
-    data.setUp([(name: 'Bank', sen: 100000)], tour: true);
+    data.setUpUsual([(name: 'Bank', sen: 100000)], tour: true);
     await tester.pump(const Duration(seconds: 4));
     await tester.tap(find.text('Show me around'));
     for (final step in walkSteps()) {
@@ -236,7 +238,7 @@ void main() {
       );
       await real.load();
       language = lang;
-      real.setUp([(name: 'Bank', sen: 100000)]);
+      real.setUpUsual([(name: 'Bank', sen: 100000)]);
       final c = real.practice();
       void say(String text) {
         now = now.add(const Duration(seconds: 2));
@@ -277,13 +279,13 @@ void main() {
     await tap(tester, 'Got it');
     expect(data.tour, isNull);
     expect(find.byType(WalkCard), findsNothing);
-    expect(find.text('Set your budgets'), findsOneWidget);
+    expect(find.text('Add your first category'), findsOneWidget);
     expect(find.text('Tell me what you spend'), findsOneWidget);
   });
 
   testWidgets('skipping a page, or the rest', (tester) async {
     await open(tester);
-    data.setUp([(name: 'Bank', sen: 100000)], tour: true);
+    data.setUpUsual([(name: 'Bank', sen: 100000)], tour: true);
     await tester.pumpAndSettle();
     await tap(tester, 'Show me around');
     await rest(tester);
@@ -308,7 +310,10 @@ void main() {
   });
 
   testWidgets('going back sends nothing twice', (tester) async {
-    await open(tester, before: (c) => c.setUp([(name: 'Bank', sen: 100000)]));
+    await open(
+      tester,
+      before: (c) => c.setUpUsual([(name: 'Bank', sen: 100000)]),
+    );
     await tap(tester, find.bySemanticsLabel('Settings'));
     await tap(tester, 'Show me around');
     await rest(tester);
@@ -333,7 +338,7 @@ void main() {
     await open(
       tester,
       before: (c) => c
-        ..setUp([(name: 'Bank', sen: 100000)])
+        ..setUpUsual([(name: 'Bank', sen: 100000)])
         ..set('tour', 'chat'),
     );
     expect(data.tour, isNull);
@@ -396,6 +401,9 @@ void main() {
     await tester.pumpAndSettle();
     for (final said in ['Lunch 1', 'Dinner 90', 'Petrol 5', 'Groceries 9']) {
       await say(tester, said);
+      if (find.textContaining('+ ').evaluate().isNotEmpty) {
+        await tap(tester, find.textContaining('+ ').first);
+      }
     }
     expect(data.book.entries, hasLength(4));
     expect(tester.takeException(), isNull);
@@ -415,7 +423,10 @@ void main() {
   });
 
   testWidgets('people who used the app before see nothing new', (tester) async {
-    await open(tester, before: (c) => c.setUp([(name: 'Bank', sen: 100000)]));
+    await open(
+      tester,
+      before: (c) => c.setUpUsual([(name: 'Bank', sen: 100000)]),
+    );
     expect(find.text('Set your budgets'), findsOneWidget);
     expect(find.text('Get started'), findsNothing);
     expect(says('all set'), findsNothing);
@@ -427,7 +438,7 @@ void main() {
     await open(
       tester,
       before: (c) {
-        c.setUp([(name: 'Maybank', sen: 100000)], tour: true);
+        c.setUpUsual([(name: 'Maybank', sen: 100000)], tour: true);
         file = encodeBackup(c.personal.items, c.now);
       },
     );
@@ -454,7 +465,7 @@ void main() {
     await open(
       tester,
       before: (c) => c
-        ..setUp([(name: 'Maybank', sen: 100000)])
+        ..setUpUsual([(name: 'Maybank', sen: 100000)])
         ..spend(
           sen: 500,
           name: 'Kopi',
@@ -479,7 +490,7 @@ void main() {
     'film',
     (tester) async {
       await open(tester, still: false);
-      data.setUp([(name: 'Bank', sen: 100000)], tour: true);
+      data.setUpUsual([(name: 'Bank', sen: 100000)], tour: true);
       final box =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       late Process ffmpeg;

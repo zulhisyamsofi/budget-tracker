@@ -13,6 +13,7 @@ import 'family/config.dart';
 import 'family/family.dart';
 import 'family/service.dart';
 import 'models.dart';
+import 'spend_parser.dart';
 import 'store.dart';
 import 'updates.dart';
 import 'usage.dart';
@@ -329,8 +330,6 @@ class Controller extends ChangeNotifier {
             since: today,
             later: true,
           ),
-        for (final MapEntry(:key, :value) in starterBudgets.entries)
-          Budget(key, name: value),
         const Setting('ready', '1'),
         Setting('language', speaks.name),
         if (tour) const Setting('tour', 'ready'),
@@ -723,11 +722,18 @@ class Controller extends ChangeNotifier {
     );
   }
 
-  /// Adds a budget of the person's own, after the usual ones.
+  /// Adds a category. One that was deleted comes back with its records when it
+  /// gets the same name again.
   ({String id, Undo undo}) addBudget(String name, {int sen = 0, int? colour}) {
+    final said = name.trim(), like = said.toLowerCase();
+    final back = book.goneBudgets
+        .where((b) => b.names.any((n) => n.trim().toLowerCase() == like))
+        .firstOrNull;
+    final kind = usualFor(said);
+    final usual = starterBudgets[kind];
     final budget = Budget(
-      newId(),
-      name: name.trim(),
+      back?.id ?? (kind != null && book.budget(kind) == null ? kind : newId()),
+      name: usual != null && tr(usual).toLowerCase() == like ? usual : said,
       monthly: sen,
       colour: colour ?? nextColour(book.budgets),
     );
@@ -739,20 +745,25 @@ class Controller extends ChangeNotifier {
     return book.budgets.any((b) => b.name.trim().toLowerCase() == like);
   }
 
-  /// The usual budgets stay, and so does any that a record points at.
-  bool canRemoveBudget(Budget budget) =>
-      !starterBudgets.containsKey(budget.id) &&
-      !book.entries.any((e) => e.budget == budget.id);
+  /// How many spends point at [budget].
+  int countIn(Budget budget) =>
+      book.entries.where((e) => e.budget == budget.id).length;
 
-  Undo removeBudget(Budget budget) => _change(remove: [budget]);
-
-  Undo saveBudgets(Map<String, int> amounts) => _change(
-    put: [
-      for (final b in book.budgets)
-        if (amounts[b.id] case final sen?)
-          Budget(b.id, name: b.savedName, monthly: sen, colour: b.colour),
-    ],
-  );
+  /// Deletes a category. Its records stay as they are and still show its name.
+  /// In a family, someone may have a record in it that is not here yet.
+  Undo removeBudget(Budget budget) => shared || countIn(budget) > 0
+      ? _change(
+          put: [
+            Budget(
+              budget.id,
+              name: budget.savedName,
+              monthly: budget.monthly,
+              colour: coloursOf(book.budgets)[budget.id] ?? budget.colour,
+              gone: true,
+            ),
+          ],
+        )
+      : _change(remove: [budget]);
 
   /// Forgets the name only. What was spent on it stays.
   Undo forgetBill(Bill bill) => _change(
@@ -774,11 +785,7 @@ class Controller extends ChangeNotifier {
     remove: [bill],
   );
 
-  /// Starts a family with the usual budgets, still without amounts.
-  Future<void> startFamily(String name) => family.create(name, [
-    for (final MapEntry(:key, :value) in starterBudgets.entries)
-      Budget(key, name: value),
-  ]);
+  Future<void> startFamily(String name) => family.create(name, const []);
 
   @override
   void dispose() {

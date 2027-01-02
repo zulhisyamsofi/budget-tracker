@@ -15,6 +15,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set FILM to a folder to save the moves as pictures, 25 a second.
 final film = Platform.environment['FILM'];
 
@@ -53,7 +55,7 @@ void main() {
       );
       await data.load();
       data
-        ..setUp([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
+        ..setUpUsual([(name: 'Bank', sen: 642000), (name: 'Cash', sen: 18000)])
         ..set('layout', layout)
         ..set('mode', 'light')
         ..saveBudgets(const {

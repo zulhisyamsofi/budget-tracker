@@ -7,7 +7,6 @@ import 'package:budget_tracker/data/language.dart';
 import 'package:budget_tracker/data/store.dart';
 import 'package:budget_tracker/ui/app.dart';
 import 'package:budget_tracker/ui/auto_backup.dart';
-import 'package:budget_tracker/ui/budget_sheets.dart';
 import 'package:budget_tracker/ui/emoji_text.dart';
 import 'package:budget_tracker/ui/family.dart';
 import 'package:budget_tracker/ui/history.dart';
@@ -25,6 +24,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'usual.dart';
 
 /// Requests in the chat, on the screen. Set SHOTS to a folder for pictures.
 void main() {
@@ -74,7 +75,10 @@ void main() {
         clock: () => now = now.add(const Duration(milliseconds: 1)),
       );
       await data.load();
-      data.setUp([(name: 'Maybank', sen: 642000), (name: 'Cash', sen: 18000)]);
+      data.setUpUsual([
+        (name: 'Maybank', sen: 642000),
+        (name: 'Cash', sen: 18000),
+      ]);
       data.saveBudgets(const {
         'groceries': 90000,
         'eating': 50000,
@@ -223,7 +227,7 @@ void main() {
     await leads('how do I record a loan', OwedScreen);
     await leads('how do I change the theme?', SettingsScreen);
     for (final (question, sheet) in [
-      ('how do I change my budget?', AllBudgetsSheet),
+      ('how do I change my budget?', EveryBudgetSheet),
       ('how do I edit my categories?', EveryBudgetSheet),
       ('how do I back up?', TurnOnSheet),
       ('I lost my phone', RestoreSheet),

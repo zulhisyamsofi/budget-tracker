@@ -22,6 +22,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// The texts in the code: what follows `tr(`, and all of the chat's replies.
 Set<String> textsInCode() {
   const text =
@@ -117,7 +119,10 @@ void main() {
 
   Future<Controller> ready() async {
     final data = await open();
-    data.setUp([(name: 'Maybank', sen: 500000), (name: cashName, sen: 20000)]);
+    data.setUpUsual([
+      (name: 'Maybank', sen: 500000),
+      (name: cashName, sen: 20000),
+    ]);
     return data;
   }
 

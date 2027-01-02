@@ -19,6 +19,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Set FILM to a folder to save the first screen as pictures, 25 a second.
 final film = Platform.environment['FILM'];
 
@@ -37,7 +39,7 @@ void main() {
       );
       await c.load();
       c
-        ..setUp([(name: tr('Bank'), sen: 107800)])
+        ..setUpUsual([(name: tr('Bank'), sen: 107800)])
         ..saveBudgets({'eating': 50000, 'transport': 30000, 'fun': 20000})
         ..saveJar('Japan', 500000);
       final typed = lang == Language.en ? 'Lent Ali 50' : 'Pinjamkan Ali 50';

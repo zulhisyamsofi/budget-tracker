@@ -10,6 +10,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Small talk, and the ways people type it.
 const _said = {
   Talk.howAreYou: [
@@ -86,7 +88,7 @@ void main() {
       clock: () => now = now.add(const Duration(milliseconds: 1)),
     );
     await c.load();
-    c.setUp([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
     c.saveBudgets({'eating': 60000, 'transport': 20000, 'groceries': 40000});
   });
   tearDown(() => language = Language.en);

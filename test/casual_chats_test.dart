@@ -6,6 +6,8 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'usual.dart';
+
 /// Whole little chats, and what is in the records after them.
 /// Each line under a name: messages with | between them, then the records.
 const _chats = {
@@ -288,7 +290,7 @@ void main() {
       clock: () => now = now.add(const Duration(milliseconds: 1)),
     );
     await c.load();
-    c.setUp([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
+    c.setUpUsual([(name: 'Maybank', sen: 100000), (name: 'Cash', sen: 5000)]);
     c.saveBudgets({'eating': 60000, 'transport': 20000, 'groceries': 40000});
   }
 
