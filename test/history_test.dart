@@ -284,6 +284,28 @@ void main() {
     });
   }
 
+  testWidgets('a good week is told here, and not in the chat', (tester) async {
+    await january(tester);
+    now = DateTime(2027, 1, 12, 20);
+    spend('2027-01-12', 'Lunch', 'eating', 1200);
+    await tester.pumpAndSettle();
+    expect(data.book.weekWin(now), isNotNull);
+    expect(find.text('See how you did'), findsNothing);
+    await tester.tap(find.byType(MoneyText));
+    await tester.pumpAndSettle();
+    await shot(tester, '10-week');
+    expect(find.text('You kept to your plan last week.'), findsOneWidget);
+    await tester.tap(find.text('See how you did'));
+    await tester.pumpAndSettle();
+    expect(find.text('You kept to it'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    // Only in the month that is going on.
+    await tester.tap(find.byTooltip('Month before'));
+    await tester.pumpAndSettle();
+    expect(find.text('See how you did'), findsNothing);
+  });
+
   testWidgets('a month without spends says so', (tester) async {
     await open(tester, DateTime(2027, 2, 2, 9));
     await tester.tap(find.byType(MoneyText));

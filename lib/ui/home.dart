@@ -313,7 +313,7 @@ class _RecapView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
+        spacing: 6,
         children: [
           Bubble(
             mine: false,
@@ -330,13 +330,10 @@ class _RecapView extends StatelessWidget {
               colour: p.mine,
               ink: p.onMine,
               radius: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: chipPadding(context),
               child: Text(
                 tr('See your {name}', {'name': name}),
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: chipStyle(context),
               ),
             ),
         ],
@@ -626,24 +623,13 @@ class _ChatState extends State<_Chat> {
             scope.walk
         ? null
         : scope.data.ideaFor(entries.first);
-    final tip =
+    final busy =
         entries.isEmpty ||
-            bills.isNotEmpty ||
-            askBackup ||
-            scope.data.newRecap != null ||
-            scope.data.asksForBudget(entries.first) ||
-            scope.walk
-        ? null
-        : scope.data.tipFor(entries.first);
-    final win =
-        !scope.walk &&
-            idea == null &&
-            tip == null &&
-            bills.isEmpty &&
-            scope.data.newRecap == null &&
-            !askBackup
-        ? book.weekWin(today)
-        : null;
+        bills.isNotEmpty ||
+        askBackup ||
+        scope.data.newRecap != null ||
+        scope.data.asksForBudget(entries.first) ||
+        scope.walk;
     final waiting = scope.data.waiting;
     final guessed = scope.data.guessed;
     // Requests and open questions go under the record that came before them, by
@@ -702,6 +688,7 @@ class _ChatState extends State<_Chat> {
     final newest = scope.data.openNote;
     // One question at a time.
     final asks = newest != null;
+    final tip = busy || waits || asks ? null : scope.data.tipFor(entries.first);
     Widget told(Note n) => Grow(
       key: ValueKey(n.id),
       arrival: _arrivals[n.id],
@@ -758,10 +745,10 @@ class _ChatState extends State<_Chat> {
             // The keyboard takes half the screen. What is left is for the talk.
             if (screen.maxHeight >= 300)
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 3),
                 child: _BigNumber(
                   head.sen,
-                  46,
+                  38,
                   Text.rich(
                     TextSpan(
                       text: '${head.over}\n',
@@ -774,7 +761,7 @@ class _ChatState extends State<_Chat> {
                       ],
                     ),
                     textAlign: TextAlign.end,
-                    style: TextStyle(fontSize: 15, color: scope.palette.quiet),
+                    style: TextStyle(fontSize: 13, color: scope.palette.quiet),
                   ),
                   beside: true,
                   onTap: widget.onHistory,
@@ -791,181 +778,174 @@ class _ChatState extends State<_Chat> {
               child: DayFloat(
                 child: _FadingTop(
                   back,
-                  child: ListView.builder(
-                    key: const ValueKey('talk'),
-                    controller: _scroll,
-                    reverse: true,
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(18, 30, 18, 12),
-                    itemCount: entries.length + 1,
-                    // A message keeps its state when newer ones push it up.
-                    findChildIndexCallback: (key) {
-                      final i = entries.indexWhere(
-                        (e) => ValueKey(e.id) == key,
-                      );
-                      return i < 0 ? null : i + 1;
-                    },
-                    itemBuilder: (context, i) {
-                      if (i == 0) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // From before the first record, or without any.
-                            if (entries.isEmpty)
-                              ...since(under[''], '', low: low),
-                            if (entries.isEmpty && !waits && !asks)
-                              Bubble(
-                                mine: false,
-                                title: tr('Tell me what you spend'),
-                                text: scope.data.shared
-                                    ? tr(
-                                        'Write it like a message, such as “Lunch 18”.',
-                                      )
-                                    : tr(
-                                        'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
-                                      ),
-                              ),
-                            // One nudge at a time: the newest reply may ask.
-                            // It makes way little by little for what comes next.
-                            Grow(
-                              child: waits || asks
-                                  ? const SizedBox(width: double.infinity)
-                                  : idea != null
-                                  ? IdeaView(
-                                      idea,
-                                      entries.first,
-                                      key: ValueKey(('idea', entries.first.id)),
-                                      wait: _arrivals.containsKey(
-                                        entries.first.id,
-                                      ),
-                                      onGo: widget.onIdea,
-                                    )
-                                  : tip != null
-                                  ? TipView(
-                                      tip,
-                                      entries.first,
-                                      key: ValueKey(('tip', entries.first.id)),
-                                      wait: _arrivals.containsKey(
-                                        entries.first.id,
-                                      ),
-                                      onTry: _try,
-                                      onHistory: widget.onHistory,
-                                    )
-                                  : const SizedBox(width: double.infinity),
-                            ),
-                            if (idea == null &&
-                                tip == null &&
-                                book.planned.isEmpty &&
-                                !waits &&
-                                !asks &&
-                                !(entries.isNotEmpty &&
-                                    scope.data.asksForBudget(entries.first)))
-                              const Padding(
-                                padding: EdgeInsets.only(top: 8, bottom: 8),
-                                child: _SetBudgets(),
-                              ),
-                            if (bills.isNotEmpty && !waits && !asks)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  spacing: 8,
-                                  children: [
-                                    Bubble(
-                                      mine: false,
-                                      text: tr(
-                                        'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
-                                        {
-                                          'name': bills.last.bill.name,
-                                          'money': amount(bills.last.sen + 500),
-                                        },
-                                      ),
-                                    ),
-                                    const BillChips(),
-                                  ],
-                                ),
-                              ),
-                            if (askBackup && !waits && !asks) ...[
-                              Bubble(
-                                mine: false,
-                                title: scope.data.backup.on
-                                    ? tr('One more step')
-                                    : tr('Want me to keep your records safe?'),
-                                text: scope.data.backup.on
-                                    ? tr(
-                                        'Keep your backup code somewhere safe. Without it, I can’t bring your records back.',
-                                      )
-                                    : tr(
-                                        'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.',
-                                      ),
-                              ),
-                              const Padding(
-                                padding: EdgeInsets.only(top: 6, bottom: 8),
-                                child: BackupNudge(),
-                              ),
-                            ],
-                            if (win != null && !asks)
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    '${tr('You kept to your plan last week.')} ',
-                                  ),
-                                  LinkButton(
-                                    tr('See how you did'),
-                                    onTap: () => showWeek(context, win),
-                                  ),
-                                ],
-                              ),
-                            ...since(ending, lastDay, low: low),
-                          ],
+                  child: _SmallTalk(
+                    ListView.builder(
+                      key: const ValueKey('talk'),
+                      controller: _scroll,
+                      reverse: true,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(18, 26, 18, 10),
+                      itemCount: entries.length + 1,
+                      // A message keeps its state when newer ones push it up.
+                      findChildIndexCallback: (key) {
+                        final i = entries.indexWhere(
+                          (e) => ValueKey(e.id) == key,
                         );
-                      }
-                      final entry = entries[i - 1];
-                      final older = i == entries.length ? null : entries[i];
-                      final first =
-                          (under[older?.id ?? '']?.last.day ?? older?.day) !=
-                          entry.day;
-                      final arrival = _arrivals[entry.id];
-                      final month = entry.day.substring(0, 7);
-                      final ends =
-                          month !=
-                          (i == 1
-                              ? scope.data.month
-                              : entries[i - 2].day.substring(0, 7));
-                      final recap = ends ? scope.data.recap(month) : null;
-                      return Grow(
-                        key: ValueKey(entry.id),
-                        arrival: arrival,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (i == entries.length)
-                              ...since(under[''], '', low: low),
-                            if (first) DayLine(entry.day),
-                            OfDay(
-                              entry.day,
-                              child: _EntryView(
-                                entry,
-                                arrival,
-                                offer: _offers[entry.id],
-                                guessed: guessed == entry.id,
-                                newest: i == 1,
-                                onCategory: _openCategory,
+                        return i < 0 ? null : i + 1;
+                      },
+                      itemBuilder: (context, i) {
+                        if (i == 0) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // From before the first record, or without any.
+                              if (entries.isEmpty)
+                                ...since(under[''], '', low: low),
+                              if (entries.isEmpty && !waits && !asks)
+                                Bubble(
+                                  mine: false,
+                                  title: tr('Tell me what you spend'),
+                                  text: scope.data.shared
+                                      ? tr(
+                                          'Write it like a message, such as “Lunch 18”.',
+                                        )
+                                      : tr(
+                                          'Write it like a message, such as “Lunch 18”. “Salary 5000” and “Lent Ali 50” work too.',
+                                        ),
+                                ),
+                              // One nudge at a time: the newest reply may ask.
+                              // It makes way little by little for what comes next.
+                              Grow(
+                                child: waits || asks
+                                    ? const SizedBox(width: double.infinity)
+                                    : idea != null
+                                    ? IdeaView(
+                                        idea,
+                                        entries.first,
+                                        key: ValueKey((
+                                          'idea',
+                                          entries.first.id,
+                                        )),
+                                        wait: _arrivals.containsKey(
+                                          entries.first.id,
+                                        ),
+                                        onGo: widget.onIdea,
+                                      )
+                                    : const SizedBox(width: double.infinity),
                               ),
-                            ),
-                            if (recap != null) _RecapView(recap),
-                            ...since(under[entry.id], entry.day, low: low),
-                          ],
-                        ),
-                      );
-                    },
+                              if (idea == null &&
+                                  book.planned.isEmpty &&
+                                  !waits &&
+                                  !asks &&
+                                  !(entries.isNotEmpty &&
+                                      scope.data.asksForBudget(entries.first)))
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 8, bottom: 8),
+                                  child: _SetBudgets(),
+                                ),
+                              if (bills.isNotEmpty && !waits && !asks)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    spacing: 6,
+                                    children: [
+                                      Bubble(
+                                        mine: false,
+                                        text: tr(
+                                          'Still to pay this month. Tap one when it’s paid, or type the new price, like “{name} {money}”.',
+                                          {
+                                            'name': bills.last.bill.name,
+                                            'money': amount(
+                                              bills.last.sen + 500,
+                                            ),
+                                          },
+                                        ),
+                                      ),
+                                      const BillChips(),
+                                    ],
+                                  ),
+                                ),
+                              if (askBackup && !waits && !asks) ...[
+                                Bubble(
+                                  mine: false,
+                                  title: scope.data.backup.on
+                                      ? tr('One more step')
+                                      : tr(
+                                          'Want me to keep your records safe?',
+                                        ),
+                                  text: scope.data.backup.on
+                                      ? tr(
+                                          'Keep your backup code somewhere safe. Without it, I can’t bring your records back.',
+                                        )
+                                      : tr(
+                                          'Your own records are only on this phone. I can keep a locked copy online by myself, just in case.',
+                                        ),
+                                ),
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 6, bottom: 8),
+                                  child: BackupNudge(),
+                                ),
+                              ],
+                              ...since(ending, lastDay, low: low),
+                            ],
+                          );
+                        }
+                        final entry = entries[i - 1];
+                        final older = i == entries.length ? null : entries[i];
+                        final first =
+                            (under[older?.id ?? '']?.last.day ?? older?.day) !=
+                            entry.day;
+                        final arrival = _arrivals[entry.id];
+                        final month = entry.day.substring(0, 7);
+                        final ends =
+                            month !=
+                            (i == 1
+                                ? scope.data.month
+                                : entries[i - 2].day.substring(0, 7));
+                        final recap = ends ? scope.data.recap(month) : null;
+                        return Grow(
+                          key: ValueKey(entry.id),
+                          arrival: arrival,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (i == entries.length)
+                                ...since(under[''], '', low: low),
+                              if (first) DayLine(entry.day),
+                              OfDay(
+                                entry.day,
+                                child: _EntryView(
+                                  entry,
+                                  arrival,
+                                  offer: _offers[entry.id],
+                                  guessed: guessed == entry.id,
+                                  newest: i == 1,
+                                  onCategory: _openCategory,
+                                ),
+                              ),
+                              if (recap != null) _RecapView(recap),
+                              ...since(under[entry.id], entry.day, low: low),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
+            ),
+            TipPopup(
+              // Without room it waits until the keyboard is gone.
+              screen.maxHeight < 300 ? null : tip,
+              entries.firstOrNull,
+              wait: _arrivals.containsKey(entries.firstOrNull?.id),
+              onTry: _try,
+              onHistory: widget.onHistory,
             ),
             Aimed(
               Aim.bar,
@@ -1046,10 +1026,10 @@ class _NoteView extends StatelessWidget {
       },
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
           _Reacted(
             note.reaction,
@@ -1070,7 +1050,7 @@ class _NoteView extends StatelessWidget {
               arrival,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 8,
+                spacing: 6,
                 children: [
                   Semantics(
                     liveRegion: true,
@@ -1128,21 +1108,45 @@ class _AllCategories extends StatelessWidget {
       Aim.categories,
       child: Tap(
         onTap: () => openSheet(context, const EveryBudgetSheet()),
-        colour: Scope.of(context).palette.card,
-        radius: 22,
-        padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr('All categories'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        radius: 20,
+        // It looks smaller than what a finger can hit.
+        child: Container(
+          constraints: const BoxConstraints(minHeight: tapSize - 8),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+          decoration: BoxDecoration(
+            color: Scope.of(context).palette.card,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('All categories'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded),
-          ],
+              const Icon(Icons.chevron_right_rounded, size: 20),
+            ],
+          ),
         ),
       ),
+    ),
+  );
+}
+
+/// Everything in the talk, a size below the other pages.
+class _SmallTalk extends StatelessWidget {
+  const _SmallTalk(this.child);
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Small(
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(fontSize: 14),
+      child: child,
     ),
   );
 }
@@ -1228,7 +1232,7 @@ class _ChatBarState extends State<_ChatBar> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: p.card,
-          borderRadius: BorderRadius.circular(32),
+          borderRadius: BorderRadius.circular(25),
         ),
         child: Row(
           children: [
@@ -1247,7 +1251,7 @@ class _ChatBarState extends State<_ChatBar> {
               child: TapRegion(
                 groupId: IphoneField,
                 child: Padding(
-                  padding: const EdgeInsets.all(7),
+                  padding: const EdgeInsets.all(1),
                   child: ListenableBuilder(
                     listenable: _text,
                     builder: (context, _) {
@@ -1257,11 +1261,17 @@ class _ChatBarState extends State<_ChatBar> {
                             ? () => openSheet(context, const SpendSheet())
                             : _send,
                         label: empty ? tr('Add with details') : tr('Send'),
-                        colour: p.mine,
                         ink: p.onMine,
                         radius: tapSize / 2,
-                        child: SizedBox.square(
-                          dimension: tapSize,
+                        // It looks smaller than what a finger can hit.
+                        child: Container(
+                          width: tapSize - 8,
+                          height: tapSize - 8,
+                          margin: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: p.mine,
+                            shape: BoxShape.circle,
+                          ),
                           child: AnimatedSwitcher(
                             duration: Durations.short3,
                             transitionBuilder: (child, turn) =>
@@ -1271,7 +1281,7 @@ class _ChatBarState extends State<_ChatBar> {
                                   ? Icons.add_rounded
                                   : Icons.arrow_upward_rounded,
                               key: ValueKey(empty),
-                              size: 28,
+                              size: 24,
                             ),
                           ),
                         ),
@@ -1347,10 +1357,10 @@ class _WaitingView extends StatelessWidget {
         ? SingleChildScrollView(scrollDirection: Axis.horizontal, child: chips)
         : chips;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
           _Landing(
             arrival?.fresh == Fresh.answer ? null : arrival,
@@ -1384,7 +1394,7 @@ class _WaitingView extends StatelessWidget {
             arrival,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
+              spacing: 6,
               children: [
                 Semantics(
                   liveRegion: true,
@@ -1556,10 +1566,10 @@ class _WaitingMoney extends StatelessWidget {
           : take(facts),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
           _Landing(
             arrival?.fresh == Fresh.answer ? null : arrival,
@@ -1594,7 +1604,7 @@ class _WaitingMoney extends StatelessWidget {
             arrival,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
+              spacing: 6,
               children: [
                 Semantics(
                   liveRegion: true,
@@ -1694,10 +1704,10 @@ class _WaitingFix extends StatelessWidget {
       },
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
           // The link under a reply asks without a message.
           if (said.isNotEmpty || tried != null)
@@ -1716,7 +1726,7 @@ class _WaitingFix extends StatelessWidget {
             arrival,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
+              spacing: 6,
               children: [
                 Semantics(
                   liveRegion: true,
@@ -1855,20 +1865,20 @@ class Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
-    const round = Radius.circular(24), sharp = Radius.circular(6);
+    const round = bubbleRound, sharp = bubbleTip;
     final sent = time == null
         ? null
         : Text(
             time!,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w500,
               color: (mine ? p.onMine : p.ink).withValues(alpha: 0.85),
             ),
           );
     final bubble = ConstrainedBox(
       key: place,
-      constraints: const BoxConstraints(maxWidth: 310),
+      constraints: const BoxConstraints(maxWidth: 300),
       child: Aimed(
         aim,
         child: Tap(
@@ -1890,7 +1900,7 @@ class Bubble extends StatelessWidget {
             bottomLeft: mine ? round : sharp,
             bottomRight: mine ? sharp : round,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: value == null
@@ -1908,7 +1918,7 @@ class Bubble extends StatelessWidget {
                       Words(
                         title!,
                         style: TextStyle(
-                          fontSize: mine || other ? 18 : 14,
+                          fontSize: mine || other ? 15 : 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1928,9 +1938,9 @@ class Bubble extends StatelessWidget {
                                 final own => own,
                               }, p.theirs),
                         style: mine || other
-                            ? const TextStyle(fontSize: 14)
+                            ? const TextStyle(fontSize: 12)
                             : TextStyle(
-                                fontSize: 17,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                       ),
@@ -1938,16 +1948,16 @@ class Bubble extends StatelessWidget {
                 ),
               ),
               if (value != null) ...[
-                const SizedBox(width: 20),
+                const SizedBox(width: 16),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(value!, style: big(24)),
+                    Text(value!, style: big(19)),
                     ?sent,
                   ],
                 ),
               ] else if (sent != null) ...[
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 sent,
               ],
             ],
@@ -2062,14 +2072,15 @@ class _EntryViewState extends State<_EntryView> {
           child: Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
+            spacing: 6,
             children: [
               Quiet(
                 other == null ? what : '$other: $what',
+                size: 13,
                 align: TextAlign.center,
               ),
               if (stamp.time ?? stamp.added case final sent?)
-                Quiet(sent, size: 12),
+                Quiet(sent, size: 11),
             ],
           ),
         ),
@@ -2156,10 +2167,10 @@ class _EntryViewState extends State<_EntryView> {
         ..bubble = bubble();
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 8,
+        spacing: 6,
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2194,7 +2205,7 @@ class _EntryViewState extends State<_EntryView> {
               if (scope.data.showsHowToReact(entry))
                 Padding(
                   padding: EdgeInsets.fromLTRB(6, 3, 0, 0),
-                  child: Quiet(tr('Hold the message to react'), size: 14),
+                  child: Quiet(tr('Hold the message to react'), size: 12),
                 ),
             ],
           ),
@@ -2224,31 +2235,35 @@ class _EntryViewState extends State<_EntryView> {
               arrival,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 8,
+                spacing: 6,
                 children: [
-                  Aimed(
-                    widget.newest ? Aim.reply : null,
-                    child: Bubble(
-                      mine: false,
-                      text:
-                          replyTo(book, budget, entry).text +
-                          owedReply(scope.data.personal, entry, wallet),
-                      // It tells what is left in the category, so that opens.
-                      onTap: () => widget.onCategory(
-                        budget.id,
-                        entry.day.substring(0, 7),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Aimed(
+                        widget.newest ? Aim.reply : null,
+                        child: Bubble(
+                          mine: false,
+                          text:
+                              replyTo(book, budget, entry).text +
+                              owedReply(scope.data.personal, entry, wallet),
+                          // It tells what is left in the category, so that
+                          // opens.
+                          onTap: () => widget.onCategory(
+                            budget.id,
+                            entry.day.substring(0, 7),
+                          ),
+                          onHold: other == null ? open : null,
+                        ),
                       ),
-                      onHold: other == null ? open : null,
-                    ),
+                      if (widget.guessed)
+                        LinkButton(
+                          tr('Wrong category?'),
+                          under: true,
+                          onTap: () => scope.data.askToFix(entry),
+                        ),
+                    ],
                   ),
-                  if (widget.guessed)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: LinkButton(
-                        tr('Wrong category?'),
-                        onTap: () => scope.data.askToFix(entry),
-                      ),
-                    ),
                   // Not above an answer that came after it.
                   if (scope.data.openNote == null &&
                       scope.data.asksForBudget(entry)) ...[

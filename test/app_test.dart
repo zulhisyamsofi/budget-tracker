@@ -494,9 +494,9 @@ void main() {
     expect(data.book.entries.last.label, 'Rug');
 
     // Sending goes back to the newest message.
-    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 500));
+    await tester.drag(find.byKey(const ValueKey('talk')), const Offset(0, 900));
     await tester.pumpAndSettle();
-    expect(reply('Home', '90'), findsNothing);
+    expect(reply('Home', '90').hitTestable(), findsNothing);
     await say('Sofa 900');
     expect(find.text('Don’t add this'), findsOneWidget);
     await tap(tester, 'Don’t add this');

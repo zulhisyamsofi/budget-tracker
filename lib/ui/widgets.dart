@@ -117,6 +117,16 @@ class BigButton extends StatelessWidget {
   }
 }
 
+/// Around the talk, where chips, links and cards are smaller than on the other
+/// pages. A panel that opens from the talk is not in it.
+class Small extends InheritedWidget {
+  const Small({super.key, required super.child});
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Small>() != null;
+  @override
+  bool updateShouldNotify(Small old) => false;
+}
+
 /// Anything smaller is hard to hit with a finger.
 const tapSize = 48.0;
 
@@ -129,23 +139,41 @@ TextStyle linkStyle(Palette p) => TextStyle(
 );
 
 class LinkButton extends StatelessWidget {
-  const LinkButton(this.text, {super.key, required this.onTap});
+  const LinkButton(
+    this.text, {
+    super.key,
+    required this.onTap,
+    this.under = false,
+  });
   final String text;
   final VoidCallback onTap;
+
+  /// Close under the message it is about, in line with its text. The room for
+  /// a finger is all below it.
+  final bool under;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
+    final small = Small.of(context);
+    if (under) {
+      return Tap(
+        onTap: onTap,
+        radius: 14,
+        padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+        child: Text(text, style: linkStyle(p)),
+      );
+    }
     return Tap(
       onTap: onTap,
       radius: 14,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: tapSize),
+        constraints: BoxConstraints(minHeight: small ? 40 : tapSize),
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: EdgeInsets.symmetric(vertical: small ? 8 : 12),
             child: Text(text, style: linkStyle(p)),
           ),
         ),
@@ -188,8 +216,10 @@ class RowCard extends StatelessWidget {
     onTap: onTap,
     colour: Scope.of(context).palette.card,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      constraints: BoxConstraints(minHeight: Small.of(context) ? 52 : 64),
+      padding: Small.of(context)
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
+          : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
           Expanded(
@@ -199,12 +229,12 @@ class RowCard extends StatelessWidget {
               children: [
                 Words(
                   title,
-                  style: const TextStyle(
-                    fontSize: 18,
+                  style: TextStyle(
+                    fontSize: Small.of(context) ? 15 : 18,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (sub != null) Quiet(sub!),
+                if (sub != null) Quiet(sub!, size: Small.of(context) ? 13 : 15),
               ],
             ),
           ),
@@ -218,6 +248,15 @@ class RowCard extends StatelessWidget {
     ),
   );
 }
+
+EdgeInsets chipPadding(BuildContext context) => Small.of(context)
+    ? const EdgeInsets.symmetric(horizontal: 13, vertical: 10)
+    : const EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+
+TextStyle chipStyle(BuildContext context) => TextStyle(
+  fontSize: Small.of(context) ? 13 : 15,
+  fontWeight: FontWeight.w600,
+);
 
 class Chips<T> extends StatelessWidget {
   const Chips(this.options, this.selected, this.onPick, {super.key});
@@ -238,11 +277,8 @@ class Chips<T> extends StatelessWidget {
             colour: key == selected ? p.mine : p.card,
             ink: key == selected ? p.onMine : p.ink,
             radius: 22,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Words(
-              value,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
+            padding: chipPadding(context),
+            child: Words(value, style: chipStyle(context)),
           ),
       ],
     );
@@ -384,7 +420,11 @@ class Field extends StatelessWidget {
       'are lost.',
     );
     final p = Scope.of(context).palette;
-    const style = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
+    // iPhones zoom in on a field with text below 16.
+    final style = TextStyle(
+      fontSize: chat ? 17 : 20,
+      fontWeight: FontWeight.w600,
+    );
     final maxLength = long
         ? longestReport
         : code
@@ -480,10 +520,9 @@ class Field extends StatelessWidget {
                   )
                 : null,
             suffixIconConstraints: const BoxConstraints(),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: 17,
-            ),
+            contentPadding: chat
+                ? const EdgeInsets.symmetric(horizontal: 18, vertical: 14)
+                : const EdgeInsets.symmetric(horizontal: 20, vertical: 17),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(chat || search ? 31 : 20),
               borderSide: BorderSide.none,

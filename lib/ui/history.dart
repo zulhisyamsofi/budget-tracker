@@ -17,6 +17,7 @@ import 'recap.dart';
 import 'scope.dart';
 import 'spend_sheet.dart';
 import 'widgets.dart';
+import 'win.dart';
 
 /// Below this height, most likely with the keyboard up, the list goes first.
 const _roomy = 430.0;
@@ -149,7 +150,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       final month = monthAt(back);
       final all = spendsOf(month);
       final spends = narrow(all);
-      final recap = spends.length < all.length ? null : data.recap(month);
+      final every = spends.length == all.length;
+      final recap = every ? data.recap(month) : null;
+      // Last week is told in the month that is going on.
+      final win = every && back == 0 ? book.weekWin(now) : null;
       return _SpendList(
         key: ValueKey((data.shared, month)),
         spends,
@@ -158,7 +162,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
         empty: back == 0
             ? tr('Nothing spent this month yet.')
             : tr('Nothing spent in {month}.', {'month': monthName(month)}),
-        top: recap == null ? null : _RecapLink(recap),
+        top: recap != null
+            ? _TopLink(
+                tr('See how {month} went', {'month': monthName(recap.month)}),
+                onTap: () => showRecap(context, recap),
+              )
+            : win != null
+            ? _TopLink(
+                tr('See how you did'),
+                over: tr('You kept to your plan last week.'),
+                onTap: () => showWeek(context, win),
+              )
+            : null,
       );
     }
 
@@ -467,14 +482,19 @@ class _FilterState extends State<_Filter> with SingleTickerProviderStateMixin {
   }
 }
 
-class _RecapLink extends StatelessWidget {
-  const _RecapLink(this.recap);
-  final Recap recap;
+/// Above the list, to look back at a whole month or week.
+class _TopLink extends StatelessWidget {
+  const _TopLink(this.text, {this.over, required this.onTap});
+  final String text;
+
+  /// A line above it.
+  final String? over;
+  final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final p = Scope.of(context).palette;
     return Tap(
-      onTap: () => showRecap(context, recap),
+      onTap: onTap,
       colour: p.theirs,
       ink: p.onTheirs,
       radius: 22,
@@ -482,9 +502,19 @@ class _RecapLink extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              tr('See how {month} went', {'month': monthName(recap.month)}),
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (over != null)
+                  Text(over!, style: const TextStyle(fontSize: 14)),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
           const Icon(Icons.chevron_right_rounded),

@@ -93,10 +93,10 @@ class _IdeaViewState extends State<IdeaView> {
       child: Rise(
         delay: _delay,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
+            spacing: 6,
             children: [
               Bubble(mine: false, text: question),
               Answers(

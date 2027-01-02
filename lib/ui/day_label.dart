@@ -20,7 +20,7 @@ class DayLine extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         spacing: 12,
         children: [
@@ -43,7 +43,7 @@ class _DayName extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     name,
     style: TextStyle(
-      fontSize: 14,
+      fontSize: 12,
       fontWeight: FontWeight.w600,
       color: Scope.of(context).palette.quiet,
     ),
@@ -68,7 +68,7 @@ class DayFloat extends StatefulWidget {
 }
 
 class _DayFloatState extends State<DayFloat> {
-  static const _top = 4.0, _height = 30.0;
+  static const _top = 4.0, _height = 26.0;
   static const _stays = Duration(milliseconds: 1500);
 
   final _day = ValueNotifier<String?>(null);
@@ -166,8 +166,8 @@ class _DayFloatState extends State<DayFloat> {
                         child: Container(
                           constraints: const BoxConstraints(minHeight: _height),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 5,
+                            horizontal: 12,
+                            vertical: 4,
                           ),
                           decoration: BoxDecoration(
                             color: p.card,
